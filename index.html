@@ -22,6 +22,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
 #bView{right:calc(26px + var(--sr));bottom:calc(118px + var(--sb));width:68px;height:44px}
 #bBrake{right:calc(190px + var(--sr));bottom:calc(32px + var(--sb));width:70px;height:44px}
 #bMcam{right:calc(26px + var(--sr));bottom:calc(170px + var(--sb));width:68px;height:44px;font-size:13px;border-color:#9ad0ff;color:#d8eeff}
+#bMnx{right:calc(100px + var(--sr));bottom:calc(170px + var(--sb));width:64px;height:44px;font-size:13px;border-color:#9ad0ff;color:#d8eeff;display:none}
 #bMcam.on{background:linear-gradient(180deg,rgba(60,110,160,.8),rgba(30,60,100,.8));color:#fff}
 #bTgt{right:calc(190px + var(--sr));bottom:calc(140px + var(--sb));width:70px;height:44px;border-color:#ff9a7a;color:#ffd8c8}#bTgt.ym{bottom:calc(194px + var(--sb))}
 :root{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
@@ -157,7 +158,7 @@ body.skon .btn,body.skon #thr,body.skon #thrLbl,body.skon #col,body.skon #stickB
 </div>
 <div class="btn" id="bBrake">減速板</div>
 <div class="btn" id="bTgt">換目標</div>
-<div class="btn" id="bMcam">飛彈視角</div>
+<div class="btn" id="bMcam">飛彈視角</div><div class="btn" id="bMnx">換飛彈</div>
 <div class="btn" id="bHpn">魚叉</div>
 <div class="btn" id="bView">視角</div>
 <div class="panel" id="menu"><div class="home">
@@ -166,7 +167,7 @@ body.skon .btn,body.skon #thr,body.skon #thrLbl,body.skon #col,body.skon #stickB
     <div class="tag"><span class="dot"></span>CVN-09 ◆ 第七艦載機聯隊 ◆ <b>機密</b></div>
     <h1 class="logo">怒海雄鷹</h1>
     <div class="logoE">OPERATION&nbsp;SEA&nbsp;HAWK</div>
-    <div class="sub">試飛版 0.38 ｜ F/A-18E 超級大黃蜂</div>
+    <div class="sub">試飛版 0.39 ｜ F/A-18E 超級大黃蜂</div>
     <div class="sl" style="margin-top:12px">作戰難度 / DIFFICULTY</div>
     <div class="seg diff"><button class="mb sel" data-d="0">簡單</button><button class="mb" data-d="1">普通</button><button class="mb" data-d="2">擬真</button></div>
     <div class="hLinks"><button class="mb ghost" id="mSet">⚙ 設定</button><button class="mb ghost" id="mHelp">操作說明</button><button class="mb ghost" id="mStat">★ 戰績</button></div>
@@ -3583,7 +3584,7 @@ $('mMission').onclick=tutFirst(()=>start('mission'));function showTut(after){$('
 function tutFirst(f){return()=>{audioOn();let seen=false;try{seen=localStorage.getItem('skyhawk_tut')==='1'}catch(e){}if(seen)f();else showTut(f)}}
 addEventListener('resize',()=>setTimeout(stkShow,50));{const b=$('bMcam');b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(M.mode==='menu')return;MCAM.on=true;MCAM.m=pickMsl();MCAM.init=MCAM.fi=MCAM.frz=MCAM.mvi=false;MCAM.fv=0;MCAM.et=0;MCAM.end=null;b.classList.add('on');if(!MCAM.m)say('沒有飛行中的飛彈，先發射再按住',1.5)});
   const off=e=>{if(!MCAM.on)return;MCAM.on=false;MCAM.m=null;MCAM.et=0;b.classList.remove('on')};b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off)}
-tap('bTgt',nextTarget);{const sel=()=>document.querySelectorAll('[data-fx]').forEach(x=>x.classList.toggle('sel',(x.dataset.fx==='1')===STK.fix));sel();document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{STK.fix=b.dataset.fx==='1';try{localStorage.setItem('skyhawk_fix',STK.fix?'1':'0')}catch(e){}sel();stkShow()})}
+tap('bTgt',nextTarget);tap('bMnx',mvNext);{const sel=()=>document.querySelectorAll('[data-fx]').forEach(x=>x.classList.toggle('sel',(x.dataset.fx==='1')===STK.fix));sel();document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{STK.fix=b.dataset.fx==='1';try{localStorage.setItem('skyhawk_fix',STK.fix?'1':'0')}catch(e){}sel();stkShow()})}
 $('mHelp').onclick=()=>showTut(null);$('mStat').onclick=showStats;$('statBack').onclick=()=>{$('stats').style.display='none'};$('mSet').onclick=()=>{$('set').style.display='flex'};$('setBack').onclick=()=>{$('set').style.display='none'};
 $('mFree').onclick=()=>{audioOn();start('free')};$('mYamato').onclick=()=>{audioOn();$('ybrief').style.display='flex'};$('ybGo').onclick=()=>{$('ybrief').style.display='none';start('yamato')};$('ybBack').onclick=()=>{$('ybrief').style.display='none'};$('mArena').onclick=tutFirst(()=>start('arena'));$('mCombat').onclick=tutFirst(()=>start('combat'));$('mLand').onclick=()=>{audioOn();start('land')};
 $('mResume').onclick=()=>{document.body.classList.remove('inmenu');setTimeout(stkShow,0);M.paused=false;$('menu').style.display='none';acc=0;last=performance.now()};$('mRetry').onclick=retry;$('mHome').onclick=()=>{M.mode='menu';openMenu(false)};$('rRetry').onclick=retry;$('rMenu').onclick=()=>{$('result').style.display='none';M.mode='menu';openMenu(false)};
@@ -3904,6 +3905,16 @@ function mvMark(c,k,C,m,ox,oy,w,h,txt){const T=m&&m.tgt&&m.tgt.pos;if(!T||m.lost
     if(txt&&s<h*.3){c.font=`700 ${11*k}px system-ui,sans-serif`;c.textAlign='center';c.fillText((d/1000).toFixed(1)+'km  '+(tt<9?tt.toFixed(1)+'s':''),x,Math.min(oy+h-6*k,y+s+11*k))}}
   else{let vx=_mvq.x,vy=_mvq.y;if(!front){vx=-vx;vy=-vy}const l=Math.max(Math.abs(vx),Math.abs(vy))||1;const ex=ox+(vx/l*.5*.9+.5)*w,ey=oy+(-vy/l*.5*.9+.5)*h,an=Math.atan2(-vy,vx);c.translate(ex,ey);c.rotate(an);c.beginPath();c.moveTo(9*k,0);c.lineTo(-5*k,-6*k);c.lineTo(-5*k,6*k);c.closePath();c.fill()}
   c.restore()}
+// 換飛彈（v0.39）：飛彈視角（子畫面／全畫面／按住）依發射順序切到下一枚飛行中的我方飛彈
+function myMsl(){const L=[];for(const m of CB.msl)if(m.alive&&m.owner===TP)L.push(m);for(const m of GA.msl)L.push(m);return L}
+function mvCur(){return MCAM.on?MCAM.m:MV.mode===1?MV.m:MV.mode===2?ACAM.m:null}
+function mvNext(){const L=myMsl();if(!L.length){say('沒有飛行中的飛彈',1.2);return}if(!MCAM.on&&MV.mode===0){say('飛彈視角設定為「關」：按住「飛彈視角」看',1.6);return}
+  const cur=mvCur(),i=L.indexOf(cur),n=L[(i+1)%L.length];
+  if(MCAM.on){MCAM.m=n;MCAM.init=MCAM.fi=MCAM.frz=MCAM.mvi=false;MCAM.fv=0;MCAM.et=0;MCAM.end=null}else if(MV.mode===1){mvStart(n);MV.vis=Math.max(MV.vis,.6)}else acamStart(n);
+  const T=n.tgt,nm=T&&(T.nm||T.sh||(T.ty&&ENE[T.ty]&&ENE[T.ty].name))||'';beep(1000,.04);say('飛彈視角：第 '+(L.indexOf(n)+1)+'／'+L.length+' 枚'+(nm?' → '+nm:''),1.3)}
+const MNX={t:0,on:false};function mnxUpd(){const now=performance.now();if(now<MNX.t)return;MNX.t=now+200;let on=false;
+  if(M.mode!=='menu'&&P.state==='fly'&&(MCAM.on||MV.mode!==0)){const L=myMsl();on=L.length>=2||(L.length===1&&mvCur()!==L[0])}
+  if(on!==MNX.on){MNX.on=on;$('bMnx').style.display=on?'flex':'none'}}
 function pickMsl(){let b=null;for(const m of CB.msl)if(m.alive&&m.owner===TP&&(!b||m.t<b.t))b=m;for(const m of GA.msl)if(!b||(m.t<(b.t||1e9)))b=m;return b}
 function mslCam(dt){let m=MCAM.m;const alive=m&&(m.alive!==undefined?m.alive:GA.msl.includes(m));
   if(!alive){if(m){MCAM.end=(m.vp||m.pos).clone();MCAM.et=1.5;MCAM.m=null}const n=pickMsl();if(n&&!MCAM.et){MCAM.m=m=n;MCAM.fi=false;MCAM.frz=false;MCAM.mvi=false}}
@@ -4021,7 +4032,7 @@ function frame(now){requestAnimationFrame(frame);const rdt=Math.min(1,(now-last)
   if(MCAM.on&&M.mode!=='menu')mslCam(dt);
   if(CB.lcam&&view===0&&M.mode!=='menu'&&!MCAM.on){const k=(CB.clk-CB.lcam.t)/1.6;if(k<0||k>=1)CB.lcam=null;else{const e=Math.sin(Math.PI*k);_lcR.set(1,0,0).applyQuaternion(P.q);_lcU.set(0,1,0).applyQuaternion(P.q);cam.position.addScaledVector(_lcR,CB.lcam.s*10*e).addScaledVector(_lcU,2.5*e)}}
   if(ACAM.m&&M.mode!=='menu')acamUpd(dt);else ACAM.w=0;
-  mvUpd(dt);
+  mvUpd(dt);mnxUpd();
   updTracers(dt);
   /* 只在值改變時寫 DOM 樣式（每幀寫會觸發樣式重算） */{const h=(slOf(P.thr)*100)+'%',d=P.state==='cat'&&!M.paused?'flex':'none';if(h!==DOMC.h){DOMC.h=h;$('thrFill').style.height=h}if(d!==DOMC.d){DOMC.d=d;$('bLaunch').style.display=d}}
   if(AX&&engG){const run=!M.paused&&M.mode!=='menu'&&P.state!=='dead'&&!SINKCIN.active;engG.gain.value=run?.05+.12*P.thrAct:0;engF.frequency.value=300+2600*P.thrAct*P.thrAct;
@@ -4046,7 +4057,7 @@ function frame(now){requestAnimationFrame(frame);const rdt=Math.min(1,(now-last)
 requestAnimationFrame(frame);
 
 /* 測試用掛鉤 */
-window.__G={nextTarget,MSLM,MSMK,mslMesh,MCAM,ACAM,MV,mvRect,mvShot,THREE,BLT,shells,PUFF,YM,fireHpn,ymHit,ymMag,ymReset,EAI,ST,SLO,HM,HURT,KF,LA,lsoZone,wpNow,get wpP(){return wpP},TP,WPN,RAD,setTF,get TF(){return TF},TFP,guKill,reviveGU,fireAgm,bunker,bunkerRuin,FIRES,GSHD,SCAR,boom,trick,GU,GA,inp,plane,cam,sun,LOOK,setLook,GY,bankG,CB,LOCK,SAMS,fireMsl,countermeasure,spawnEne,launch,TERRAIN,renderer,scene,SURF,get PARTS(){return PARTS},get modelSrc(){return modelSrc},plane,ccip,AAA,P,M,AC,start,simStep,updWorld,spawn,act,dropBomb,groundH,floorOf,xc,LP0,LD,tgtPos,inp,DT,
+window.__G={nextTarget,mvNext,myMsl,MNX,MSLM,MSMK,mslMesh,MCAM,ACAM,MV,mvRect,mvShot,THREE,BLT,shells,PUFF,YM,fireHpn,ymHit,ymMag,ymReset,EAI,ST,SLO,HM,HURT,KF,LA,lsoZone,wpNow,get wpP(){return wpP},TP,WPN,RAD,setTF,get TF(){return TF},TFP,guKill,reviveGU,fireAgm,bunker,bunkerRuin,FIRES,GSHD,SCAR,boom,trick,GU,GA,inp,plane,cam,sun,LOOK,setLook,GY,bankG,CB,LOCK,SAMS,fireMsl,countermeasure,spawnEne,launch,TERRAIN,renderer,scene,SURF,get PARTS(){return PARTS},get modelSrc(){return modelSrc},plane,ccip,AAA,P,M,AC,start,simStep,updWorld,spawn,act,dropBomb,groundH,floorOf,xc,LP0,LD,tgtPos,inp,DT,
   run(sec,fn){const n=Math.round(sec/DT);for(let i=0;i<n;i++){if(fn)fn(i*DT);if(SINKCIN.active){SINKCIN.upd(DT);continue}simStep(DT);if(i%2===0)updWorld(DT*2)}}};
 Object.assign(window.__G,{CVD,cvLaunch,cvDeckOk,ENE,ETY,eneDie});
 Object.assign(window.__G,{CINE,SEAU,FILM,SHF,shipLook});   // 電影級光影（測試／調參用）
