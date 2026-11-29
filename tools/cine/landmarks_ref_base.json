@@ -1,0 +1,659 @@
+{
+ "comment": "線圖正交比對設定。座標＝船座標（公尺）：z 往艦艉為正（艦艏 -z）、y 上（0＝水線）、x 右舷。rule 由 ortho.py 同樣套在『模型剪影』與『線圖剪影』（都先轉到同一個公尺網格、同樣開運算去細線），所以兩邊量法一致；ref_px 可手標覆蓋線圖值（{圖id: [x,y] 線圖原始像素}）。design＝tools/yamato.json 的設計值（模型的意圖），public＝公開資料。窗口/高度依 1945 線圖挑選，避免碰到別的結構。",
+ "public": {
+  "LOA": 263.0,
+  "LWL": 256.0,
+  "beam": 38.9,
+  "draft_design": 10.4,
+  "source": "Skulski, The Battleship Yamato (Conway 1988) 等公開尺寸；Wikipedia 'Japanese battleship Yamato'"
+ },
+ "drawings": [
+  {
+   "id": "alexpl_side",
+   "file": "/home/claude/sk_s0/refs/drawings/yamato_1945_side_alexpl.png",
+   "view": "side",
+   "bow": "right",
+   "bg": "white",
+   "thr": 215,
+   "thin_thr": 150,
+   "wl": "red",
+   "license": "CC BY-SA 3.0, Alexpl, Commons File:Yamato1945.png（階段 0 以 3840 px 縮圖分塊拼合）",
+   "primary": true
+  },
+  {
+   "id": "alexpl_plan",
+   "file": "/home/claude/sk_s0/refs/drawings/yamato_1945_plan_alexpl.png",
+   "view": "top",
+   "bow": "right",
+   "port": "up",
+   "bg": "white",
+   "thr": 215,
+   "license": "CC BY-SA 3.0, Alexpl, Commons File:Yamato1945.png",
+   "primary": true
+  },
+  {
+   "id": "bsyamato_side",
+   "file": "/home/claude/sk_s0/refs/drawings/yamato_1945_side_bsyamato.png",
+   "view": "side",
+   "bow": "left",
+   "bg": "black",
+   "thr": 14,
+   "thin_thr": 90,
+   "wl": "red",
+   "crop": [
+    60,
+    150,
+    1475,
+    474
+   ],
+   "license": "CC BY-SA 3.0, Bsyamato, Commons File:Battleship Yamato on Apr 1945.jpg（低解析，交叉驗證用）"
+  },
+  {
+   "id": "alexpl1920_side",
+   "file": "tools/cine/ref/Yamato1945_1920.png",
+   "view": "side",
+   "bow": "right",
+   "bg": "white",
+   "thr": 215,
+   "thin_thr": 150,
+   "wl": "red",
+   "crop": [
+    0,
+    370,
+    1920,
+    850
+   ],
+   "license": "CC BY-SA 3.0, Alexpl（本階段自取的 1920 px 縮圖，與 alexpl_side 同一張圖、解析度不同：量測重現性檢查）"
+  }
+ ],
+ "landmarks": [
+  {
+   "id": "bow_tip",
+   "name": "艦艏前端（水線上 0–9 m 帶）",
+   "view": "side",
+   "axis": "z",
+   "rule": {
+    "t": "zext",
+    "end": "bow",
+    "y": [
+     0,
+     9
+    ]
+   },
+   "design": -131.5
+  },
+  {
+   "id": "stern_tip",
+   "name": "艦艉後端（水線上 0–6 m 帶）",
+   "view": "side",
+   "axis": "z",
+   "rule": {
+    "t": "zext",
+    "end": "stern",
+    "y": [
+     0,
+     6
+    ]
+   },
+   "design": 131.5
+  },
+  {
+   "id": "bow_wl",
+   "name": "艦艏水線點（y 0.3–1.5）",
+   "view": "side",
+   "axis": "z",
+   "rule": {
+    "t": "zext",
+    "end": "bow",
+    "y": [
+     0.3,
+     1.5
+    ]
+   }
+  },
+  {
+   "id": "stern_wl",
+   "name": "艦艉水線點（y 0.3–1.5）",
+   "view": "side",
+   "axis": "z",
+   "rule": {
+    "t": "zext",
+    "end": "stern",
+    "y": [
+     0.3,
+     1.5
+    ]
+   }
+  },
+  {
+   "id": "bulb_fwd",
+   "name": "球形艦艏前緣（y −7…−5）",
+   "view": "side",
+   "axis": "z",
+   "rule": {
+    "t": "zext",
+    "end": "bow",
+    "y": [
+     -7,
+     -5
+    ]
+   }
+  },
+  {
+   "id": "keel",
+   "name": "龍骨底（舯部）",
+   "view": "side",
+   "axis": "y",
+   "rule": {
+    "t": "yext",
+    "end": "min",
+    "z": [
+     -60,
+     60
+    ]
+   },
+   "design": -10.4
+  },
+  {
+   "id": "deck_bow",
+   "name": "艦艏甲板高（z −126）",
+   "view": "side",
+   "axis": "y",
+   "rule": {
+    "t": "topat",
+    "z": -126
+   },
+   "design": 10.42
+  },
+  {
+   "id": "deck_fwd_low",
+   "name": "前甲板舷弧最低（z −112…−72 頂線最小）",
+   "view": "side",
+   "axis": "y",
+   "rule": {
+    "t": "topmin",
+    "z": [
+     -112,
+     -72
+    ]
+   },
+   "design": 8.55
+  },
+  {
+   "id": "deck_aft",
+   "name": "後甲板高（z 86–95 頂線中位）",
+   "view": "side",
+   "axis": "y",
+   "rule": {
+    "t": "topmed",
+    "z": [
+     86,
+     95
+    ]
+   },
+   "design": 6.62
+  },
+  {
+   "id": "deck_stern",
+   "name": "艦艉甲板高（z 128）",
+   "view": "side",
+   "axis": "y",
+   "rule": {
+    "t": "topat",
+    "z": 128
+   },
+   "design": 6.95
+  },
+  {
+   "id": "deck_step",
+   "name": "後甲板落差位置（h 8.5 艉側緣，z 70–90）",
+   "view": "side",
+   "axis": "z",
+   "rule": {
+    "t": "edge",
+    "side": "stern",
+    "h": 8.5,
+    "z": [
+     70,
+     90
+    ]
+   }
+  },
+  {
+   "id": "T1_front",
+   "name": "1 番砲塔前緣（頂下 1 m）",
+   "view": "side",
+   "axis": "z",
+   "rule": {
+    "t": "edge",
+    "side": "bow",
+    "dh": -1.0,
+    "z": [
+     -66,
+     -50
+    ]
+   },
+   "design": -59.7
+  },
+  {
+   "id": "T1_roof",
+   "name": "1 番砲塔頂高",
+   "view": "side",
+   "axis": "y",
+   "rule": {
+    "t": "top",
+    "z": [
+     -56,
+     -50
+    ]
+   },
+   "design": 12.75
+  },
+  {
+   "id": "T2_front",
+   "name": "2 番砲塔前緣（頂下 0.8 m）",
+   "view": "side",
+   "axis": "z",
+   "rule": {
+    "t": "edge",
+    "side": "bow",
+    "dh": -0.8,
+    "z": [
+     -40,
+     -26
+    ]
+   },
+   "design": -37.1
+  },
+  {
+   "id": "T2_roof",
+   "name": "2 番砲塔頂高",
+   "view": "side",
+   "axis": "y",
+   "rule": {
+    "t": "top",
+    "z": [
+     -33,
+     -24
+    ]
+   },
+   "design": 15.7
+  },
+  {
+   "id": "T3_aft",
+   "name": "3 番砲塔艦艉側緣（頂下 1 m）",
+   "view": "side",
+   "axis": "z",
+   "rule": {
+    "t": "edge",
+    "side": "stern",
+    "dh": -1.0,
+    "z": [
+     60,
+     80
+    ]
+   },
+   "design": 72.4
+  },
+  {
+   "id": "T3_roof",
+   "name": "3 番砲塔頂高",
+   "view": "side",
+   "axis": "y",
+   "rule": {
+    "t": "top",
+    "z": [
+     61,
+     68
+    ]
+   },
+   "design": 12.75
+  },
+  {
+   "id": "S1_roof",
+   "name": "前副砲塔頂高",
+   "view": "side",
+   "axis": "y",
+   "rule": {
+    "t": "top",
+    "z": [
+     -16,
+     -9
+    ]
+   },
+   "design": 17.9
+  },
+  {
+   "id": "S2_roof",
+   "name": "後副砲塔頂高",
+   "view": "side",
+   "axis": "y",
+   "rule": {
+    "t": "top",
+    "z": [
+     48,
+     53
+    ]
+   },
+   "design": 16.7
+  },
+  {
+   "id": "S2_aft",
+   "name": "後副砲塔艦艉側緣（頂下 1 m）",
+   "view": "side",
+   "axis": "z",
+   "rule": {
+    "t": "edge",
+    "side": "stern",
+    "dh": -1.0,
+    "z": [
+     47,
+     56
+    ]
+   },
+   "design": 53.6
+  },
+  {
+   "id": "tower_front",
+   "name": "艦橋塔前緣（h 25）",
+   "view": "side",
+   "axis": "z",
+   "rule": {
+    "t": "edge",
+    "side": "bow",
+    "h": 25.0,
+    "z": [
+     -10,
+     8
+    ]
+   },
+   "design": -3.9
+  },
+  {
+   "id": "tower_rear",
+   "name": "艦橋塔後緣（h 25）",
+   "view": "side",
+   "axis": "z",
+   "rule": {
+    "t": "edge",
+    "side": "stern",
+    "h": 25.0,
+    "z": [
+     0,
+     12
+    ]
+   },
+   "design": 7.7
+  },
+  {
+   "id": "tower_front_hi",
+   "name": "艦橋塔前緣（h 33）",
+   "view": "side",
+   "axis": "z",
+   "rule": {
+    "t": "edge",
+    "side": "bow",
+    "h": 33.0,
+    "z": [
+     -8,
+     8
+    ]
+   },
+   "design": -1.2
+  },
+  {
+   "id": "bridge_front_top",
+   "name": "艦橋頂部前緣（h 38）",
+   "view": "side",
+   "axis": "z",
+   "rule": {
+    "t": "edge",
+    "side": "bow",
+    "h": 38.0,
+    "z": [
+     -4,
+     10
+    ]
+   }
+  },
+  {
+   "id": "bridge_top",
+   "name": "艦橋頂（測距儀罩頂）",
+   "view": "side",
+   "axis": "y",
+   "rule": {
+    "t": "top",
+    "z": [
+     -2,
+     10
+    ]
+   },
+   "design": 40.9
+  },
+  {
+   "id": "funnel_base_front",
+   "name": "煙囪前緣（h 20）",
+   "view": "side",
+   "axis": "z",
+   "rule": {
+    "t": "edge",
+    "side": "bow",
+    "h": 20.0,
+    "z": [
+     10,
+     22
+    ]
+   }
+  },
+  {
+   "id": "funnel_front",
+   "name": "煙囪前緣（h 28）",
+   "view": "side",
+   "axis": "z",
+   "rule": {
+    "t": "edge",
+    "side": "bow",
+    "h": 28.0,
+    "z": [
+     10,
+     30
+    ]
+   }
+  },
+  {
+   "id": "funnel_rear",
+   "name": "煙囪後緣（h 28）",
+   "view": "side",
+   "axis": "z",
+   "rule": {
+    "t": "edge",
+    "side": "stern",
+    "h": 28.0,
+    "z": [
+     15,
+     29.5
+    ]
+   }
+  },
+  {
+   "id": "funnel_top",
+   "name": "煙囪頂高",
+   "view": "side",
+   "axis": "y",
+   "rule": {
+    "t": "top",
+    "z": [
+     14,
+     29
+    ]
+   },
+   "design": 31.3
+  },
+  {
+   "id": "mast_top",
+   "name": "主桅頂（細線遮罩）",
+   "view": "side",
+   "axis": "y",
+   "rule": {
+    "t": "top",
+    "z": [
+     29,
+     40
+    ],
+    "thin": true
+   },
+   "design": 42.3
+  },
+  {
+   "id": "mast_zone_top",
+   "name": "後桅／吊桿區頂（z 41–47）",
+   "view": "side",
+   "axis": "y",
+   "rule": {
+    "t": "top",
+    "z": [
+     41,
+     47
+    ]
+   }
+  },
+  {
+   "id": "aft_bridge_rear",
+   "name": "後部艦橋後緣（h 20）",
+   "view": "side",
+   "axis": "z",
+   "rule": {
+    "t": "edge",
+    "side": "stern",
+    "h": 20.0,
+    "z": [
+     34,
+     50
+    ]
+   }
+  },
+  {
+   "id": "plan_bow",
+   "name": "平面 艦艏前端",
+   "view": "top",
+   "axis": "z",
+   "rule": {
+    "t": "zext",
+    "end": "bow"
+   },
+   "design": -131.5
+  },
+  {
+   "id": "plan_stern",
+   "name": "平面 艦艉後端",
+   "view": "top",
+   "axis": "z",
+   "rule": {
+    "t": "zext",
+    "end": "stern"
+   },
+   "design": 131.5
+  },
+  {
+   "id": "beam_max",
+   "name": "最大寬（z −40…60，含機砲座外伸）",
+   "view": "top",
+   "axis": "w",
+   "rule": {
+    "t": "width",
+    "z": [
+     -40,
+     60
+    ],
+    "agg": "max"
+   }
+  },
+  {
+   "id": "width_m120",
+   "name": "寬 @ z −120",
+   "view": "top",
+   "axis": "w",
+   "rule": {
+    "t": "width",
+    "z": [
+     -121,
+     -119
+    ],
+    "agg": "med"
+   },
+   "design": 13.6
+  },
+  {
+   "id": "width_m100",
+   "name": "寬 @ z −100",
+   "view": "top",
+   "axis": "w",
+   "rule": {
+    "t": "width",
+    "z": [
+     -101,
+     -99
+    ],
+    "agg": "med"
+   },
+   "design": 20.0
+  },
+  {
+   "id": "width_m70",
+   "name": "寬 @ z −70",
+   "view": "top",
+   "axis": "w",
+   "rule": {
+    "t": "width",
+    "z": [
+     -71,
+     -69
+    ],
+    "agg": "med"
+   }
+  },
+  {
+   "id": "width_m40",
+   "name": "寬 @ z −40",
+   "view": "top",
+   "axis": "w",
+   "rule": {
+    "t": "width",
+    "z": [
+     -41,
+     -39
+    ],
+    "agg": "med"
+   },
+   "design": 37.2
+  },
+  {
+   "id": "width_p90",
+   "name": "寬 @ z 90",
+   "view": "top",
+   "axis": "w",
+   "rule": {
+    "t": "width",
+    "z": [
+     89,
+     91
+    ],
+    "agg": "med"
+   }
+  },
+  {
+   "id": "width_p118",
+   "name": "寬 @ z 118（含彈射器）",
+   "view": "top",
+   "axis": "w",
+   "rule": {
+    "t": "width",
+    "z": [
+     117,
+     119
+    ],
+    "agg": "med"
+   }
+  }
+ ]
+}
