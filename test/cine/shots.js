@@ -10,7 +10,9 @@ const shoot=async(s)=>{const [W,H]=s.size||cfg.size;
     const cp=C.toW(s.p);C.freeze({playerAt:cp.clone().add(new G.THREE.Vector3(0,2500,0))});const ci=C.setCam(s);G.updWorld(1e-5);C.setCam(s);const lod=C.setLod(s.lod,ci.d);
     return {cam:ci,lod,hd:S.root.rotation.y,pos:S.root.position.toArray(),roll:S.roll,pitch:S.pitch,sinkY:S.sinkY}},[s,lm,W,H,cfg.seaT]);
   await p.evaluate(()=>__CINE.raf());
-  const r=await p.evaluate(([s,lm,W,H])=>{const C=__CINE;C.setCam(s);const d=C.setCam(s).d;C.setLod(s.lod,d);const img=C.beauty(W,H);const mask=C.mask(W,H);
+  // 依使用者照片：noSea＝隱藏海面與航跡／水線白沫（模型館那樣看水線下的艏柱與球鼻；只在測試端，不改遊戲）
+  const r=await p.evaluate(([s,lm,W,H])=>{const C=__CINE,S=__G.YM.bb;const hid=[];if(s.noSea)for(const o of [window.__SEA&&__SEA.userData.mesh,S.wake])if(o){hid.push([o,o.visible]);o.visible=false}
+    C.setCam(s);const d=C.setCam(s).d;C.setLod(s.lod,d);const img=C.beauty(W,H);for(const [o,v] of hid)o.visible=v;const mask=C.mask(W,H);
     const pr=C.project(Object.values(lm),W,H);const P={};Object.keys(lm).forEach((k,i)=>P[k]=pr[i].map(v=>+v.toFixed(2)));C.restore();return {img,mask,proj:P}},[s,lm,W,H]);
   save(r.img,`${OUT}/${s.id}.png`);save(r.mask,`${OUT}/${s.id}_mask.png`);
   const meta=Object.assign({id:s.id,name:s.name,shot:s,size:[W,H],proj:r.proj},st);fs.writeFileSync(`${OUT}/${s.id}_meta.json`,JSON.stringify(meta,null,1));
