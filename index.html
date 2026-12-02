@@ -186,7 +186,7 @@ body.skon .btn,body.skon #thr,body.skon #thrLbl,body.skon #col,body.skon #stickB
     <div class="tag"><span class="dot"></span>CVN-09 ◆ 第七艦載機聯隊 ◆ <b>機密</b></div>
     <h1 class="logo">怒海雄鷹</h1>
     <div class="logoE">OPERATION&nbsp;SEA&nbsp;HAWK</div>
-    <div class="sub">試飛版 0.41 ｜ F/A-18E 超級大黃蜂</div>
+    <div class="sub">試飛版 0.42 ｜ F/A-18E 超級大黃蜂</div>
     <div class="sl" style="margin-top:12px">作戰難度 / DIFFICULTY</div>
     <div class="seg diff"><button class="mb sel" data-d="0">簡單</button><button class="mb" data-d="1">普通</button><button class="mb" data-d="2">擬真</button></div>
     <div class="hLinks"><button class="mb ghost" id="mSet">⚙ 設定</button><button class="mb ghost" id="mHelp">操作說明</button><button class="mb ghost" id="mStat">★ 戰績</button><button class="mb ghost" id="mView">◈ 模型庫<small>　戰艦・飛機 3D</small></button></div>
@@ -4406,7 +4406,9 @@ function shipLook(root,S){if(!root)return;root.traverse(m=>{if(!m.isMesh)return;
     if(n==='vc'||n==='hull'||n==='dd'){mt.metalness=0;mt.roughness=mt.roughnessMap?.9:.63;mt.envMapIntensity=CINE.SHIPENV;
       if(n==='vc'){mt.lightMap=SHIPLM;mt.lightMapIntensity=SHIPLM.userData.k}}   // 上層結構補光＝受光甲板的反彈光（1×1 光照貼圖＝各方向加一個固定照度 CINE.BOUNCE；不補的話平台底面全黑）
     else if(n==='deck'){mt.metalness=0;mt.roughness=mt.roughnessMap?1:CINE.DECKR;mt.envMapIntensity=CINE.SHIPENV;if(S&&S.kind==='bb')CINE.deckReg(mt)}
-    else if(n==='glass'){mt.metalness=0;mt.roughness=.07;mt.color.setRGB(.012,.016,.021);mt.envMapIntensity=1.3}}
+    else if(n==='glass'){mt.metalness=0;mt.roughness=.07;mt.color.setRGB(.012,.016,.021);mt.envMapIntensity=1.3}
+    else if(n==='gold'){mt.metalness=1;mt.roughness=.38;mt.envMapIntensity=.7}   // 艦首：菊花紋章金箔（風化）；推進器青銅也用此材質（頂點色乘回青銅色）
+    else if(n==='deckS'){mt.metalness=0;mt.envMapIntensity=CINE.SHIPENV}}   // 艦首：近景艦艏防滑紋鋼甲板
   if(mt.name==='vc'&&/^[TS]\dg\d/.test(m.name||(m.parent&&m.parent.name)||'')){m.material=mt.userData.brl||(mt.userData.brl=Object.assign(mt.clone(),{roughness:mt.roughnessMap?.64:.45}));SHIPLK.add(m.material)}})}
 // 顆粒＋輕微暈影（0.37）：畫面最上層一片全螢幕面（相乘混合 2×來源×目的；一次繪製，沒有額外的渲染目標）。只在精緻畫質、或標準畫質的沉沒過場時畫；省電畫質完全不畫
 const FILM=(()=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,toneMapped:false,fog:false,
