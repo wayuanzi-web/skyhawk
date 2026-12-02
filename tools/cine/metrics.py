@@ -15,7 +15,7 @@ TARGET = {
     'shadow_ratio': (4.0, 8.0),       # 受光面／背光面（線性亮度中位數比）
     'clip_hi_max': 0.01,              # 過曝比例上限（整張）
     'crush_lo_max': 0.01,             # 暗部壓死比例上限（整張）
-    'deck_rgb': ((150, 165), (135, 145), (115, 125)),
+    'deck_rgb': ((145, 160), (142, 155), (134, 146)),   # 2026-12-01 改：日曬海水風化的檜木（無塗裝），銀灰帶極淡暖調（舊：150–165/135–145/115–125）
 }
 
 def srgb2lin(c):
@@ -126,7 +126,7 @@ def summary(o):
         s.append(f"  船佔 {o['coverage']['ship']*100:.1f}%  船平均 sRGB {o['ship']['srgb_mean']}  船飽和度中位 {f(o['saturation']['ship']['p50'],3)}")
         s.append(f"  陰影對比 受光/背光 = {f(o.get('shadow_ratio'),2)}:1（受光 {o['lit'].get('n',0)} px sRGB {o['lit'].get('srgb_mean')}，背光 {o['back'].get('n',0)} px sRGB {o['back'].get('srgb_mean')}）")
         if o['deck'].get('n', 0) >= 30:
-            s.append(f"  甲板 sRGB 平均 {o['deck']['srgb_mean']}（目標 150–165/135–145/115–125，{o['deck']['n']} px）")
+            s.append(f"  甲板 sRGB 平均 {o['deck']['srgb_mean']}（目標 145–160/142–155/134–146，{o['deck']['n']} px）")
         else:
             s.append(f"  甲板 可見像素不足（{o['deck'].get('n',0)} px）")
         if 'fog_diff' in o:

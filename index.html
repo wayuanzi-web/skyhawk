@@ -99,6 +99,7 @@ body.inmenu .btn,body.inmenu #thr,body.inmenu #thrLbl,body.inmenu #col,body.inme
 #rot{position:fixed;inset:0;background:#0e1110;color:#e9e3cf;letter-spacing:3px;display:none;align-items:center;justify-content:center;z-index:9;font-size:20px}
 @media (orientation:portrait) and (max-width:900px){#rot{display:flex}}
 /* 沉沒過場（寬銀幕黑邊＋播放控制） */
+#lbx{position:fixed;inset:0;z-index:3;pointer-events:none;display:none}#lbx div{position:absolute;left:0;right:0;background:#000}#lbx div:first-child{top:0}#lbx div:last-child{bottom:0}
 #sk{position:fixed;inset:0;z-index:4;pointer-events:none;display:none}
 #sk.on{display:block}
 #sk .skBar{position:absolute;left:0;right:0;background:rgba(0,0,0,.93);pointer-events:auto;transition:transform .6s ease;box-sizing:border-box;padding-left:calc(10px + var(--sl));padding-right:calc(10px + var(--sr))}
@@ -185,7 +186,7 @@ body.skon .btn,body.skon #thr,body.skon #thrLbl,body.skon #col,body.skon #stickB
     <div class="tag"><span class="dot"></span>CVN-09 ◆ 第七艦載機聯隊 ◆ <b>機密</b></div>
     <h1 class="logo">怒海雄鷹</h1>
     <div class="logoE">OPERATION&nbsp;SEA&nbsp;HAWK</div>
-    <div class="sub">試飛版 0.40 ｜ F/A-18E 超級大黃蜂</div>
+    <div class="sub">試飛版 0.41 ｜ F/A-18E 超級大黃蜂</div>
     <div class="sl" style="margin-top:12px">作戰難度 / DIFFICULTY</div>
     <div class="seg diff"><button class="mb sel" data-d="0">簡單</button><button class="mb" data-d="1">普通</button><button class="mb" data-d="2">擬真</button></div>
     <div class="hLinks"><button class="mb ghost" id="mSet">⚙ 設定</button><button class="mb ghost" id="mHelp">操作說明</button><button class="mb ghost" id="mStat">★ 戰績</button><button class="mb ghost" id="mView">◈ 模型庫<small>　戰艦・飛機 3D</small></button></div>
@@ -327,69 +328,110 @@ const TOD=(()=>{try{return +(localStorage.getItem('skyhawk_tod')||0)}catch(e){re
    校準基準：大和左舷直立 18% 灰卡（N·L 0.21）＝ sRGB 118 且中性（test/cine/greycard.js）。
    色調映射：AgX（three r160 同式；高光不偏色、深藍不會過飽和）→ 飽和度 ×SAT → 以 18% 灰為支點的 S 曲線 → 暗部偏冷、亮部偏暖。
    全部寫在各材質自己的著色器裡（沒有全螢幕後處理），成本只有每像素約 25 個運算。 */
-const CINE=(()=>{const C={K:2.42,SAT:.9,CON:.5,SH:[-.006,0,.02],HI:[.016,.002,-.012],
-    FOGB:4.2e-5,FOGH:100,HAZE:TOD?3.4e-4:3.8e-4,HAZEC:TOD?3.4e-4:3.8e-4,SHIPENV:.4,DECK:[.80,.60,.425],BOUNCE:[.095,.090,.080],TERR:.5};   // FOGB 距離霧（exp²）；海面霧層：標高 FOGH 公尺、海平面密度 HAZE（霧量＝1−exp(−(密度×距離×高度係數)²)，貼海時等同 FogExp2）、沉沒過場用 HAZEC（目前與平時相同：過場的遠景鏡頭加濃後海面細節全被霧蓋住；留給階段 6 逐鏡頭調）
+const CINE=(()=>{const C={K:2.42,SAT:.86,CON:.5,SH:[-.009,.002,.017],HI:[.018,.004,-.013],
+    SATC:.75,SHC:[-.015,.006,.012],HIC:[.022,.008,-.016],   // 0.41 電影調色（沉沒過場、模型庫電影鏡頭）：飽和度 0.75、暗部偏青、亮部偏暖；renderer.toneMappingExposure ≥ 4 時啟用（＝4＋曝光倍率，不必替每個材質加 uniform）
+    FOGB:4.2e-5,FOGH:100,FARK:TOD?[1.07,1.14,1.42]:[1.20,1.26,1.36],SHIPENV:.4,
+    DECK:[.885,.855,.865],DECKR:.87,   // 0.41 大和甲板＝日曬海水風化的檜木（無塗裝）：銀灰帶極淡暖調（受光顯示約 145–160/142–155/134–146、飽和度 0.06–0.12）；DECK＝乘在甲板貼圖上的線性色、DECKR＝粗糙度。木紋與板縫來自貼圖的明暗
+    BOUNCE:[.095,.090,.080],TERR:.5};   // FOGB 距離霧（exp²；顏色＝霧色×FARK）；海面霧層：標高 FOGH 公尺、海平面密度＝各光照預設的 haze（霧量＝1−exp(−(密度×距離×高度係數)²)，貼海時等同 FogExp2）
   const mm=(A,B)=>A.map((r,i)=>B[0].map((_,j)=>r[0]*B[0][j]+r[1]*B[1][j]+r[2]*B[2][j])),mv=(M,v)=>M.map(r=>r[0]*v[0]+r[1]*v[1]+r[2]*v[2]);
   const R2020=[[.6274,.3293,.0433],[.0691,.9195,.0113],[.0164,.0880,.8956]],R709=[[1.6605,-.5876,-.0728],[-.1246,1.1329,-.0083],[-.0182,-.1006,1.1187]],
     INS=[[.856627153315983,.0951212405381588,.0482516061458583],[.137318972929847,.761241990602591,.101439036467562],[.11189821299995,.0767994186031903,.811302368396859]],
     OUTS=[[1.1271005818144368,-.11060664309660323,-.016493938717834573],[-.1413297634984383,1.157823702216272,-.016493938717834257],[-.14132976349843826,-.11060664309660294,1.2519364065950405]],
     MIN=mm(INS,R2020),glm=M=>'mat3('+[0,1,2].map(c=>[0,1,2].map(r=>M[r][c].toFixed(7)).join(',')).join(',')+')',v3=a=>'vec3('+a.map(x=>x.toFixed(5)).join(',')+')';
-  // 與著色器同式的 JS 版（給「顯示色 → 場景線性色」反解用：天空、霧色用顯示色指定）
-  C.tm=c=>{let v=mv(MIN,c.map(x=>x*C.K)).map(x=>{x=clamp((Math.log2(Math.max(x,1e-10))+12.47393)/16.5,0,1);const x2=x*x,x4=x2*x2;return 15.5*x4*x2-40.14*x4*x+31.96*x4-6.868*x2*x+.4298*x2+.1191*x-.00232});
+  // 與著色器同式的 JS 版（給「顯示色 → 場景線性色」反解用：天空、霧色、雲色用顯示色指定）。L＝光照預設（ex 曝光倍率、grade 是否電影調色）
+  C.tm=(c,L)=>{const ex=L&&L.ex||1,g=L&&L.grade,SAT=g?C.SATC:C.SAT,SH=g?C.SHC:C.SH,HI=g?C.HIC:C.HI;
+    let v=mv(MIN,c.map(x=>x*C.K*ex)).map(x=>{x=clamp((Math.log2(Math.max(x,1e-10))+12.47393)/16.5,0,1);const x2=x*x,x4=x2*x2;return 15.5*x4*x2-40.14*x4*x+31.96*x4-6.868*x2*x+.4298*x2+.1191*x-.00232});
     v=mv(R709,mv(OUTS,v).map(x=>Math.pow(Math.max(0,x),2.2))).map(x=>clamp(x,0,1));const l=.2126*v[0]+.7152*v[1]+.0722*v[2],s=Math.sqrt(l);
-    return v.map((x,i)=>{let g=Math.sqrt(Math.max(0,l+(x-l)*C.SAT));g+=C.CON*g*(1-g)*(g-.4243);g+=C.SH[i]*Math.max(0,1-s/.4243)+C.HI[i]*clamp((s-.4243)/.5757,0,1);return clamp(g*g,0,1)})};
+    return v.map((x,i)=>{let q=Math.sqrt(Math.max(0,l+(x-l)*SAT));q+=C.CON*q*(1-q)*(q-.4243);q+=SH[i]*Math.max(0,1-s/.4243)+HI[i]*clamp((s-.4243)/.5757,0,1);return clamp(q*q,0,1)})};
   const s2l=x=>x<.04045?x/12.92:Math.pow((x+.055)/1.055,2.4);
-  C.inv=d=>{const tg=d.map(x=>s2l(x/255));let c=tg.map(x=>Math.max(1e-4,x/C.K));for(let k=0;k<60;k++){const o=C.tm(c);c=c.map((x,i)=>clamp(x*Math.pow(Math.max(1e-4,tg[i])/Math.max(1e-4,o[i]),.8),1e-5,50))}return c};
+  C.inv=(d,L)=>{const tg=d.map(x=>s2l(x/255));let c=tg.map(x=>Math.max(1e-4,x/C.K));for(let k=0;k<60;k++){const o=C.tm(c,L);c=c.map((x,i)=>clamp(x*Math.pow(Math.max(1e-4,tg[i])/Math.max(1e-4,o[i]),.8),1e-5,50))}return c};
+  // 0.41 環境反射／霧用的反解：只解亮度、色相與飽和度照顯示色的線性比例（c＝k×顯示色的線性值，k 讓顯示出來的亮度相同）。
+  // 逐通道反解遇到很亮又很飽和的顏色（晚霞的橘）會把紅色推到幾十、藍色壓到 0——拿去當反射，暗下來就是血紅色（黃昏的海面原本因此偏紅褐）
+  C.invE=(d,L)=>{const tg=d.map(x=>s2l(x/255)),ly=v=>.2126*v[0]+.7152*v[1]+.0722*v[2],Y=ly(tg),kx=2.6/((L&&L.ex||1)*Math.max(...tg,1e-3));let k=1/C.K;
+    for(let i=0;i<50;i++)k=clamp(k*Math.pow(Math.max(1e-4,Y)/Math.max(1e-4,ly(C.tm(tg.map(x=>x*k),L))),.8),1e-5,kx);return tg.map(x=>x*k)};
   C.glsl=`vec3 CustomToneMapping( vec3 color ) {
-	color = ${glm(MIN)} * ( color * ( toneMappingExposure * ${C.K.toFixed(4)} ) );
+	float cinK = step( 3.0, toneMappingExposure );
+	color = ${glm(MIN)} * ( color * ( ( toneMappingExposure - 4.0 * cinK ) * ${C.K.toFixed(4)} ) );
 	color = clamp( ( log2( max( color, 1e-10 ) ) + 12.47393 ) / 16.5, 0.0, 1.0 );
 	vec3 x2 = color * color, x4 = x2 * x2;
 	color = 15.5 * x4 * x2 - 40.14 * x4 * color + 31.96 * x4 - 6.868 * x2 * color + 0.4298 * x2 + 0.1191 * color - 0.00232;
 	color = ${glm(R709)} * pow( max( vec3( 0.0 ), ${glm(OUTS)} * color ), vec3( 2.2 ) );
 	color = clamp( color, 0.0, 1.0 );
 	float cl = dot( color, vec3( 0.2126, 0.7152, 0.0722 ) ), cs = sqrt( cl );
-	vec3 cg = sqrt( max( mix( vec3( cl ), color, ${C.SAT.toFixed(3)} ), 0.0 ) );
+	vec3 cg = sqrt( max( mix( vec3( cl ), color, mix( ${C.SAT.toFixed(3)}, ${C.SATC.toFixed(3)}, cinK ) ), 0.0 ) );
 	cg += ${C.CON.toFixed(3)} * cg * ( 1.0 - cg ) * ( cg - 0.4243 );
-	cg += ${v3(C.SH)} * max( 0.0, 1.0 - cs / 0.4243 ) + ${v3(C.HI)} * clamp( ( cs - 0.4243 ) / 0.5757, 0.0, 1.0 );
+	cg += mix( ${v3(C.SH)}, ${v3(C.SHC)}, cinK ) * max( 0.0, 1.0 - cs / 0.4243 ) + mix( ${v3(C.HI)}, ${v3(C.HIC)}, cinK ) * clamp( ( cs - 0.4243 ) / 0.5757, 0.0, 1.0 );
 	return clamp( cg * cg, 0.0, 1.0 );
 }`;
   const SC=THREE.ShaderChunk,rep=(k,re,to)=>{const s=SC[k].replace(re,to);if(s===SC[k])console.warn('CINE: 著色器片段沒有套用',k);SC[k]=s};
   rep('tonemapping_pars_fragment',/vec3 CustomToneMapping\s*\(\s*vec3 color\s*\)\s*\{\s*return color;\s*\}/,C.glsl);
   // 環境貼圖只留鏡面反射：漫射環境光統一由半球光給（地形等 Lambert 材質本來就吃不到環境貼圖；原本標準材質是半球光＋環境貼圖重複計算，明暗被壓平）。每像素少一次環境貼圖取樣
   rep('lights_fragment_maps',/iblIrradiance\s*\+=\s*getIBLIrradiance\(\s*geometryNormal\s*\)\s*;/,'');
-  // 霧：距離霧（原本的 exp²，密度改成常數、顏色＝遠景的藍灰空氣透視色）＋海面霧層（顏色＝地平線暖灰）（密度隨高度指數衰減，沿視線解析積分；uniform fogDensity＝霧層海平面密度）
-  // 霧層用平方（同 FogExp2）：近處（幾百公尺內）幾乎沒有霧、明暗對比保留，1.5 公里約 3 成，3 公里外轉成剪影（非線性）
-  // 低空貼海看：遠處的艦被霧淡化、海平線融進霧帶；從高空往下看幾乎不受影響（飛行時仍看得到遠處目標）
+  // 0.41 半球光的權重改成 2.5 次方：直立面拿到約 18% 天空＋82% 海面反光（原本各半）。真實的天空天頂比地平線亮、海面很暗，直立面的環境光本來就遠少於頂面 → 頂面／側面拉得開（電影劇照頂:側 2.5–10）
+  rep('lights_pars_begin',/float hemiDiffuseWeight = 0\.5 \* dotNL \+ 0\.5;/,'float hemiDiffuseWeight = 0.5 * dotNL + 0.5; hemiDiffuseWeight *= hemiDiffuseWeight * sqrt( hemiDiffuseWeight );');
+  // 霧：距離霧（原本的 exp²，密度是常數、顏色＝霧色×FARK＝遠景偏亮偏藍的空氣透視色）＋海面霧層（uniform fogColor／fogDensity；密度隨高度指數衰減，沿視線解析積分）
+  // 霧層用平方（同 FogExp2）：近處（幾百公尺內）幾乎沒有霧、明暗對比保留，1.5 公里約 15%，3 公里約 5 成，再遠轉成剪影（非線性）
+  // 0.41：霧色＝地平線天空×約 0.78（比天空暗）→ 遠方的艦被霧蓋住後仍比背後的天空暗（原本霧色＝天空色，2.6 km 外的艦被「漂白」成淺灰）
   SC.fog_pars_vertex='#ifdef USE_FOG\n\tvarying float vFogDepth;\n\tvarying float vFogY;\n#endif';
   SC.fog_vertex='#ifdef USE_FOG\n\tvFogDepth = - mvPosition.z;\n\tvFogY = cameraPosition.y + dot( mvPosition.xyz, viewMatrix[ 1 ].xyz );\n#endif';
   SC.fog_pars_fragment='#ifdef USE_FOG\n\tuniform vec3 fogColor;\n\tvarying float vFogDepth;\n\tvarying float vFogY;\n\t#ifdef FOG_EXP2\n\t\tuniform float fogDensity;\n\t#else\n\t\tuniform float fogNear;\n\t\tuniform float fogFar;\n\t#endif\n#endif';
-  // 注意：three.js 內建材質的霧是在色調映射＋色彩空間轉換「之後」混的（顯示空間），所以兩個霧色都用顯示色
-  SC.fog_fragment=()=>`#ifdef USE_FOG
+  // 注意：three.js 內建材質的霧是在色調映射＋色彩空間轉換「之後」混的（顯示空間），所以霧色用顯示色
+  SC.fog_fragment=`#ifdef USE_FOG
 	#ifdef FOG_EXP2
 		float fogB = ${C.FOGB.toExponential(3)} * vFogDepth;
 		float fogA = max( cameraPosition.y, 0.0 ) * ${(1/C.FOGH).toFixed(6)}, fogT = max( vFogY, 0.0 ) * ${(1/C.FOGH).toFixed(6)} - fogA, fogE = exp( - fogA );
 		float fogH = fogDensity * vFogDepth * ( abs( fogT ) > 0.01 ? ( fogE - exp( - fogA - fogT ) ) / fogT : fogE );
-		gl_FragColor.rgb = mix( gl_FragColor.rgb, ${v3(P.far.map(x=>x/255))}, 1.0 - exp( - fogB * fogB ) );
+		gl_FragColor.rgb = mix( gl_FragColor.rgb, min( fogColor * ${v3(C.FARK)}, vec3( 1.0 ) ), 1.0 - exp( - fogB * fogB ) );
 		float fogFactor = 1.0 - exp( - fogH * fogH );
 	#else
 		float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );
 	#endif
 	gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );
 #endif`;
-  // 天空（顯示色指定，反解成場景線性色）：天頂、中段、地平線霧帶、地平線以下的遠海；太陽、半球環境光（上＝天空、下＝海面反光）
-  const P=TOD?{zen:[40,56,104],mid:[138,108,116],hor:[244,170,116],sea:[36,40,58],far:[196,146,124],hzk:5.5,sunC:[1,.72,.42],sun:[1,.42,.15],sunI:2.4,up:[.070,.055,.060],dn:[.034,.030,.040]}
-             :{zen:[76,116,172],mid:[152,180,208],hor:[211,210,205],sea:[72,98,114],far:[192,203,214],hzk:7,sunC:[1,.93,.78],sun:[1,.95,.86],sunI:3.45,up:[.058,.068,.088],dn:[.080,.088,.104]};
-  C.P=P;SC.fog_fragment=SC.fog_fragment();C.zen=C.inv(P.zen);C.mid=C.inv(P.mid);C.hor=C.inv(P.hor);C.sea=C.inv(P.sea);C.v3=v3;
-  // 天空函式有兩份：畫面上的天空直接用顯示色混（不必再過色調映射，天空佔半個畫面，省下每像素的 log2／pow）；環境反射用場景線性色
-  const skyFn=(z,m,h,se,g)=>`vec3 skyRad(vec3 d,vec3 sd,float disk,float hk){float h=d.y,up=clamp(h,0.,1.),q=1.-up;
-    vec3 c=mix(${v3(z)},${v3(m)},q*q*q);c=mix(c,${v3(h)},exp(-up*(${P.hzk.toFixed(1)}+hk)));
-    float s=max(dot(d,sd),0.);c+=${v3(P.sunC)}*(pow(s,700.)*disk+pow(s,36.)*${g[0]}+pow(s,6.)*${g[1]})*step(-.02,h);
-    if(h<0.)c=mix(${v3(h)},${v3(se)},clamp(-h*12.,0.,1.));return c;}`,d255=a=>a.map(x=>x/255);
-  C.skyDisp=skyFn(d255(P.zen),d255(P.mid),d255(P.hor),d255(P.sea),['.22','.07']);C.skyLin=skyFn(C.zen,C.mid,C.hor,C.sea,['.30','.07']);
+  /* 0.41 光照預設（LK）：全部可在執行中切換（cineLook()），不必重新編譯著色器。
+     zen/mid/hor＝天空天頂／中段／地平線（顯示色）、sea＝地平線以下（環境反射用）、fog＝海面霧層色（顯示色，約 hor×0.78）、hzk＝地平線亮帶厚度、
+     sunC＝日暈色、sun/sunI＝太陽光色／強度、el＝太陽仰角（度；null＝用遊戲原本的方向）、up/dn＝半球環境光（照度÷π）、ex＝曝光倍率、grade＝電影調色、haze＝海面霧層密度、
+     cl＝高層雲 [覆蓋率, 邊緣柔度, 不透明度]、cb＝地平線雲堤 [覆蓋率, 不透明度]、clL/clS＝雲的受光／陰影色（顯示色）、gl＝日暈 [窄, 寬, 日面]、
+     seaC＝海水底色（線性）、seaK＝[天空反射倍率, 掠射角有效反射率上限, 反射方向抬高, 太陽直射反光倍率]、bnc＝甲板反彈光倍率、dk＝大和甲板色倍率、cum＝是否畫積雲雲片、smk＝煙囪煙的反照率
+     day／dusk＝一般遊戲（白天／黃昏）；cine＝晴有雲・低太陽側逆光、over＝陰天、gold＝黃昏逆光（三個電影預設：沉沒過場與模型庫「電影」用） */
+  const LK={
+    day:{zen:[84,120,170],mid:[158,182,206],hor:[212,212,207],sea:[52,66,74],fog:[166,168,166],hzk:7,sunC:[1,.93,.78],sun:[1,.95,.86],sunI:3.45,el:null,up:[.058,.068,.088],dn:[.0713,.0802,.0977],ex:1,grade:0,haze:2.9e-4,
+      cl:[.50,.13,.85],cb:[.47,.80],clL:[244,244,240],clS:[166,174,186],gl:[.22,.07,3],seaC:[.0055,.0140,.0180],seaK:[.24,.45,.08,.35],bnc:1,dk:[.74,.78,.83],cum:1,smk:.030},
+    dusk:{zen:[40,56,104],mid:[138,108,116],hor:[244,170,116],sea:[30,32,44],fog:[190,134,96],hzk:5.5,sunC:[1,.72,.42],sun:[1,.42,.15],sunI:2.4,el:null,up:[.070,.055,.060],dn:[.048,.040,.048],ex:1,grade:0,haze:2.9e-4,
+      cl:[.50,.13,.85],cb:[.46,.85],clL:[255,190,132],clS:[104,84,100],gl:[.22,.07,3],seaC:[.0050,.0075,.0110],seaK:[.20,.45,.08,.22],bnc:1,dk:[1,1,1],cum:1,smk:.030},
+    cine:{zen:[112,138,172],mid:[176,190,204],hor:[226,226,220],sea:[50,62,68],fog:[176,178,175],hzk:6,sunC:[1,.90,.72],sun:[1,.86,.66],sunI:2.0,el:22,up:[.86,.92,1.0],dn:[.09,.10,.115],ex:.76,grade:1,haze:2.7e-4,
+      cl:[.44,.12,.95],cb:[.43,.92],clL:[247,244,236],clS:[102,109,122],gl:[.30,.10,3],seaC:[.0040,.0112,.0140],seaK:[.17,.42,.10,.6],bnc:.5,dk:[1,1,1],cum:0,smk:.030},
+    over:{zen:[150,156,162],mid:[176,180,184],hor:[198,200,200],sea:[44,52,54],fog:[154,157,157],hzk:5,sunC:[.9,.9,.88],sun:[1,.97,.93],sunI:.5,el:38,up:[1.08,1.10,1.13],dn:[.15,.16,.17],ex:.76,grade:1,haze:3.0e-4,
+      cl:[.30,.20,1],cb:[.36,.95],clL:[214,216,217],clS:[112,117,124],gl:[.06,.05,0],seaC:[.0060,.0105,.0115],seaK:[.17,.42,.10,.6],bnc:.5,dk:[1,1,1],cum:0,smk:.030},
+    gold:{zen:[70,90,130],mid:[168,150,142],hor:[246,202,156],sea:[40,40,48],fog:[190,150,116],hzk:5,sunC:[1,.70,.38],sun:[1,.62,.32],sunI:3.2,el:12,up:[.60,.56,.62],dn:[.10,.09,.11],ex:.72,grade:1,haze:2.8e-4,
+      cl:[.46,.12,.95],cb:[.43,.92],clL:[250,212,164],clS:[104,92,108],gl:[.34,.12,3],seaC:[.0050,.0085,.0115],seaK:[.17,.42,.10,.6],bnc:.5,dk:[1,1,1],cum:0,smk:.030}};
+  for(const k in LK){const L=LK[k];L.name=k;for(const n of ['zen','mid','hor','sea','fog','clL','clS'])L[n+'L']=C.invE(L[n],L)}
+  C.LK=LK;C.base=TOD?'dusk':'day';const P=C.P=C.cur=LK[C.base];C.name=C.base;C.HAZE=P.haze;C.hor=P.fogL;C.v3=v3;
+  // 天空著色器（顯示色版畫在畫面上、線性版做環境反射；同一份程式、uniform 不同）。SKQ：0＝只有高層雲一次取樣、1＝＋邊緣細節＋地平線雲堤、2＝同 1（貼圖解析度較高）
+  // 高層雲：鏡頭上方 uCk.y 公尺的一層，平面投影（越靠地平線越扁、越密，有透視），貼圖 tCl（R 濃度、G 受光、B 細節、A 厚度）由 GPU 烘一次；
+  // 地平線雲堤：遠處側看的積雲帶（方位角×仰角貼圖 tCb：R 濃度、G 受光、B 邊緣），仰角 0.5–13°；兩者都淡進地平線霧色
+  C.skyGL=`uniform vec3 sd,uZ,uM,uH,uSe,uSc,uCl,uCs,uCp;uniform vec4 uCk,uGl;uniform vec2 uCo;uniform sampler2D tCl,tCb;
+    vec3 skyRad(vec3 d,float hk){float h=d.y,up=clamp(h,0.,1.),q=1.-up;
+      vec3 c=mix(uZ,uM,q*q*q);c=mix(c,uH,exp(-up*(uGl.x+hk)));
+      float s=max(dot(d,sd),0.),s2=s*s,s6=s2*s2*s2,gl=pow(s6,6.)*uGl.y+s6*uGl.z,dk=uGl.w;
+      if(h>0.){
+        float t=(uCk.y-min(uCp.y,uCk.y-600.))/(h+.05);vec2 uv=(uCp.xz+d.xz*t)*uCk.z+uCo;vec4 k=texture2D(tCl,uv);float a=k.r;
+#if SKQ>=1
+        a=clamp(a+(texture2D(tCl,uv*5.+.31).b-.5)*2.4*a*(1.-a),0.,1.);
+#endif
+        a*=uCk.x*smoothstep(.03,.16,h);vec3 cc=mix(uCs,uCl,k.g)+uSc*(s6*.30*(1.-k.a));
+        c=mix(c,cc,a);gl*=1.-.7*a;dk*=1.-a;
+#if SKQ>=1
+        if(h<.235){vec4 b=texture2D(tCb,vec2(atan(d.x,d.z)*.3183099,h*4.25));float ab=b.r*uCk.w;
+          vec3 cb=mix(uCs,uCl,b.g*(.95-.30*s2));c=mix(c,mix(uH,cb,smoothstep(.0,.035,h)*.5+.5),ab);gl*=1.-.6*ab;dk*=1.-ab;}
+#endif
+      }
+      c+=uSc*(pow(s,700.)*dk+gl)*step(-.02,h);
+      if(h<0.)c=mix(uH,uSe,clamp(-h*12.,0.,1.));return c;}`;
   return C})();
 // 海浪：四道方向相近的正弦湧浪（波長約 74／47／31／19 m；波數取在 2π/2048 的整數格點上，鏡頭原點每 2048 m 回捲時才會連續）。
 // 回傳（高度, ∂高/∂x, ∂高/∂z）；高度 ≤ 0（波峰＝海平面）。f＝各道浪的淡出係數。海面頂點位移、海面法線、艦體白浪網格共用同一個函式與時間
-const SEAU={uT:{value:0},uSeaO:{value:new THREE.Vector2()},uAmp:{value:0},uHt:{value:1},tSea:{value:null}};   // uAmp＝位移範圍倍率（0＝不位移）、uHt＝浪高倍率（沉沒過場降到 0.3，漂浮物才不會懸在波谷上方）
+const SEAU={uT:{value:0},uSeaO:{value:new THREE.Vector2()},uAmp:{value:0},uHt:{value:1},tSea:{value:null},uSeaK:{value:new THREE.Vector4(.8,.5,.07,0)}};   // uAmp＝位移範圍倍率（0＝不位移）、uHt＝浪高倍率（沉沒過場降到 0.3，漂浮物才不會懸在波谷上方）
 const SEAW=`vec3 seaWave(vec2 p,float t,vec4 f){vec4 th=vec4(dot(p,vec2(26.,9.)),dot(p,vec2(33.,28.)),dot(p,vec2(64.,-12.)),dot(p,vec2(60.,88.)))*.00306796-t*vec4(.910,1.141,1.400,1.790)+vec4(0.,1.7,4.1,2.3);
   vec4 a=vec4(.52,.35,.21,.125)*f,s=sin(th),c=cos(th)*a*.00306796;return vec3(dot(a,s-1.),dot(c,vec4(26.,33.,64.,60.)),dot(c,vec4(9.,28.,-12.,88.)));}
 `;
@@ -408,24 +450,79 @@ const ANI=[];function aniQ(t){const u=t.userData.an;return Math.min(renderer.cap
 function aniso(t,q2=8,q1=2){t.userData.an=[q2,q1];t.anisotropy=aniQ(t);ANI.push(t);return t}
 function setLook(q){LOOK.q=q;LOOK.rs=1;for(const t of ANI){const a=aniQ(t);if(t.anisotropy!==a){t.anisotropy=a;t.needsUpdate=true}}if(TERRAIN.mat&&TERRAIN.mat.defines&&TERRAIN.mat.defines.TQ!==q){TERRAIN.mat.defines.TQ=q;TERRAIN.mat.needsUpdate=true}if(TERRAIN.scat)for(const o of TERRAIN.scat)o.visible=q>=1;if(typeof resize==='function'&&window.__RS)resize();const ms=q>=2?2048:1024;sun.castShadow=q>=1;if(sun.shadow.map&&sun.shadow.mapSize.x!==ms){sun.shadow.map.dispose();sun.shadow.map=null}sun.shadow.mapSize.set(ms,ms);if(window.__SHF)__SHF.ext=0;if(window.__SEA&&__SEA.userData.setQ)__SEA.userData.setQ(q);try{localStorage.setItem('skyhawk_q',q)}catch(e){}}
 setLook(LOOK.q);
-{ // 天空（0.37）：天頂藍→中段→地平線暖灰霧帶（隨鏡頭高度變薄）、太陽周圍光暈；同一組顏色畫天空（顯示色）、做環境反射（反解成場景線性色）、定霧色，三者一致
-  const mk=(lin)=>new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,toneMapped:false,uniforms:{sd:{value:SUND}},
-    vertexShader:'varying vec3 vD;void main(){vD=normalize((modelMatrix*vec4(position,1.)).xyz-cameraPosition);gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.99999;}',
-    fragmentShader:lin?`uniform vec3 sd;varying vec3 vD;
-      ${CINE.skyLin}
-      void main(){gl_FragColor=vec4(skyRad(normalize(vD),sd,0.,0.),1.);
+{ // 天空（0.41 重做）：天頂→中段→地平線的漸層＋寫實雲天（高層雲一層＋地平線雲堤，程序噪聲由 GPU 烘成貼圖，執行時每像素 1–3 次取樣）＋太陽光暈。
+  // 同一份著色器畫天空（顯示色）與做環境反射（反解成場景線性色）；顏色、雲量、太陽都是 uniform，可在執行中切換光照預設（CINE.look）
+  const mkU=()=>({sd:{value:SUND},uZ:{value:V3()},uM:{value:V3()},uH:{value:V3()},uSe:{value:V3()},uSc:{value:V3()},uCl:{value:V3()},uCs:{value:V3()},uCp:{value:V3()},
+    uCk:{value:new THREE.Vector4()},uGl:{value:new THREE.Vector4()},uCo:{value:new THREE.Vector2()},tCl:{value:null},tCb:{value:null}});
+  const mk=(lin)=>new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,toneMapped:false,uniforms:mkU(),defines:{SKQ:LOOK.q},
+    vertexShader:'varying vec3 vD;void main(){vD=normalize((modelMatrix*vec4(position,1.)).xyz-cameraPosition);gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;}',
+    fragmentShader:lin?`varying vec3 vD;
+      ${CINE.skyGL}
+      void main(){gl_FragColor=vec4(skyRad(normalize(vD),0.),1.);
 #include <colorspace_fragment>
-      }`:`uniform vec3 sd;varying vec3 vD;
-      ${CINE.skyDisp}
-      void main(){vec3 c=skyRad(normalize(vD),sd,3.,min(cameraPosition.y,12000.)*.0035);   // 飛得越高，地平線霧帶越薄、天空越藍
+      }`:`varying vec3 vD;
+      ${CINE.skyGL}
+      void main(){vec3 c=skyRad(normalize(vD),min(cameraPosition.y,12000.)*.0035);   // 飛得越高，地平線亮帶越薄、天空越藍
         gl_FragColor=vec4(c+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.,1.);}`});
-  const geo=new THREE.SphereGeometry(1,32,16),sky=new THREE.Mesh(geo,mk(0));sky.scale.setScalar(60000);sky.frustumCulled=false;
-  const es=new THREE.Scene(),s2=new THREE.Mesh(geo,mk(1));s2.scale.setScalar(500);es.add(s2);
-  const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(es,0,1,2000).texture;pm.dispose();
-  sky.renderOrder=-10;scene.add(sky);scene.background=null;window.__SKY=sky;
-  // 霧色＝地平線的顯示色（內建材質的霧在色調映射之後混；天空的地平線顯示出來也是同一個顏色）
-  scene.fog.color.setRGB(CINE.P.hor[0]/255,CINE.P.hor[1]/255,CINE.P.hor[2]/255,THREE.SRGBColorSpace);window.__FOGC=CINE.hor}
-
+  const geo=new THREE.SphereGeometry(1,32,16),mD=mk(0),mL=mk(1),sky=new THREE.Mesh(geo,mD);sky.scale.setScalar(60000);sky.frustumCulled=false;
+  const es=new THREE.Scene(),s2=new THREE.Mesh(geo,mL);s2.scale.setScalar(500);es.add(s2);
+  sky.renderOrder=10;scene.add(sky);scene.background=null;window.__SKY=sky;   // 0.41：天空放在遠平面、排在不透明物件的最後畫 → 被海面與艦擋住的像素不必算天空（雲天的著色器比原本貴，這樣反而省）
+  sky.onBeforeRender=(r,s,c)=>{const u=mD.uniforms;u.uCp.value.setFromMatrixPosition(c.matrixWorld);const t=SEAU.uT.value;u.uCo.value.set(t*.00030,t*.00012)};   // 雲跟著鏡頭位置有視差、隨時間緩慢飄移（約 8 m/s）
+  // ---- 雲貼圖：全螢幕三角形畫進離屏貼圖（各光照預設／太陽方位／畫質各烘一次，留最近 3 份）----
+  const HASH=`float hh(vec2 i,vec2 per){i=mod(i,per);vec3 p3=fract(vec3(i.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
+    float vn(vec2 p,vec2 per){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i,per),hh(i+vec2(1.,0.),per),f.x),mix(hh(i+vec2(0.,1.),per),hh(i+vec2(1.,1.),per),f.x),f.y);}
+    float fbm(vec2 uv,vec2 f,vec2 o){float s=0.,w=.5;for(int i=0;i<OCT;i++){s+=w*vn(uv*f+o,f);o=o*1.7+3.1;f*=2.;w*=.5;}return s/(1.-w*2.);}`;
+  const bk=fs=>new THREE.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,fog:false,uniforms:{uP:{value:new THREE.Vector4()}},defines:{OCT:5},
+    vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform vec4 uP;varying vec2 vU;\n'+HASH+fs});
+  // 高層雲（可接縫）：R 濃度（門檻 uP.x、柔度 uP.y）、G 受光（朝太陽方位 uP.zw 取兩點算自身陰影；越厚的地方底部越暗）、B 高頻細節、A 厚度
+  const mT=bk(`float dens(vec2 uv){vec2 w=vec2(vn(uv*10.+3.3,vec2(10.)),vn(uv*10.+7.7,vec2(10.)))-.5;return .74*fbm(uv+w*.035,vec2(7.),vec2(1.3,5.7))+.26*vn(uv*3.+w*.4+9.1,vec2(3.));}
+    void main(){float d=dens(vU),a=smoothstep(uP.x-uP.y,uP.x+uP.y,d),th=smoothstep(uP.x,uP.x+.26,d);
+      float sh=smoothstep(uP.x-uP.y,uP.x+.22,dens(vU+uP.zw*.012))*.6+smoothstep(uP.x-uP.y,uP.x+.22,dens(vU+uP.zw*.032))*.4;
+      float L=(1.-.62*th)*(.50+.50*(1.-sh))+.10*(1.-th);
+      gl_FragColor=vec4(a,clamp(L,0.,1.),fbm(vU,vec2(16.),vec2(2.2,8.4)),th);}`);
+  // 地平線雲堤（橫向可接縫，貼圖寬＝方位 180°、高＝仰角 0–13.5°）：平底、塔狀雲頂的積雲帶；R 濃度、G 受光（頂亮底暗）、B 邊緣（逆光時的亮邊）
+  const mB=bk(`void main(){vec2 p=vec2(vU.x,vU.y*.075);float v=vU.y,d=fbm(p,vec2(22.),vec2(4.1,1.7)),dU=fbm(p+vec2(0.,.0030),vec2(22.),vec2(4.1,1.7));
+      float tw=vn(vec2(vU.x*9.+2.2,.5),vec2(9.,64.)),top=.15+.45*tw*tw*(.5+.5*vn(vec2(vU.x*23.+5.,1.5),vec2(23.,64.)));   // 雲頂高度沿方位起伏：有的方位幾乎沒雲、有的堆成高塔
+      float y=v/top,dd=d*.9+(1.-smoothstep(.15,1.,y))*.5-.25;
+      float a=smoothstep(uP.x-.045,uP.x+.045,dd)*smoothstep(.035,.10,v)*(1.-.7*smoothstep(.45,1.,y)),L=clamp(.22+.58*smoothstep(.1,.9,y)+1.4*(d-dU)+.45*(d-.5),0.,1.);
+      gl_FragColor=vec4(a,L,a*(1.-smoothstep(uP.x,uP.x+.10,dd)),1.);}`);
+  const tri=new THREE.Mesh(new THREE.PlaneGeometry(2,2),mT),bs=new THREE.Scene(),bc=new THREE.Camera();tri.frustumCulled=false;bs.add(tri);
+  const pm=new THREE.PMREMGenerator(renderer),cache=new Map(),one=new THREE.DataTexture(new Uint8Array([0,128,128,0]),1,1);one.needsUpdate=true;
+  const bake=(L,q)=>{const N=q>=2?1024:q===1?512:256,az=Math.atan2(SUND.x,SUND.z),o={};
+    const rt=(w,h,mip)=>new THREE.WebGLRenderTarget(w,h,{depthBuffer:false,generateMipmaps:mip,minFilter:mip?THREE.LinearMipmapLinearFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,wrapS:THREE.RepeatWrapping,wrapT:mip?THREE.RepeatWrapping:THREE.ClampToEdgeWrapping});
+    const draw=(m,t)=>{tri.material=m;const pr=renderer.getRenderTarget(),xr=renderer.xr.enabled;renderer.xr.enabled=false;renderer.setRenderTarget(t);renderer.render(bs,bc);renderer.setRenderTarget(pr);renderer.xr.enabled=xr};
+    o.t=rt(N,N,true);o.t.texture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),q>=2?8:q===1?4:1);mT.defines.OCT=q>=2?6:5;mT.needsUpdate=true;mT.uniforms.uP.value.set(L.cl[0],L.cl[1],Math.sin(az),Math.cos(az));draw(mT,o.t);
+    if(q>=1){o.b=rt(q>=2?2048:1024,q>=2?256:128,false);mB.uniforms.uP.value.set(L.cb[0],0,0,0);draw(mB,o.b)}
+    return o};
+  const setU=(u,L,lin,T)=>{const c=n=>lin?L[n+'L']:L[n].map(x=>x/255);u.uZ.value.set(...c('zen'));u.uM.value.set(...c('mid'));u.uH.value.set(...c('hor'));u.uSe.value.set(...c('sea'));u.uCl.value.set(...c('clL'));u.uCs.value.set(...c('clS'));
+    u.uSc.value.set(...L.sunC);u.uGl.value.set(L.hzk,L.gl[0]*(lin?1.36:1),L.gl[1],lin?0:L.gl[2]);u.uCk.value.set(L.cl[2],6000,1/26000,L.cb[1]);u.tCl.value=T.t.texture;u.tCb.value=T.b?T.b.texture:one};
+  // 套用光照預設到天空：貼圖（快取）→ uniform → 環境反射貼圖（PMREM；同樣快取）。只在切換預設／畫質時呼叫
+  const drop=o=>{o.t.dispose();if(o.b)o.b.dispose();o.env.dispose()};
+  CINE.sky={mD,mL,cache,apply(L){const q=LOOK.q,key=L.name+'|'+Math.round(Math.atan2(SUND.x,SUND.z)*20)+'|'+Math.round(SUND.y*50);let e=cache.get(key);
+      for(const m of [mD,mL])if(m.defines.SKQ!==q){m.defines.SKQ=q;m.needsUpdate=true}
+      if(e&&e.q<q){cache.delete(key);drop(e);e=null}   // 畫質調高才重烘（調低沿用較細的貼圖：自動降畫質時不必再卡一下）
+      if(!e){e=bake(L,q);e.q=q;setU(mL.uniforms,L,1,e);mL.uniforms.uCp.value.copy(cam.position);e.env=pm.fromScene(es,0,1,2000);cache.set(key,e);
+        if(cache.size>3){const k0=cache.keys().next().value,o=cache.get(k0);cache.delete(k0);drop(o)}}
+      else{cache.delete(key);cache.set(key,e)}
+      setU(mD.uniforms,L,0,e);scene.environment=e.env.texture;CINE.skyKey=key}};
+  // ---- 光照預設切換（0.41）：太陽方向／顏色、半球光、霧色、曝光與調色旗標、天空與環境反射；其餘子系統（海面、白浪、煙、雲片、甲板反彈光）各自掛 CINE.hooks ----
+  // az＝太陽方位（世界座標，弧度，atan2(x,z)）；只有設了仰角 el 的預設才用（一般遊戲的太陽方向不變，地形陰影是照它烘的）
+  const SUND0=SUND.clone();CINE.hooks=[];CINE.key='';
+  // 大和甲板材質：登記起來（clone 出來的也自動登記），顏色＝CINE.DECK × 目前預設的 dk（白天太陽高、偏暖，甲板乘暗一點、冷一點，兩種光照下量到的甲板色才會落在同一個範圍）
+  {const DK=new Set(),set=(m,L)=>m.color.setRGB(CINE.DECK[0]*L.dk[0],CINE.DECK[1]*L.dk[1],CINE.DECK[2]*L.dk[2]);
+    CINE.deckReg=m=>{if(DK.has(m))return;DK.add(m);set(m,CINE.cur);const cl=m.clone;m.clone=function(){const c=cl.call(this);CINE.deckReg(c);return c};m.addEventListener('dispose',()=>DK.delete(m))};
+    CINE.hooks.push(L=>{for(const m of DK)set(m,L)})}
+  CINE.look=(name,o)=>{const L=CINE.LK[name]||CINE.LK[CINE.base],az=L.el==null?0:o&&o.az!=null?o.az:Math.atan2(SUND0.x,SUND0.z),aq=Math.round(az*40);if(L===CINE.cur&&aq===CINE.aq&&LOOK.q===CINE.lq&&CINE.key)return L;CINE.key=L.name+'|'+aq+'|'+LOOK.q;CINE.aq=aq;CINE.lq=LOOK.q;CINE.cur=L;CINE.name=L.name;
+    if(L.el==null)SUND.copy(SUND0);else{const e=L.el*Math.PI/180;SUND.set(Math.sin(az)*Math.cos(e),Math.sin(e),Math.cos(az)*Math.cos(e))}
+    sun.color.setRGB(...L.sun);sun.intensity=L.sunI;CINE.hemi.color.setRGB(...L.up.map(x=>x*Math.PI));CINE.hemi.groundColor.setRGB(...L.dn.map(x=>x*Math.PI));
+    scene.fog.color.setRGB(L.fog[0]/255,L.fog[1]/255,L.fog[2]/255,THREE.SRGBColorSpace);scene.fog.density=L.haze;CINE.hor=L.fogL;window.__FOGC=L.fogL;
+    renderer.toneMappingExposure=L.ex+(L.grade?4:0);CINE.sky.apply(L);for(const f of CINE.hooks)f(L);renderer.shadowMap.needsUpdate=true;return L};
+  // 以鏡頭為準的側逆光方位：太陽在「鏡頭看出去的方向」左或右 side×deg 度（預設右前方 75°）
+  CINE.camAz=(c,deg=75,side=1)=>{const e=(c||cam).matrixWorld.elements;return Math.atan2(-e[8],-e[10])-side*deg*Math.PI/180};
+  // 對著某艘艦拍：左右兩個側逆光方位中，挑「鏡頭看到的那一舷背光」的那個（hd＝艦的航向；艦體座標 x＝右舷）
+  CINE.shipAz=(hd,c,deg=75)=>{c=c||cam;const e=c.matrixWorld.elements,cs=Math.cos(hd),sn=Math.sin(hd),vx=-e[8]*cs+e[10]*sn,a1=CINE.camAz(c,deg,1),a2=CINE.camAz(c,deg,-1),sx=a=>Math.sin(a)*cs-Math.cos(a)*sn;
+    return sx(a1)*vx>=sx(a2)*vx?a1:a2};
+  CINE.look(CINE.base)}
 { // 地形：分塊＋遠近細節（THREE.LOD 依距離自動切換），海面下的塊不畫，接縫用裙邊蓋住
   const NRM=new Float32Array(TNX*TNU*3),COL=new Float32Array(TNX*TNU*3),H=(i,j)=>HG[clamp(j,0,TNU-1)*TNX+clamp(i,0,TNX-1)];
   for(let j=0;j<TNU;j++)for(let i=0;i<TNX;i++){const k=j*TNX+i,dx=(H(i+1,j)-H(i-1,j))/(2*TD),dz=(H(i,j+1)-H(i,j-1))/(-2*TD),l=Math.hypot(dx,1,dz),ny=1/l;
@@ -490,7 +587,7 @@ setLook(LOOK.q);
       #endif
       `).replace('#include <lights_fragment_end>',
       '#include <lights_fragment_end>\n reflectedLight.directDiffuse*=mix(.12,1.,vLit.x);reflectedLight.indirectDiffuse=(reflectedLight.indirectDiffuse+diffuseColor.rgb*'+CINE.v3(CINE.P.up.map(x=>x*1.7))+')*vLit.y;\n reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.16,.16,.15)*max(dot(normal,normalize((viewMatrix*vec4(.62,.2,-.45,0.)).xyz)),0.)*vLit.y;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>',THREE.ShaderChunk.fog_fragment.replace(CINE.FOGB.toExponential(3),(5.5e-5).toExponential(3)))};   /* 0.37：地形距離霧 5.5e-5 */
+    sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>',THREE.ShaderChunk.fog_fragment.replace(CINE.FOGB.toExponential(3)+' * vFogDepth','5.500e-5 * vFogDepth * ( 1.0 + 2.0 * smoothstep( 15000.0, 22000.0, vFogDepth ) )'))};   /* 0.37：地形距離霧 5.5e-5 */
   const CX=50,CU=40,STEPS=[[1,0],[2,3500],[5,8000],[10,16000]];TERRAIN.chunks=0;
   function chunkGeo(i0,j0,st){const nx=CX/st+1,nu=CU/st+1,P=[],N=[],C=[],U=[],I=[],L=[];
     const put=(i,j,dy)=>{if(i===(i|0)&&j===(j|0)){const k=j*TNX+i;L.push(LIT[k*2],LIT[k*2+1]);P.push(TX0+i*TD,HG[k]-dy,-(TU0+j*TD));N.push(NRM[k*3],NRM[k*3+1],NRM[k*3+2]);C.push(COL[k*3],COL[k*3+1],COL[k*3+2])}
@@ -513,7 +610,7 @@ setLook(LOOK.q);
     (TERRAIN.list=TERRAIN.list||[]).push({lv,mkL,cur:null,x0:TX0+i0*TD,x1:TX0+(i0+CX)*TD,z0:-(TU0+(j0+CU)*TD),z1:-(TU0+j0*TD)});TERRAIN.chunks++}
   // 遠近細節：用鏡頭到分塊「最近邊」的距離挑網格粗細；精緻畫質時 1.6 公里內用 32 公尺細網格（第一次用到才產生）
   TERRAIN.upd=(p,noMk)=>{for(const t of TERRAIN.list){const dx=Math.max(t.x0-p.x,0,p.x-t.x1),dz=Math.max(t.z0-p.z,0,p.z-t.z1),d=Math.hypot(dx,dz,Math.max(0,p.y-1500)*.5);
-      let st=d<1600&&LOOK.q>=2?.5:d<2600?1:d<6500?2:d<14000?5:10;if(noMk&&!t.lv[st]){const L=[.5,1,2,5,10];for(let i=L.indexOf(st);i<L.length&&!t.lv[st];i++)st=L[i];if(!t.lv[st])continue}if(st!==t.cur){if(!t.lv[st])t.mkL(st);if(t.cur!==null)t.lv[t.cur].visible=false;t.lv[st].visible=true;t.cur=st}}};
+      if(d>22500){if(t.cur!==null){t.lv[t.cur].visible=false;t.cur=null}continue}let st=d<1600&&LOOK.q>=2?.5:d<2600?1:d<6500?2:d<14000?5:10;if(noMk&&!t.lv[st]){const L=[.5,1,2,5,10];for(let i=L.indexOf(st);i<L.length&&!t.lv[st];i++)st=L[i];if(!t.lv[st])continue}if(st!==t.cur){if(!t.lv[st])t.mkL(st);if(t.cur!==null)t.lv[t.cur].visible=false;t.lv[st].visible=true;t.cur=st}}};
   // 峽谷谷底與下坡散佈岩塊／灌木：每 1,500 公尺一段一個 InstancedMesh（可被視錐剔除），每個 20 個三角形
   {const geo=new THREE.IcosahedronGeometry(1,0),mat=new THREE.MeshLambertMaterial({flatShading:true,color:new THREE.Color().setScalar(CINE.TERR)}),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),sc=new THREE.Vector3(),ps=new THREE.Vector3(),col=new THREE.Color();let sd=11;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;TERRAIN.scatter=0;
     // 灌木：兩三團起伏的圓球疊成一叢（平滑著色），跟稜角分明的岩塊分開畫，近看不會像綠色石頭
@@ -553,46 +650,67 @@ setLook(LOOK.q);
     return aniso(t)})();
   const seaMat=new THREE.MeshStandardMaterial({color:TOD?new THREE.Color(.006,.010,.018):new THREE.Color(.010,.029,.046),roughness:.15,metalness:0,envMapIntensity:TOD?.6:1});   // 黃昏：天空反射調弱（整片海不會被晚霞染紅）
   seaMat.defines={SEAQ:LOOK.q};seaMat.customProgramCacheKey=()=>'sea'+seaMat.defines.SEAQ;seaMat.userData.uO=SEAU.uSeaO;seaMat.userData.tex=seaTex;SEAU.tSea.value=seaTex;
+  // 0.41 海面著色重做（對照電影劇照：海比天空暗很多、青石板色、只有斜掠角才亮、遠海有層次）
+  // 1 底色調暗並偏青灰（各光照預設的 seaC）；2 天空反射自己算：Schlick 菲涅耳（垂直看 2%）× 掠射角有效反射率上限（波面互相遮蔽；uSeaK.y）× 倍率（uSeaK.x），
+  //   反射方向略抬高（uSeaK.z：遠海反射的是地平線上方幾度的天空，不是最亮的地平線）→ 取代 three.js 內建的環境反射（同樣一次環境貼圖取樣）
+  // 3 短波：在四道湧浪＋中波之外再疊短波法線（標準 1 層：約 23 m 一格、方向與主浪交叉約 −55°；精緻再加 1 層：約 9 m 一格、交叉約 +120°），打散平行的「拉絲」高光；
+  //   短波在解析不出來的距離淡出、轉成粗糙度（遠處是寬而柔的反光）；4 大尺度斑塊（約 570 m 一格）調變反射強度 → 遠海有一塊一塊的明暗層次
+  // 貼圖取樣數：省電 2（不變）、標準 3（原 1）、精緻 5（原 2）
   seaMat.onBeforeCompile=sh=>{const F=seaTex.userData.f.map(x=>x.toFixed(4));Object.assign(sh.uniforms,SEAU);seaMat.userData.sh=sh;
     sh.vertexShader='uniform float uT,uAmp,uHt;uniform vec2 uSeaO;varying vec3 vSeaP;\n'+SEAW+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       {vec3 sp=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;float sr=length(sp.xz)/max(uAmp,.001);
        if(uAmp>0.)transformed.y+=seaWave(sp.xz+uSeaO,uT,uHt*(1.-smoothstep(vec4(.55),vec4(1.),sr/vec4(74.4,47.3,31.5,19.2)))).x;}`)
       .replace('#include <project_vertex>','#include <project_vertex>\n vSeaP=(modelMatrix*vec4(transformed,1.)).xyz-cameraPosition;');
-    sh.fragmentShader='uniform float uT,uHt;uniform vec2 uSeaO;uniform sampler2D tSea;varying vec3 vSeaP;\n'+SEAW+sh.fragmentShader.replace('#include <normal_fragment_maps>',`{
+    sh.fragmentShader='uniform float uT,uHt;uniform vec2 uSeaO;uniform vec4 uSeaK;uniform sampler2D tSea;varying vec3 vSeaP;vec3 seaN,seaV;float seaR,seaM;\n'+SEAW+sh.fragmentShader.replace('#include <normal_fragment_maps>',`{
       float sd=length(vSeaP);vec2 w=vSeaP.xz+uSeaO,wx=dFdx(vSeaP.xz),wy=dFdy(vSeaP.xz);float fa=sqrt(length(wx)*length(wy));
+      vec4 tp=texture2D(tSea,vec2(3.*w.x-2.*w.y,2.*w.x+3.*w.y)*(1./2048.)+uT*vec2(.0028,.0011));   // 大尺度（約 570 m 一格）：省電畫質當湧浪用，其他畫質當斑塊
 #if SEAQ>=1
       float fp=length(abs(wx)+abs(wy));
-#endif
         // 像素涵蓋的海面：最長邊（解析湧浪用）、面積開根號（貼圖層用）
-#if SEAQ>=1
       vec3 sw=seaWave(w,uT,uHt*clamp(1.7-fp*vec4(.0844,.1328,.1998,.3268),0.,1.));
 #else
-      vec2 g1=texture2D(tSea,vec2(3.*w.x-2.*w.y,2.*w.x+3.*w.y)*(1./2048.)+uT*vec2(.0028,.0011)).xy*2.-1.;   // 省電：湧浪改用一層大波紋貼圖（約 570 m 一格），不算三角函數
+      vec2 g1=tp.xy*2.-1.;
       vec3 sw=vec3(0.,-vec2(3.*g1.x+2.*g1.y,-2.*g1.x+3.*g1.y)*(.50/3.606));
 #endif
-      vec4 t2=texture2D(tSea,vec2(19.*w.x+9.*w.y,-9.*w.x+19.*w.y)*(1./2048.)+uT*vec2(-.010,.017));vec2 g2=t2.xy*2.-1.;
-      vec2 gt=vec2(19.*g2.x-9.*g2.y,9.*g2.x+19.*g2.y)*(.55/21.02*clamp(1.5-fa*.22,0.,1.));float ht=t2.a;
-#if SEAQ>=2
-      vec4 t3=texture2D(tSea,vec2(-22.*w.x+45.*w.y,-45.*w.x-22.*w.y)*(1./2048.)+uT*vec2(.031,-.022));vec2 g3=t3.xy*2.-1.;
-      gt+=vec2(-22.*g3.x-45.*g3.y,45.*g3.x-22.*g3.y)*(.36/50.09*clamp(1.5-fa*.8,0.,1.));   // 細波（精緻畫質）：只在解析得出來的距離內（遠處不閃、看不出貼圖重複）
+      vec2 wp=(tp.xy-.5)*.9;   // 各層的取樣位置都用大尺度貼圖扭一下：每一格的花紋錯開，逆光的反光帶裡不會排成看得出來的格子
+      vec4 t2=texture2D(tSea,vec2(19.*w.x+9.*w.y,-9.*w.x+19.*w.y)*(1./2048.)+wp*.45+uT*vec2(-.010,.017));vec2 g2=t2.xy*2.-1.;
+      vec2 gt=vec2(19.*g2.x-9.*g2.y,9.*g2.x+19.*g2.y)*(.55/21.02*clamp(1.5-fa*.22,0.,1.));float ht=t2.a,kS=0.;
+#if SEAQ>=1
+      kS=clamp(1.6-fp*.30,0.,1.)*(1.-smoothstep(140.,520.,sd));   // 用像素涵蓋的長邊淡出、並限制在約 500 m 內：23 m 一格的貼圖在遠處的逆光反光帶裡會排成看得出來的格子
+      vec2 gA=texture2D(tSea,vec2(77.*w.x-45.*w.y,45.*w.x+77.*w.y)*(1./2048.)+wp+uT*vec2(.050,-.031)).xy*2.-1.;
+      gt+=vec2(77.*gA.x+45.*gA.y,-45.*gA.x+77.*gA.y)*(.48/89.19*kS);   // 短波（約 23 m 一格，波長 1–6 m），與主浪交叉
 #endif
+#if SEAQ>=2
+      vec4 t3=texture2D(tSea,vec2(-22.*w.x+45.*w.y,-45.*w.x-22.*w.y)*(1./2048.)-wp.yx*.7+uT*vec2(.031,-.022));vec2 g3=t3.xy*2.-1.;
+      gt+=vec2(-22.*g3.x-45.*g3.y,45.*g3.x-22.*g3.y)*(.36/50.09*clamp(1.5-fa*.8,0.,1.));   // 細波（精緻畫質）：只在解析得出來的距離內（遠處不閃、看不出貼圖重複）
+      vec2 gB=texture2D(tSea,vec2(-110.*w.x-200.*w.y,200.*w.x-110.*w.y)*(1./2048.)+uT*vec2(-.09,.13)).xy*2.-1.;
+      gt+=vec2(-110.*gB.x+200.*gB.y,-200.*gB.x-110.*gB.y)*(.30/228.25*clamp(1.6-fp*.75,0.,1.));   // 碎波（約 9 m 一格，波長 0.5–2 m）
+#endif
+      float fm=0.;
 #if SEAQ>=1
       // 白沫：波紋最陡的地方（細碎的線條），限中波的高處、湧浪的波峰附近；遠處波紋淡出時跟著消失
 #if SEAQ>=2
-      float fm=smoothstep(${F[0]},${F[1]},length(gt));
+      fm=smoothstep(${F[0]},${F[1]},length(gt)-.10*kS);
 #else
-      float fm=smoothstep(${F[4]},${F[5]},length(gt));
+      fm=smoothstep(${F[4]},${F[5]},length(gt)-.24*kS);
 #endif
       fm*=smoothstep(${F[2]},${F[3]},ht)*smoothstep(-.85,-.30,sw.x/max(uHt,.05))*.9;
-      diffuseColor.rgb=mix(diffuseColor.rgb*(.74+.52*ht),vec3(.74),fm);roughnessFactor=mix(roughnessFactor,1.,fm);
+      diffuseColor.rgb=mix(diffuseColor.rgb*(.74+.52*ht),vec3(.50),fm);roughnessFactor=mix(roughnessFactor,1.,fm);
 #else
       diffuseColor.rgb*=.74+.52*ht;
 #endif
       vec2 gw=-sw.yz+gt;
       vec3 nW=normalize(vec3(gw.x,1.,gw.y)),vW=-vSeaP/max(sd,.001);float gz=1.-clamp(vW.y,0.,1.);gz*=gz;
       nW=normalize(nW+vec3(vW.x,0.,vW.z)*(gz*gz*.10));
-      roughnessFactor=max(roughnessFactor,mix(.17,.34,gz*smoothstep(60.,2500.,sd)));
-      normal=normalize(mat3(viewMatrix)*nW);}`)};
+      roughnessFactor=max(roughnessFactor,mix(.20,.60,max(gz*smoothstep(60.,2500.,sd),.55*smoothstep(60.,1100.,sd)))+.10*(1.-kS)*gz);   // 近處（幾十公尺內）才有清楚的碎亮點；幾百公尺外的太陽反光是一片柔的亮帶（看不出貼圖重複）
+      seaN=nW;seaV=vW;seaR=roughnessFactor;seaM=(.72+.56*tp.a)*(1.-fm)*mix(1.,.5,smoothstep(.012,.11,vW.y));   // 俯角越大（越靠近鏡頭、或從高處往下看）反射越弱：遠海約為近海的 2–3 倍亮
+      normal=normalize(mat3(viewMatrix)*nW);}`).replace('#include <lights_fragment_maps>','').replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+      {float f1=1.-clamp(dot(seaN,seaV),0.,1.),f2=f1*f1;vec3 sR=reflect(-seaV,seaN);sR.y=abs(sR.y)+uSeaK.z;
+#ifdef ENVMAP_TYPE_CUBE_UV
+       reflectedLight.indirectSpecular=textureCubeUV(envMap,normalize(sR),seaR).rgb*vec3(.74,.92,1.)*(min(.02+.98*f2*f2*f1,uSeaK.y)*uSeaK.x*seaM);reflectedLight.directSpecular*=uSeaK.w*(.45+1.1*seaM);   // 反射帶一點青色（青石板色的海）；太陽直射反光另外有倍率
+#endif
+      }`)};
+  CINE.hooks.push(L=>{seaMat.color.setRGB(...L.seaC);SEAU.uSeaK.value.set(L.seaK[0],L.seaK[1],L.seaK[2],L.seaK[3])});CINE.hooks[CINE.hooks.length-1](CINE.cur);
   window.__SEA=seaMat;
   // 同心圓網格：內圈間距 g0 公尺、每圈放大 gr 倍到約 1.2 km，之後每圈 1.35 倍到 250 km；ns 個扇區
   const seaGeo=(ns,g0,gr)=>{const R=[0];let r=0,st=g0;while(r<1200){r+=st;st*=gr;R.push(r)}while(r<250000){r*=1.35;R.push(r)}const P=[0,0,0],N=[0,1,0],I=[];
@@ -622,7 +740,7 @@ setLook(LOOK.q);
         const sh=Math.exp(-acc*.015),L=LB[o]*(.28+.72*sh)*(.9+.1*vn(i/3,j/3)),k=((oy+j)*S*2+ox+i)*4;
         im.data[k]=255*Math.min(1,L);im.data[k+1]=255*RB[o]*a;im.data[k+2]=255*Math.min(1,Math.max(0,(YB-j)/150));im.data[k+3]=255*a}}}
     // 0.37：雲團貼圖柔化（明暗 2 次、邊緣 3 次 3×3 模糊）→ 不再是硬邊的卡通雲
-    {const W2=S*2,D=im.data,T=new Float32Array(W2*W2);for(const ch of [0,3])for(let ps=0;ps<(ch===3?5:4);ps++){for(let i=0;i<W2*W2;i++)T[i]=D[i*4+ch];
+    {const W2=S*2,D=im.data,T=new Float32Array(W2*W2);for(const ch of [0,3])for(let ps=0;ps<(ch===3?10:8);ps++){for(let i=0;i<W2*W2;i++)T[i]=D[i*4+ch];
       for(let y=1;y<W2-1;y++)for(let x=1;x<W2-1;x++){const o=y*W2+x;D[o*4+ch]=(T[o]*4+(T[o-1]+T[o+1]+T[o-W2]+T[o+W2])*2+T[o-W2-1]+T[o-W2+1]+T[o+W2-1]+T[o+W2+1])/16}}}
     c.putImageData(im,0,0);const tx=new THREE.CanvasTexture(cvs);tx.colorSpace=THREE.NoColorSpace;tx.generateMipmaps=true;
     const C=[],K=[],Z=[],V=[],PU=[],CL=[];
@@ -642,23 +760,23 @@ setLook(LOOK.q);
         void main(){vec3 toC=cameraPosition-position;float dist=length(toC);vec3 f=toC/max(dist,1.);vec3 r=cross(vec3(0.,1.,0.),f);float rl=length(r);r=rl>.08?r/rl:vec3(1.,0.,0.);vec3 u=cross(f,r);
           vec3 wp=position+r*(corner.x*sz.x)+u*(corner.y*sz.y);vec4 mvPosition=viewMatrix*vec4(wp,1.);
           vUv=vec2((corner.x*cv.y*.5+.5+mod(cv.x,2.))*.5,1.-(floor(cv.x/2.)+.5-.5*corner.y)*.5);
-          vSh=sz.z;vNear=smoothstep(sz.x*.3,sz.x*1.1,dist);vFwd=pow(max(0.,dot(-f,sunD)),6.);gl_Position=projectionMatrix*mvPosition;
+          vSh=sz.z;float fb=${CINE.FOGB.toExponential(3)}*dist;vNear=smoothstep(sz.x*.3,sz.x*1.1,dist)*exp(-fb*fb*1.6);vFwd=pow(max(0.,dot(-f,sunD)),6.);gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
         }`,
-      fragmentShader:`uniform sampler2D map;varying vec2 vUv;varying float vSh;varying float vNear;varying float vFwd;
+      fragmentShader:`uniform sampler2D map,tN;varying vec2 vUv;varying float vSh;varying float vNear;varying float vFwd;
 #include <fog_pars_fragment>
-        void main(){vec4 t=texture2D(map,vUv);float a=smoothstep(0.,.85,t.a)*vNear;if(a<.004)discard;float L=t.r*vSh;vec3 c=mix(${shd},${lit},smoothstep(.1,.95,L))*(.95+.07*t.b);c+=${sil}*t.g*vFwd*t.a;
-          gl_FragColor=vec4(c,a*.88);
+        void main(){vec4 t=texture2D(map,vUv);float n=texture2D(tN,vUv*2.3+vSh*5.).a,a=smoothstep(.06,.95,t.a+(n-.5)*.7*(1.-t.a))*vNear;if(a<.004)discard;float L=t.r*vSh;vec3 c=mix(${shd},${lit},smoothstep(.1,.95,L))*(.95+.07*t.b);c+=${sil}*t.g*vFwd*t.a;
+          gl_FragColor=vec4(c,a*.82);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
-#include <fog_fragment>
-        }`});
+        }`});mat.uniforms.tN=SEAU.tSea;
     const cg=new THREE.Mesh(g,mat);cg.frustumCulled=false;cg.renderOrder=-1;scene.add(cg);window.__CLOUDS=cg;
     // 穿雲霧化：鏡頭進入雲團時整個畫面蓋一層雲霧（全螢幕一片，只在雲裡時畫）
     const fogQ=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{uK:{value:0}},vertexShader:'varying vec2 vU;void main(){vU=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
       fragmentShader:`uniform float uK;varying vec2 vU;void main(){float e=.75+.25*(1.-dot(vU,vU)*.35);gl_FragColor=vec4(${TOD?'vec3(.93,.74,.62)':'vec3(.84,.87,.9)'}*e,uK);}`}));fogQ.frustumCulled=false;fogQ.renderOrder=999;fogQ.visible=false;scene.add(fogQ);cg.userData.fogQ=fogQ;cg.userData.PU=PU;
     const ord=new Array(NQ).fill(0).map((_,i)=>i),dd=new Float32Array(NQ),lastC=V3(1e9,0,0);let lastQ=-1,tS=0;
-    cg.userData.upd=dt=>{const cp=cam.position;let k=0;
+    CINE.hooks.push(L=>{cg.visible=!!L.cum;if(!L.cum)fogQ.visible=false});cg.visible=!!CINE.cur.cum;
+    cg.userData.upd=dt=>{if(!cg.visible)return;const cp=cam.position;let k=0;
       for(const q of PU){const dx=(cp.x-q.x)/(q.hw*.85),dy=(cp.y-q.y)/(q.hh*.6),dz=(cp.z-q.z)/(q.hw*.85),r=Math.sqrt(dx*dx+dy*dy+dz*dz);if(r<1.05)k=Math.max(k,Math.min(1,(1.05-r)/.45))}
       const U=fogQ.material.uniforms.uK;U.value+=(k*.93-U.value)*Math.min(1,dt*6);fogQ.visible=U.value>.01;
       tS-=dt;if(tS>0&&lastC.distanceToSquared(cp)<400&&lastQ===LOOK.q)return;tS=.25;lastC.copy(cp);lastQ=LOOK.q;
@@ -1956,46 +2074,61 @@ function foamGeo(S){const T=S.dk,L=S.L,P=[],A=[],I=[];let n=0;const z0=-L/2,z1=L
     row=z=>{const i=clamp((z-T[0][0])/dz,0,T.length-1.001),j=i|0,f=i-j,a=T[j],b=T[j+1]||a;return [lerp(a[1],b[1],f),lerp(a[2],b[2],f),lerp(a[3],b[3],f)]},wl=z=>Math.max(0,row(clamp(z,z0,z1))[2]),
     v=(x,y,z,u,t,k)=>{P.push(x,y,z);A.push(u,t,k);return n++},quad=(a,b,c,d)=>I.push(a,b,c,a,c,d);
   const NS=Math.max(12,Math.round(L/6));
-  for(const sg of [-1,1]){let pa=-1,pb=-1,pc=-1,pd=-1;for(let i=0;i<=NS;i++){const t=i/NS,z=lerp(z0-1,z1+1.5,t),r=row(clamp(z,z0,z1)),w=Math.max(0,r[2]),bw=1.2+t*S.B*.13;
+  for(const sg of [-1,1]){let pa=-1,pb=-1,pc=-1,pd=-1,pe=-1,pf=-1;for(let i=0;i<=NS;i++){const t=i/NS,z=lerp(z0-1,z1+1.5,t),r=row(clamp(z,z0,z1)),w=Math.max(0,r[2]),bw=1.2+t*S.B*.13;
       const a=v(sg*Math.max(0,w-.9),0,z,0,t,0),b=v(sg*(w+bw),0,z,1,t,0);if(pa>=0)quad(pa,pb,b,a);pa=a;pb=b;   // 0：水線泡沫帶
       // 3：沿艦體往上翻的浪花：艦艏最高（約艦寬的 9%），往後降到 0.5 m，艦艉略高；照舷側外飄往外傾
-      const hh=(.4+S.B*.085*Math.exp(-t*9)+S.B*.025*sstep(.80,1,t))*sstep(0,.012,t),fl=Math.max(0,(r[1]-r[2])/Math.max(2,r[0])),c=v(sg*(w+.12),-.3,z,0,t,3),d=v(sg*(w+.3+hh*fl),hh,z,1,t,3);if(pc>=0)quad(pc,pd,d,c);pc=c;pd=d}}
+      const hh=(.4+S.B*.085*Math.exp(-t*9)+S.B*.025*sstep(.80,1,t))*sstep(0,.012,t),fl=Math.max(0,(r[1]-r[2])/Math.max(2,r[0])),c=v(sg*(w+.12),-.3,z,0,t,3),d=v(sg*(w+.3+hh*fl),hh,z,1,t,3);if(pc>=0)quad(pc,pd,d,c);pc=c;pd=d;
+      // 5（0.41）：水線飛沫霧帶：貼著舷側一層半透明的水霧（艦艏約艦寬的 8% 高，往後降到 1 m 左右），遮住水線下緣
+      const hm=(.9+S.B*.075*Math.exp(-t*5))*sstep(0,.02,t),e=v(sg*(w+.25),-.25,z,0,t,5),f=v(sg*(w+.7+hm*(fl+.25)),hm,z,1,t,5);if(pe>=0)quad(pe,pf,f,e);pe=e;pf=f}}
   const NB=18,LB=L*1.45;   // 1：艏浪（先貼著艦艏，再以約 17° 往外擴散；越遠越寬越淡）；4：浪脊（直立的一道，越遠越矮）
   for(const sg of [-1,1]){let pa=-1,pb=-1,pc=-1,pd=-1;for(let i=0;i<=NB;i++){const t=i/NB,s=LB*Math.pow(t,1.6),z=z0+1+s,xc=Math.max(wl(z)+.4,s*.30),hw=1.0+s*.07;
       const a=v(sg*Math.max(0,xc-hw),0,z,0,t,1),b=v(sg*(xc+hw),0,z,1,t,1);if(pa>=0)quad(pa,pb,b,a);pa=a;pb=b;
       const hh=S.B*.05*Math.exp(-t*3.2)+.15,c=v(sg*xc,-.3,z,0,t,4),d=v(sg*(xc+hh*.5),hh,z,1,t,4);if(pc>=0)quad(pc,pd,d,c);pc=c;pd=d}}
   const NW=12,LW=L*1.7;let pa=-1,pb=-1;   // 2：艦艉紊流航跡
   for(let i=0;i<=NW;i++){const t=i/NW,s=LW*Math.pow(t,1.4),z=z1-L*.07+s,hw=S.B*.40+s*.075,a=v(-hw,0,z,-1,t,2),b=v(hw,0,z,1,t,2);if(pa>=0)quad(pa,pb,b,a);pa=a;pb=b}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('prm',new THREE.Float32BufferAttribute(A,3));g.setIndex(I);g.computeBoundingSphere();return g}
+  // 6（0.41）：艏柱飛沫：幾片面向鏡頭的水花，著色器裡依時間往上拋、往後往外落（position.y＝亂數種子、position.x＝左右舷）；放在索引最後，省電畫質用 drawRange 略過
+  const NQ=clamp(Math.round(S.B/3.2),4,12),iq=I.length;let sd=7+Math.round(L);const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  for(let i=0;i<NQ;i++){const sg=i%2?1:-1,se=(i+rnd())/NQ,z=z0+.5+rnd()*S.B*.16,a=v(sg,se,z,0,0,6),b=v(sg,se,z,1,0,6),c=v(sg,se,z,1,1,6),d=v(sg,se,z,0,1,6);quad(a,b,c,d)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('prm',new THREE.Float32BufferAttribute(A,3));g.setIndex(I);g.computeBoundingSphere();g.boundingSphere.radius+=20;g.userData.iq=iq;return g}
+const FOAMC={value:new THREE.Color()};CINE.hooks.push(L=>{const A=.34,k=L.sunI/Math.PI*SUND.y*A;FOAMC.value.setRGB(k*L.sun[0]+L.up[0]*A,k*L.sun[1]+L.up[1]*A,k*L.sun[2]+L.up[2]*A)});CINE.hooks[CINE.hooks.length-1](CINE.cur);   // 受光的白沫色＝（太陽＋天空光）× 0.34：碎浪夾著水霧，是偏灰的白（劇照的艏浪亮度約天空的 0.3–0.5）
 function foamMesh(S){const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:true,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,
-    uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uK:{value:.9},uO:{value:0},uC:{value:new THREE.Color()}}]),
-    vertexShader:`attribute vec3 prm;uniform float uT,uAmp,uHt;uniform vec2 uSeaO;varying vec3 vP;varying vec3 vL;varying float vG;
+    uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uK:{value:.9},uO:{value:0},uB:{value:S.B}}]),
+    vertexShader:`attribute vec3 prm;uniform float uT,uAmp,uHt,uB;uniform vec2 uSeaO;varying vec3 vP;varying vec3 vL;varying float vG;
 ${SEAW}
 #include <fog_pars_vertex>
-      void main(){vP=prm;vL=position;vec4 wp=modelMatrix*vec4(position,1.);
+      void main(){vP=prm;vL=position;vec3 lp=position,bb=vec3(0.);float gq=1.;
+        if(prm.z>5.5){float se=position.y,ph=fract(se*7.31+uT*.42*(.7+.6*se)),up=4.*ph*(1.-ph),sz=uB*(.028+.045*se)*(.5+.9*ph);   // 艏柱飛沫：拋物線上升再落下，邊飛邊變大變淡
+          lp=vec3(position.x*(.3+ph*uB*(.04+.07*se)),.3+uB*(.035+.075*se)*pow(up,.8),position.z+ph*uB*.16);gq=(1.-ph)*smoothstep(0.,.12,ph);vL=vec3(se*37.,ph,sz);
+          bb=(vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])*(prm.x-.5)+vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1])*(prm.y-.5))*sz;}   // 面向鏡頭（世界座標的鏡頭右／上向量）
+        vec4 wp=modelMatrix*vec4(lp,1.);wp.xyz+=bb;
         if(uAmp>0.){vec3 sp=wp.xyz-cameraPosition;float sr=length(sp.xz)/uAmp;wp.y+=seaWave(sp.xz+uSeaO,uT,uHt*(1.-smoothstep(vec4(.55),vec4(1.),sr/vec4(74.4,47.3,31.5,19.2)))).x;}   // 跟著海浪起伏
-        vec3 tc=cameraPosition-wp.xyz;vG=prm.z>2.5?1.-smoothstep(.12,.55,abs(tc.y)/length(tc)):1.;   // 直立的浪花從上方看會變成一條細線 → 俯視時淡掉
+        vec3 tc=cameraPosition-wp.xyz;vG=prm.z>5.5?gq:prm.z>2.5?1.-smoothstep(.12,.55,abs(tc.y)/length(tc)):1.;   // 直立的浪花／水霧從上方看會變成一條細線 → 俯視時淡掉
         vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
       }`,
     fragmentShader:`uniform float uK,uO;uniform vec3 uC;uniform sampler2D tSea;varying vec3 vP;varying vec3 vL;varying float vG;
 #include <fog_pars_fragment>
-      void main(){float u=vP.x,t=vP.y,k=vP.z,a;vec2 q=vec2(vL.x+vL.y*.7,vL.z-uO);
+      void main(){float u=vP.x,t=vP.y,k=vP.z,a,br=1.;vec2 q=vec2(vL.x+vL.y*.7,vL.z-uO);
+        if(k>5.5){vec2 c=vec2(u,t)-.5;float n=texture2D(tSea,c*.9+vec2(vL.x,vL.x*.37)).a;a=smoothstep(.5,.10,length(c)+(.5-n)*.55)*.55*vG*uK;   // 艏柱飛沫：邊緣用噪聲咬碎的一團水花
+          if(a<.004)discard;gl_FragColor=vec4(uC*(.78+.3*n),a);}
+        else{
         float n1=texture2D(tSea,q*.043).a,n2=texture2D(tSea,q.yx*.0147+.37).a,lace=smoothstep(.36,.66,n1*.65+n2*.4);
         if(k<.5)a=pow(1.-u,1.3)*(.50+.45*smoothstep(0.,.10,t)+.4*smoothstep(.75,1.,t));                       // 水線泡沫帶
-        else if(k<1.5){float e=1.-abs(2.*u-1.);a=e*pow(1.-t,1.4)*smoothstep(0.,.02,t)*1.15;}                     // 艏浪
-        else if(k<2.5){float e=1.-u*u;a=e*pow(1.-t,1.2)*smoothstep(0.,.04,t)*1.05;}                              // 艦艉航跡
+        else if(k<1.5){float e=1.-abs(2.*u-1.);a=e*pow(1.-t,1.4)*smoothstep(0.,.02,t)*.62;lace*=smoothstep(.30,.62,n2);br=.8;}                     // 艏浪（0.41：亮度減半、用噪聲打斷成一段一段）
+        else if(k<2.5){float e=1.-u*u,st=texture2D(tSea,vec2(vL.x*.085,(vL.z-uO)*.016)).a;a=e*pow(1.-t,1.2)*smoothstep(0.,.04,t)*.66*(.45+.9*st);lace=smoothstep(.34,.70,n1*.5+st*.55);br=.74;}   // 艦艉航跡（0.41：中央亂流帶亮度 ×0.65、沿流向的條狀亂流）
         else if(k<3.5)a=(1.-u)*(1.-u)*(.42+.9*exp(-t*7.)+.5*smoothstep(.78,1.,t))*(.35+.65*smoothstep(.42,.60,n2*.6+n1*.45));                                               // 沿艦體往上翻的浪花
-        else a=(1.-u)*pow(1.-t,1.2)*smoothstep(0.,.03,t)*1.1;                                                     // 艏浪浪脊
-        a=clamp(a,0.,1.);a*=mix(lace,1.,a*a)*uK*vG;if(a<.004)discard;gl_FragColor=vec4(uC*(.80+.20*n1),a);
+        else if(k<4.5)a=(1.-u)*pow(1.-t,1.2)*smoothstep(0.,.03,t)*.66;                                            // 艏浪浪脊
+        else{a=pow(1.-u,1.6)*(.20+.50*exp(-t*5.))*(.55+.75*n2)*smoothstep(0.,.04,u);lace=1.;br=.88;}             // 水線飛沫霧帶：柔的、半透明
+        a=clamp(a,0.,1.);a*=mix(lace,1.,a*a*.7)*uK*vG;if(a<.004)discard;gl_FragColor=vec4(uC*(br*(.62+.38*n1)),a);}
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 #include <fog_fragment>
       }`});
   Object.defineProperty(mat,'opacity',{get(){return this.uniforms?this.uniforms.uK.value:1},set(x){if(this.uniforms)this.uniforms.uK.value=x}});   // 原本的程式用 material.opacity 依航速調淡
-  {const u=mat.uniforms,P=CINE.P,k=P.sunI/Math.PI*SUND.y*.82;u.uT=SEAU.uT;u.uSeaO=SEAU.uSeaO;u.uAmp=SEAU.uAmp;u.uHt=SEAU.uHt;u.tSea=SEAU.tSea;u.uC.value.setRGB(k*P.sun[0]+P.up[0]*.82,k*P.sun[1]+P.up[1]*.82,k*P.sun[2]+P.up[2]*.82)}   // 受光的白沫色＝太陽＋天空光
+  {const u=mat.uniforms;u.uT=SEAU.uT;u.uSeaO=SEAU.uSeaO;u.uAmp=SEAU.uAmp;u.uHt=SEAU.uHt;u.tSea=SEAU.tSea;u.uC=FOAMC}
   const m=new THREE.Mesh(foamGeo(S),mat);m.position.y=.32;m.renderOrder=1;
   m.userData.dk=S.dk;m.userData.upd=(S,dt)=>{const U=m.userData;if(U.dk!==S.dk){U.dk=S.dk;m.geometry.dispose();m.geometry=foamGeo(S)}   // 模型載入後 S.dk 換成實際外形 → 重建
+    const g=m.geometry;g.setDrawRange(0,LOOK.q>=1?Infinity:g.userData.iq);   // 省電畫質不畫艏柱飛沫
     mat.uniforms.uO.value+=S.spd*dt};return m}
 // ---- 艦船物件 ----
 function mkShip(o){const root=new THREE.Group(),tilt=new THREE.Group();root.add(tilt);root.visible=false;scene.add(root);
@@ -2039,7 +2172,7 @@ YM.bb.off0=[0,0];YM.ships.filter(s=>s.kind==='dd').forEach((S,i)=>S.off0=[[-1500
 for(const S of YM.ships){if(S.kind==='dd'){const u={type:'ship',ship:S,zone:null,nm:S.nm,pos:V3(),alive:false,ghp:Infinity,hp:1};S.gu.push(u);GU.push(u)}
   else for(const z of S.zones){const u={type:'ship',ship:S,zone:z,nm:S.sh+' '+z.nm,pos:V3(),alive:false,ghp:Infinity,hp:1};z.u=u;S.gu.push(u);GU.push(u)}}
 // 預設的機砲座／高角砲座位置（模型載入後以 extras「mounts」取代；同一份資料）
-function ymMounts(S,M0){S.aa.length=S.ha.length=0;for(const [x,y,z,a,g] of M0.aa)S.aa.push({p:V3(x,y,z),a,g,alive:true,bh:0});for(const [x,y,z,a,sd] of M0.ha)S.ha.push({p:V3(x,y,z),a,side:sd==='R'?1:-1,alive:true,cd:Math.random()*3})}
+function ymMounts(S,M0){S.aa.length=S.ha.length=0;for(const [x,y,z,a,g] of M0.aa)S.aa.push({p:V3(x,y,z),a,g,alive:true,bh:0});for(const [x,y,z,a,sd,ty] of M0.ha)S.ha.push({p:V3(x,y,z),a,side:sd==='R'?1:-1,o:ty==='o',alive:true,cd:Math.random()*3})}   // ty：s 防盾型／o 露天型（yamato.glb 的 HA127o 原型）
 // ---- 大和模型載入 ----
 function loadYamato(S=YM.bb,b64=window.__GLB4,url='assets/yamato.glb'){const L2=new GLTFLoader();L2.setMeshoptDecoder(MeshoptDecoder);
   const ok=g=>{let sc=g.scene,L0=sc.getObjectByName('LOD0');if(!L0)return;if(S===YM.bb)YM.glb=sc;
@@ -2058,8 +2191,8 @@ function loadYamato(S=YM.bb,b64=window.__GLB4,url='assets/yamato.glb'){const L2=
       const wl=new THREE.LineSegments(gg,new THREE.LineBasicMaterial({color:0x2b2d2f,transparent:true,opacity:.8,depthWrite:false}));wl.name='wires';wl.userData.cineB=1;wl.frustumCulled=false;L0.add(wl);S.wl=wl}   // det：航母 LOD0 的細節零件（800 m 外隱藏）
     for(const o of lv){if(!o)continue;o.parent&&o.parent.remove(o);S.tilt.add(o);o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=o===lv[0];/* 0.37：LOD0 投影＋受影（陰影相機罩住整艘艦時才有效果） */if(m.material.map)aniso(m.material.map,8,2)}})}
     // 機砲座、高角砲座：InstancedMesh（一種一次繪製）；被擊毀的那一座變黑、壓扁
-    S.inst={};for(const [pn,key] of [['AA25','aa'],['HA127','ha']]){const pr=sc.getObjectByName(pn);if(!pr)continue;pr.updateWorldMatrix(true,true);const L=S[key],ims=[];
-      pr.traverse(m=>{if(!m.isMesh)return;const im=new THREE.InstancedMesh(m.geometry,m.material,L.length);im.userData.m0=m.matrixWorld.clone();im.castShadow=im.receiveShadow=true;im.frustumCulled=false;ims.push(im);L0.add(im)});S.inst[key]=ims;
+    S.inst={};for(const [pn,key] of [['AA25','aa'],['HA127','ha'],['HA127o','ha']]){const pr=sc.getObjectByName(pn);if(!pr||(pn==='HA127o'&&!S[key].some(m=>m.o)))continue;pr.updateWorldMatrix(true,true);const L=S[key],ims=S.inst[key]||[];
+      pr.traverse(m=>{if(!m.isMesh)return;const im=new THREE.InstancedMesh(m.geometry,m.material,L.length);im.userData.m0=m.matrixWorld.clone();im.userData.o=pn==='HA127o';im.castShadow=im.receiveShadow=true;im.frustumCulled=false;ims.push(im);L0.add(im)});S.inst[key]=ims;
       for(let i=0;i<L.length;i++)ymMountSet(S,key,i)}
     // 砲塔：主砲 T1–T3、副砲 S1–S2（旋轉樞紐＋各砲管樞紐）
     for(const z of S.zones)if(z.kind==='main'||z.kind==='sec'){const n=L0.getObjectByName(z.id);if(!n)continue;z.node=n;z.base=n.rotation.y;z.yaw=0;z.el=0;z.guns=[0,1,2].map(k=>n.getObjectByName(z.id+'g'+k)).filter(Boolean);z.mats=[];n.traverse(m=>{if(m.isMesh)z.mats.push(m)})}
@@ -2082,8 +2215,8 @@ function ymCineAttach(S){if(!S||!S.lods||!S.lods[0]||!YC.sc||S.cineOK)return;con
   for(const z of S.zones){if(!z.node)continue;const c=C.getObjectByName(z.id);if(!c)continue;const gs=[0,1,2].map(k=>c.getObjectByName(z.id+'g'+k+'m')),cm=c.getObjectByName(z.id+'m'),bm=z.node.getObjectByName(z.id+'m');
     if(cm){if(bm)bm.userData.cineB=1;z.node.add(mk(cm));cm.traverse(m=>{if(m.isMesh)z.mats.push(m)})}
     gs.forEach((cg,k)=>{const g=z.node.getObjectByName(z.id+'g'+k);if(!g||!cg)return;const bg=g.getObjectByName(z.id+'g'+k+'m');if(bg)bg.userData.cineB=1;g.add(mk(cg));cg.traverse(m=>{if(m.isMesh)z.mats.push(m)})})}
-  for(const [pn,key] of [['AA25','aa'],['HA127','ha']]){const pr=sc.getObjectByName(pn),ims=S.inst&&S.inst[key];if(!pr||!ims)continue;pr.updateWorldMatrix(true,true);for(const im of ims)im.userData.cineB=1;
-    pr.traverse(m=>{if(!m.isMesh)return;const im=new THREE.InstancedMesh(m.geometry,m.material,S[key].length);im.userData.m0=m.matrixWorld.clone();im.userData.cine=1;im.castShadow=im.receiveShadow=true;im.frustumCulled=false;im.visible=false;ims.push(im);L0.add(im)});
+  for(const [pn,key] of [['AA25','aa'],['HA127','ha'],['HA127o','ha']]){const pr=sc.getObjectByName(pn),ims=S.inst&&S.inst[key];if(!pr||!ims||(pn==='HA127o'&&!S[key].some(m=>m.o)))continue;pr.updateWorldMatrix(true,true);for(const im of ims)if(!im.userData.cine)im.userData.cineB=1;
+    pr.traverse(m=>{if(!m.isMesh)return;const im=new THREE.InstancedMesh(m.geometry,m.material,S[key].length);im.userData.m0=m.matrixWorld.clone();im.userData.cine=1;im.userData.o=pn==='HA127o';im.castShadow=im.receiveShadow=true;im.frustumCulled=false;im.visible=false;ims.push(im);L0.add(im)});
     for(let i=0;i<S[key].length;i++)ymMountSet(S,key,i)}
   // 甲板木紋貼圖和遠景 LOD0 是同一張（4096×1024）：近景改用 LOD0 那份，省一張貼圖的顯示記憶體（約 22 MB）
   {let bd=null;L0.traverse(m=>{if(m.isMesh&&!m.userData.cine&&m.material.name==='deck'&&m.material.map)bd=m.material.map});if(bd)L0.traverse(m=>{if(m.isMesh&&m.userData.cine&&m.material.name==='deck'&&m.material.map&&m.material.map!==bd){m.material.map.dispose();m.material.map=bd;m.material.needsUpdate=true}})}
@@ -2098,7 +2231,7 @@ function loadDD(b64=window.__GLB8,url='assets/kagero.glb'){const L2=new GLTFLoad
   if(b64){const bin=atob(b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);L2.parse(u8.buffer,'',ok,e=>console.warn('dd',e))}else L2.load(url,ok,undefined,e=>console.warn('dd',e))}
 loadDD();
 function ymMountSet(S,key,i){const ims=S.inst&&S.inst[key];if(!ims)return;const m=S[key][i];_yq.setFromAxisAngle(_Y,m.a);_ym4.compose(m.p,_yq,_yS.set(1,m.alive?1:.55,1));
-  for(const im of ims){im.setMatrixAt(i,_ym5.copy(_ym4).multiply(im.userData.m0));im.setColorAt(i,_yc.setScalar(m.alive?1:.16));im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true}}
+  for(const im of ims){if(key==='ha'&&!!im.userData.o!==!!m.o){im.setMatrixAt(i,_ym5.makeScale(0,0,0));im.instanceMatrix.needsUpdate=true;continue}im.setMatrixAt(i,_ym5.copy(_ym4).multiply(im.userData.m0));im.setColorAt(i,_yc.setScalar(m.alive?1:.16));im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true}}
 // ---- 局部↔世界 ----
 const ymW=(S,lp,o)=>o.copy(lp).applyMatrix4(S.tilt.matrixWorld),ymL=(S,wp,o)=>o.copy(wp).applyMatrix4(S.inv);
 function ymXf(S){S.root.position.y=0;S.root.rotation.y=S.hd;S.tilt.rotation.set(S.pitch,0,-S.roll,'YXZ');S.tilt.position.set(0,-S.sinkY,S.sinkZ||0);S.root.updateMatrixWorld(true);S.inv.copy(S.tilt.matrixWorld).invert()}
@@ -2341,7 +2474,7 @@ const SINKCIN={active:false,S:null,P:null,t:0,spd:1,playing:true,queue:[],cam:0,
   camApply(){if(!this.active)return;const S=this.S,P=this.P;let o;
     if(this.free){const f=this.free;_k1.copy(this.ctr).add(f.pan);o={p:V3(_k1.x+Math.cos(f.pt)*Math.sin(f.yw)*f.d,_k1.y+Math.sin(f.pt)*f.d,_k1.z+Math.cos(f.pt)*Math.cos(f.yw)*f.d),l:_k1,fov:f.fov}}
     else o=this.cams[this.cam].fn(S,P,this.t);
-    cam.position.copy(o.p);if(cam.position.y<1.6)cam.position.y=1.6;cam.up.set(0,1,0);cam.lookAt(o.l);if(o.fov&&Math.abs(cam.fov-o.fov)>.01){cam.fov=o.fov;cam.updateProjectionMatrix()}if(TERRAIN.upd)TERRAIN.upd(cam.position)},
+    cam.position.copy(o.p);if(cam.position.y<1.6)cam.position.y=1.6;cam.up.set(0,1,0);cam.lookAt(o.l);if(this.playing&&!this.drag&&!this.free&&LOOK.q>=1&&!M.paused){const t=performance.now()/1000;cam.rotateX((Math.sin(t*1.13)+.6*Math.sin(t*2.71+1.3))*.0018);cam.rotateY((Math.sin(t*.87+2.1)+.6*Math.sin(t*2.23))*.0022)}if(o.fov&&Math.abs(cam.fov-o.fov)>.01){cam.fov=o.fov;cam.updateProjectionMatrix()}if(TERRAIN.upd)TERRAIN.upd(cam.position)},
   freeOn(){const c=this.ctr;_k1.copy(cam.position).sub(c);const d=Math.max(20,_k1.length());this.free={yw:Math.atan2(_k1.x,_k1.z),pt:Math.asin(clamp(_k1.y/d,-.2,1.5)),d,pan:V3(),fov:cam.fov};skUI.camSel()},
   // 重設（任務重來）：清掉過場與殘留
   reset(){this.queue.length=0;if(this.active){const S=this.S;this.active=false;this.S=this.P=null;skUI.hide();if(S)skClean(S)}for(const P of this.left)skKitDrop(P);this.left.length=0}};
@@ -2914,6 +3047,46 @@ function stepHpn(dt){for(let i=GA.msl.length-1;i>=0;i--){const m=GA.msl[i];if(!m
       if(Math.random()<dt*YDF.hpnSD[M.diff]*fr*(WPN.rage?.5:1)){scene.remove(m.mesh);GA.msl.splice(i,1);boom(m.pos,9);YM.st.hpnSD++;mslRes(m.pos,'魚叉被機砲擊落',false);continue}}
     ymL(S,m.pos,_y1);const hit=S.alive&&(yIn(S,_y1)||m.pos.distanceTo(_y2)<7),sea=m.pos.y<.3;
     if(hit||sea||m.t>140){scene.remove(m.mesh);GA.msl.splice(i,1);if(hit){boom(m.pos,22);splash(_y3.set(m.pos.x,0,m.pos.z),26);const t=ymHit(S,'hpn',_y1);YM.st.hpnH++;mslRes(m.pos,'魚叉命中 '+t+'！',true)}else{boom(m.pos,10);mslRes(m.pos,sea?'魚叉落海':'魚叉未命中',false)}}}}
+// ---- 0.41 煙囪常駐煙（標準以上畫質；省電不畫，維持原本偶爾冒的淡煙）----
+// 每艘艦一條煙流、全部艦合成一次繪製：面向鏡頭的柔邊煙團（邊緣用海面貼圖的噪聲咬碎），位置全在頂點著色器算——煙囪口＋（風－艦速）×煙齡＋上升＋左右擺動，
+// 煙齡隨時間循環（連續流動，不必每幀更新頂點）；越老越大越淡。顏色＝煤煙反照率×（環境光＋太陽光，依煙團的球面法線有受光面）。靠近鏡頭的煙團淡出（不會整個畫面蓋一層）。
+// 煙囪口（艦體座標）與粗細：大和 1 根、翔鶴型 2 根向下彎的煙囪合成 1 條（右舷）、陽炎型 2 根合成 1 條。標準畫質每艘 16 團、精緻 26 團
+const SMK=(()=>{const NS=6,NB=26,N=NS*NB,P=new Float32Array(N*12),A=new Float32Array(N*12),I=new Uint16Array(N*6);let sd=5;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  for(let b=0;b<NB;b++)for(let s=0;s<NS;s++){const i=b*NS+s,a0=(b*.61803399+s*.37)%1,se=rnd();for(let k=0;k<4;k++){P.set([k===0||k===3?-1:1,k<2?-1:1,0],(i*4+k)*3);A.set([s,a0,se],(i*4+k)*3)}I.set([i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3],i*6)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('prm',new THREE.BufferAttribute(A,3));g.setIndex(new THREE.BufferAttribute(I,1));
+  const V4=()=>new THREE.Vector4(),uO=[],uD=[];for(let i=0;i<NS;i++){uO.push(V4());uD.push(V4())}
+  const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:true,uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uO:{value:null},uD:{value:null},uSun:{value:null},uCa:{value:V3()},uCs:{value:V3()}}]),
+    vertexShader:`attribute vec3 prm;uniform vec4 uO[${NS}],uD[${NS}];uniform float uT;uniform vec3 uSun;varying vec4 vQ;varying vec3 vS;varying vec2 vA;
+#include <fog_pars_vertex>
+      void main(){int s=int(prm.x+.5);vec4 O=uO[s],D=uD[s];float se=prm.z,ag=fract(prm.y+uT*.021*(.85+.3*se)),tau=44.*pow(ag,1.45);   // 煙齡分布偏年輕：煙囪口附近煙團密（連成一條），越遠越疏越大
+        vec3 c=O.xyz+D.xyz*tau,sdv=normalize(vec3(-D.z,0.,D.x)+vec3(1e-4,0.,0.));
+        c.y+=D.w*(20.*(1.-exp(-tau*.08))+tau*.32)+cos(se*23.+tau*.27)*tau*.09;c+=sdv*(sin(se*40.+tau*.33+uT*.15)*tau*.15*D.w);
+        float sz=D.w*(2.8+(1.6+1.9*se)*pow(tau,.63)),al=O.w*smoothstep(0.,.02,ag)*pow(1.-ag,1.5)*(.40+.3*se);
+        vec4 mvPosition=viewMatrix*vec4(c,1.);al*=smoothstep(sz*.6,sz*2.2,-mvPosition.z);
+        vec2 k=position.xy,dv=(viewMatrix*vec4(D.xyz,0.)).xy;float dl=length(dv)/max(length(D.xyz),.01);dv=dl>.05?normalize(dv):vec2(1.,0.);vec2 pv=vec2(-dv.y,dv.x);al*=.62+.38*dl;   // 順著煙流看（煙團疊在一起）時每團淡一點
+        mvPosition.xy+=(dv*(k.x*(1.+1.25*dl))+pv*k.y)*sz;   // 沿煙流方向（畫面上）拉長成橢圓：相鄰煙團疊成連續的一條；正對煙流看時是圓的
+        vec3 sv=normalize((viewMatrix*vec4(uSun,0.)).xyz);vQ=vec4(k,se*7.3,se*3.1+ag*.35);vS=vec3(dot(sv.xy,dv),dot(sv.xy,pv),sv.z);vA=vec2(al,ag);
+        gl_Position=al>.003?projectionMatrix*mvPosition:vec4(0.,0.,-2.,1.);
+#include <fog_vertex>
+      }`,
+    fragmentShader:`uniform sampler2D tSea;uniform vec3 uCa,uCs;varying vec4 vQ;varying vec3 vS;varying vec2 vA;
+#include <fog_pars_fragment>
+      void main(){vec2 c=vQ.xy;float r=length(c);if(r>1.)discard;float n=texture2D(tSea,c*.19+vQ.zw).a*.62+texture2D(tSea,c*.55+vQ.wz).a*.38,a=smoothstep(1.,.12,r+(.5-n)*1.05)*vA.x;if(a<.004)discard;
+        float l=.5+.5*dot(vec3(c,sqrt(max(0.,1.-r*r))),vS);gl_FragColor=vec4((uCa*(.6+.7*n)+uCs*(l*l))*vec3(1.,.93,.85)*(1.+vA.y*1.8),a);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+#include <fog_fragment>
+      }`});
+  {const u=mat.uniforms;u.uO.value=uO;u.uD.value=uD;u.uT=SEAU.uT;u.tSea=SEAU.tSea;u.uSun.value=SUND}
+  const mesh=new THREE.Mesh(g,mat);mesh.frustumCulled=false;mesh.renderOrder=2;mesh.visible=false;scene.add(mesh);
+  CINE.hooks.push(L=>{const k=L.smk,s=k*L.sunI/Math.PI;mat.uniforms.uCa.value.set(k*(L.up[0]*.7+L.dn[0]*.3),k*(L.up[1]*.7+L.dn[1]*.3),k*(L.up[2]*.7+L.dn[2]*.3));mat.uniforms.uCs.value.set(s*L.sun[0],s*L.sun[1],s*L.sun[2])});CINE.hooks[CINE.hooks.length-1](CINE.cur);
+  const FUN={bb:[0,33,27,1,1],cv:[20.5,7,-10,.8,.85],dd:[0,12.5,-6,.55,.7]},W=V3(-2.0,0,1.2),p=V3(),q=V3();   // 煙囪口 x,y,z、粗細、濃度；W＝風（世界座標，m/s）
+  // 每次繪製前更新各艦的煙囪口位置與漂移速度（艦隻不在場、已沉或正在沉、幾乎不動時不冒煙；煙囪被毀＝更濃）
+  const upd=()=>{let any=false;const on=LOOK.q>=1;for(let i=0;i<NS;i++){const S=YM.ships[i],F=S&&FUN[S.kind];let d=0;
+      if(on&&F&&S.root.visible&&!S.cap&&S.alive!==false&&S.spd>1&&!(SINKCIN.active&&SINKCIN.S===S)){ymW(S,p.set(F[0],F[1],F[2]),q);let fd=S.fz;if(fd===undefined&&S.zones&&S.zones.length)fd=S.fz=S.zones.find(z=>z.kind==='funnel')||null;d=F[4]*(fd&&fd.dead?1.5:1)*clamp(S.spd/6,.4,1);
+        uO[i].set(q.x,q.y,q.z,d);uD[i].set(W.x-S.vel.x,0,W.z-S.vel.z,F[3]);any=true}else uO[i].w=0}
+    mesh.visible=any;if(any)g.setDrawRange(0,(LOOK.q>=2?NB:16)*NS*6)};
+  return {mesh,mat,upd,W,FUN}})();
 // ---- 每幀：艦隊航行、進水與傾斜、翻覆／下沉、砲塔追蹤、防空射擊、火災煙霧 ----
 function updYM(dt){if(!YM.on)return;YM.t+=dt;const st=YM.st,bb=YM.bb,cp=cam.position;
   // 航向：大和每 70–100 秒之字轉向；離中心太遠就轉回來；驅逐艦維持陣位
@@ -2949,8 +3122,8 @@ function updYM(dt){if(!YM.on)return;YM.t+=dt;const st=YM.st,bb=YM.bb,cp=cam.posi
       if(Math.random()<dt*3.5*f.s*rk){ymW(S,f.p,_y1);_y1.y+=3;puff(_y1,_y3.set((Math.random()-.5)*3+S.vel.x*.5,10+Math.random()*5,(Math.random()-.5)*3+S.vel.z*.5),6+Math.random()*3,5*f.s,30*f.s,.55*k+.12,0x1d1b19,PUFF.S)}
       if(Math.random()<dt*4*f.s*k*rk&&dc<5000){ymW(S,f.p,_y1);_y1.y+=1.5;puff(_y1,_y3.set(0,5,0),.7,2*f.s,5*f.s,.95,0xff8a30,PUFF.S)}}
     if(S.kind==='cv'&&S.alive)for(const f of S.fires){S.hp-=dt*.0015*f.s;if(S.hp<=0){S.why=1;ymSink(S);break}}   // 航母火災慢慢削減艦體耐久
-    if(S.kind==='cv'&&S.root.visible&&nearC&&!S.cap){const fd=S.zones.find(z=>z.kind==='funnel');S.smk-=dt;if(S.smk<=0){S.smk=fd.dead?.2:.8;for(const dz of [-14,-6.5]){ymW(S,_y1.set(19,6.5,dz),_y2);puff(_y2,_y3.set(S.vel.x*.5+Math.cos(S.hd)*3,-1,S.vel.z*.5-Math.sin(S.hd)*3),fd.dead?6:4,5,fd.dead?32:18,fd.dead?.55:.2,fd.dead?0x1a1816:0x8d8a86,PUFF.S)}}}   // 向下彎的煙囪：煙從舷側往下、往外冒
-    if(S.kind==='bb'&&S.root.visible&&nearC&&!S.cap){const fd=S.zones.find(z=>z.kind==='funnel');S.smk-=dt;if(S.smk<=0){S.smk=fd&&fd.dead?.18:.7;ymW(S,_y1.set(0,35,28),_y2);puff(_y2,_y3.set(S.vel.x*.5,4,S.vel.z*.5),fd&&fd.dead?7:5,6,fd&&fd.dead?40:22,fd&&fd.dead?.6:.22,fd&&fd.dead?0x1a1816:0x8d8a86,PUFF.S)}}
+    if(S.kind==='cv'&&S.root.visible&&nearC&&!S.cap){const fd=S.zones.find(z=>z.kind==='funnel');S.smk-=dt;if(S.smk<=0&&(LOOK.q<1||fd.dead)){S.smk=fd.dead?.2:.8;for(const dz of [-14,-6.5]){ymW(S,_y1.set(19,6.5,dz),_y2);puff(_y2,_y3.set(S.vel.x*.5+Math.cos(S.hd)*3,-1,S.vel.z*.5-Math.sin(S.hd)*3),fd.dead?6:4,5,fd.dead?32:18,fd.dead?.55:.2,fd.dead?0x1a1816:0x8d8a86,PUFF.S)}}}   // 向下彎的煙囪：煙從舷側往下、往外冒
+    if(S.kind==='bb'&&S.root.visible&&nearC&&!S.cap){const fd=S.zones.find(z=>z.kind==='funnel');S.smk-=dt;if(S.smk<=0&&(LOOK.q<1||(fd&&fd.dead))){S.smk=fd&&fd.dead?.18:.7;ymW(S,_y1.set(0,35,28),_y2);puff(_y2,_y3.set(S.vel.x*.5,4,S.vel.z*.5),fd&&fd.dead?7:5,6,fd&&fd.dead?40:22,fd&&fd.dead?.6:.22,fd&&fd.dead?0x1a1816:0x8d8a86,PUFF.S)}}
     if(S.alive&&S.kind==='bb')ymTurrets(S,dt);
     if(S.alive&&P.state==='fly'&&!P.onDeck)ymGuns(S,dt,dc)}
   if(YM.sanW)YM.sanW.t-=dt;
@@ -2994,7 +3167,7 @@ function ymGuns(S,dt,dc){const D=M.diff,dP=_y4.copy(P.pos).sub(S.pos),dist=dP.le
   if(S.kind==='bb'){S.sanT-=dt;const mains=S.zones.filter(z=>z.kind==='main'&&!z.dead);
     if(S.sanT<=0&&mains.length&&!(br&&br.dead)&&dist>4000&&dist<24000&&P.pos.y>300){S.sanT=YDF.sanCd[D]*(.85+.3*Math.random());const tof=clamp(dist/780,4.5,12);
       _y1.copy(P.pos).addScaledVector(P.vel,tof).add(_y2.set(gauss()*60,gauss()*40,gauss()*60));YM.bursts.push({p:_y1.clone(),t:tof,k:'san',dir:P.vel.clone().normalize(),src:S.pos.clone(),sn:S.sh});
-      for(const z of mains){ymW(S,z.p,_y2);_y3.set(-Math.sin(S.hd+z.yaw+z.base),.3,-Math.cos(S.hd+z.yaw+z.base)).normalize();_y2.addScaledVector(_y3,26);for(let k=0;k<4;k++)puff(_y2,_y1.copy(_y3).multiplyScalar(30+Math.random()*25).add(_y4.set(0,4,0)),1.2+Math.random(),6,38,.95,k<2?0xffb050:0xc8c2b8,PUFF.S)}
+      for(const z of mains){ymW(S,z.p,_y2);_y3.set(-Math.sin(S.hd+z.yaw+z.base),.3,-Math.cos(S.hd+z.yaw+z.base)).normalize();_y2.addScaledVector(_y3,26);for(let k=0;k<4;k++)puff(_y2,_y1.copy(_y3).multiplyScalar(30+Math.random()*25).add(_y4.set(0,4,0)),1.2+Math.random(),6,38,.95,k<2?0xffb050:0xc8c2b8,PUFF.S);for(let k=0;k<(LOOK.q?5:3);k++)puff(_y2,_y1.copy(_y3).multiplyScalar(14+Math.random()*30).add(_y4.set((Math.random()-.5)*8,3+Math.random()*4,(Math.random()-.5)*8)),6+Math.random()*3,9,58+Math.random()*26,.8,k%2?0x3a322a:0x54483a,PUFF.S)}
       beepBoom(40,dist);say('⚠ 大和主砲三式彈發射！約 '+tof.toFixed(0)+' 秒後在你前方炸開，立刻急轉或改變高度',Math.min(5,tof));YM.sanW={t:tof,T:tof}}}}
 function ymBurst(b){const d=b.p.distanceTo(P.pos),dc=b.p.distanceTo(cam.position);
   if(b.k==='ha'){if(dc<9000){puff(b.p,_y1.set(0,0,0),.35,3,9,1,0xffc070,PUFF.S);puff(b.p,_y1.set(0,1.5,0),6+Math.random()*2,6,24,.85,0x141312,PUFF.S);if(dc<3000)sparks(b.p,null,5,70)}if(dc<4000)beepBoom(3,dc);
@@ -3828,7 +4001,7 @@ const VWM=[
 const vwReady=m=>m.id==='fa18'?!!MODEL:m.air?!!(ENE[m.id].src&&ENE[m.id].near):m.S?!!(m.S()&&m.S().lods):!!(m.O()&&m.O().userData.glb);
 const VW={on:false,from:null,m:null,S:null,O:null,ene:null,l12:null,l12i:0,obj:null,shf:null,ctr:V3(),c0:V3(),sz:V3(),R:50,cpW:V3(),
   o:{yw:0,pt:0,d:100,pan:V3()},ot:null,v:'q34',lod:'auto',fold:false,fx:[],ev:[],evT:0,wr:null,gone:false,sink:false,ap:VWA.clone(),aq:new THREE.Quaternion(),
-  el:null,E:{},stT:0,lodS:'',rc:0,rt:0,note:'',noteT:0,last:'fa18',rdy:true};
+  el:null,E:{},stT:0,lodS:'',rc:0,rt:0,note:'',noteT:0,last:'fa18',rdy:true,cine:null,cineAz:0};
 const _vA=V3(),_vB=V3(),_vT=V3(),_vq=new THREE.Quaternion(),_vZ=V3(0,0,1),_vX=V3(1,0,0),_vbx=new THREE.Box3();
 function vwNote(s,t=2.5){VW.note=s;VW.noteT=t;VW.stT=0}
 function vwPW(){return VW.on&&!VW.fold&&!SINKCIN.active&&VW.E.vwPanel?VW.E.vwPanel.offsetWidth+8:0}
@@ -3840,11 +4013,11 @@ function vwUI(){if(VW.el)return;const R=document.createElement('div');R.id='vw';
     '<div id="vwPanel">'+row('視角','vwV','<button class="vwB" data-v="side">正側</button><button class="vwB" data-v="q34">前 3/4</button><button class="vwB" data-v="top">俯視</button><button class="vwB" data-v="close" id="vwCl">近看</button>')+
       row('精細度','vwLod','<button class="vwB" data-l="auto">自動</button><button class="vwB" data-l="cine">近景</button><button class="vwB" data-l="0">LOD0</button><button class="vwB" data-l="1">LOD1</button><button class="vwB" data-l="2">LOD2</button>')+
       row('畫質','vwQ','<button class="vwB" data-vq="0">省電</button><button class="vwB" data-vq="1">標準</button><button class="vwB" data-vq="2">精緻</button>')+
-      row('光線','vwTod','<button class="vwB" data-vt="0">白天</button><button class="vwB" data-vt="1">黃昏</button>')+
+      row('光線','vwTod','<button class="vwB" data-vt="0">白天</button><button class="vwB" data-vt="1">黃昏</button><button class="vwB" id="vwCine" title="電影鏡頭：低太陽側逆光＋寬銀幕 2.39:1＋電影調色；再按換預設（晴雲／陰天／黃昏）">電影</button>')+
       row('特效','vwFx','<button class="vwB hot" id="vwBoom">💥 爆炸</button><button class="vwB hot" id="vwShoot">擊落</button><button class="vwB" id="vwReset">↺ 復原</button>')+
       '<div class="vwS" id="vwSkS"><div class="vwL">沉沒</div><div class="vwR" id="vwSk"></div></div></div>'+
     '<div id="vwList"></div>';
-  document.body.appendChild(R);VW.el=R;for(const id of ['vwView','vwStat','vwTop','vwBack','vwPick','vwNm','vwSub','vwFold','vwPanel','vwV','vwLod','vwQ','vwTod','vwFx','vwBoom','vwShoot','vwReset','vwSkS','vwSk','vwList','vwCl'])VW.E[id]=document.getElementById(id);
+  document.body.appendChild(R);VW.el=R;for(const id of ['vwView','vwStat','vwTop','vwBack','vwPick','vwNm','vwSub','vwFold','vwPanel','vwV','vwLod','vwQ','vwTod','vwFx','vwBoom','vwShoot','vwReset','vwSkS','vwSk','vwList','vwCl','vwCine'])VW.E[id]=document.getElementById(id);
   const E=VW.E,st=e=>e.stopPropagation();R.addEventListener('pointerdown',st);R.addEventListener('touchstart',st,{passive:true});
   // 模型清單（飛機／艦船兩組）
   let h='<div class="vwG">飛機</div>';for(const m of VWM.filter(x=>x.air))h+='<button class="vwB vwM" data-m="'+m.id+'"><b>'+m.nm+'</b><small>'+m.sub+'</small></button>';
@@ -3857,6 +4030,7 @@ function vwUI(){if(VW.el)return;const R=document.createElement('div');R.id='vw';
   E.vwQ.querySelectorAll('[data-vq]').forEach(b=>b.onclick=()=>{setLook(+b.dataset.vq);qb();if(LOOK.q>=1&&VW.S&&VW.S.kind==='bb')vwCine();vwPanel()});
   E.vwTod.querySelectorAll('[data-vt]').forEach(b=>b.onclick=()=>vwTod(+b.dataset.vt));
   E.vwBoom.onclick=vwBoom;E.vwShoot.onclick=vwShoot;E.vwReset.onclick=vwRestore;
+  E.vwCine.onclick=()=>{const L=[null,'cine','over','gold'];VW.cine=L[(L.indexOf(VW.cine||null)+1)%L.length];vwCineAz();vwPanel();vwNote(VW.cine?'電影鏡頭：'+VWCN[VW.cine][1]+'・寬銀幕 2.39:1・電影調色（再按換預設）':'電影鏡頭：關',3.5)};
   // 觸控：單指拖曳旋轉、雙指縮放＋平移、滑鼠滾輪縮放
   const V=E.vwView,pts=new Map();let pin=null;
   V.addEventListener('pointerdown',e=>{V.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});pin=null;VW.ot=null;vwList(false)});
@@ -3876,7 +4050,7 @@ function vwPanel(){const E=VW.E,m=VW.m;if(!E.vwPanel||!m)return;E.vwPanel.style.
   E.vwNm.textContent=m.nm;E.vwSub.textContent=m.sub;E.vwCl.textContent=m.air?'座艙':'艦橋';E.vwCl.title=m.air?'近看座艙':'近看艦橋';
   E.vwV.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('sel',b.dataset.v===VW.v));
   const av=vwLodAv();if(!av[VW.lod])VW.lod='auto';E.vwLod.querySelectorAll('[data-l]').forEach(b=>{b.disabled=!av[b.dataset.l];b.classList.toggle('sel',b.dataset.l===VW.lod)});
-  E.vwQ.querySelectorAll('[data-vq]').forEach(b=>b.classList.toggle('sel',+b.dataset.vq===LOOK.q));E.vwTod.querySelectorAll('[data-vt]').forEach(b=>b.classList.toggle('sel',+b.dataset.vt===TOD));
+  E.vwQ.querySelectorAll('[data-vq]').forEach(b=>b.classList.toggle('sel',+b.dataset.vq===LOOK.q));E.vwTod.querySelectorAll('[data-vt]').forEach(b=>b.classList.toggle('sel',+b.dataset.vt===TOD));E.vwCine.classList.toggle('sel',!!VW.cine);E.vwCine.textContent=VW.cine?'🎬'+VWCN[VW.cine][0]:'電影';
   E.vwShoot.style.display=m.air?'':'none';const sk=VW.S&&VWSK[VW.S.kind];E.vwSkS.style.display=m.air?'none':'flex';
   if(sk){E.vwSk.innerHTML=sk.map(([k,n,t])=>'<button class="vwB hot" data-sk="'+k+'" title="'+t+'">'+n+'</button>').join('');E.vwSk.querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>vwSink(b.dataset.sk))}
   else if(!m.air)E.vwSk.innerHTML='<div class="vwNa">美軍艦在遊戲中不會沉（沒有沉沒過場）</div>';
@@ -3914,6 +4088,9 @@ function vwFrame(){const m=VW.m;let src=VW.obj;
   // 近看點：模型資料給的局部座標，沒有就用外框估（機頭往後約 1/4 的座艙、艦橋在艦艏往後約 1/3 的高處）
   const cp=m.cp,b=_vbx;if(m.air){if(cp)VW.cpW.set(...cp).applyQuaternion(VW.aq).add(VW.ap);else VW.cpW.set(VW.c0.x,VW.c0.y+VW.sz.y*.18,b.min.z+VW.sz.z*(m.id==='zero'?.42:.22))}
   else if(VW.S&&cp)ymW(VW.S,_vA.set(...cp),VW.cpW);else if(VW.O&&cp)VW.O.localToWorld(VW.cpW.set(...cp));else VW.cpW.set(VW.c0.x,b.min.y+VW.sz.y*.72,b.min.z+VW.sz.z*.3)}
+// 電影鏡頭（0.41）：VW.cine＝null｜cine（晴有雲・低太陽）｜over（陰天）｜gold（黃昏逆光）；太陽方位以目前（或正要轉過去的）視角為準的側逆光，挑「看到的那一舷背光」的一側；手動轉視角時不跟著動
+const VWCN={cine:['晴雲','晴有雲・低太陽側逆光'],over:['陰天','陰天'],gold:['黃昏','黃昏逆光']};
+function vwCineAz(){if(!VW.cine)return;const o=VW.ot||VW.o,va=o.yw+Math.PI,hd=VW.S?VW.S.hd:0,cs=Math.cos(hd),sn=Math.sin(hd),vx=Math.sin(va)*cs-Math.cos(va)*sn,sx=a=>Math.sin(a)*cs-Math.cos(a)*sn,a1=va-1.309,a2=va+1.309;VW.cineAz=sx(a1)*vx>=sx(a2)*vx?a1:a2}
 function vwFit(){const vf=40*Math.PI/180,asp=Math.max(.8,(W-vwPW())/Math.max(1,H)),hf=2*Math.atan(Math.tan(vf/2)*asp);return Math.max(VW.R/Math.tan(hf/2),VW.R*.55/Math.tan(vf/2))*1.06}
 const vwDmin=()=>VW.m&&VW.m.air?3.5:Math.max(12,VW.R*.08);
 // 預設視角：正側（右舷）、前方 3/4、俯視、近看艦橋／座艙
@@ -3921,7 +4098,7 @@ function vwView(v,inst){VW.v=v;const f=vwFit(),air=VW.m&&VW.m.air;let o;
   if(v==='side')o={yw:Math.PI/2,pt:air?.04:.06,d:f*.98};else if(v==='top')o={yw:Math.PI/2,pt:1.32,d:f*1.02};
   else if(v==='close'){const ddk=VW.S&&VW.S.kind==='dd';o={yw:Math.PI*.7,pt:air?.32:.2,d:air?9:ddk?30:VW.O&&!VW.m.cp?38:62};o.pan=VW.cpW.clone().sub(VW.c0)}
   else o={yw:Math.PI*.77,pt:air?.2:.17,d:f*.98};
-  o.pan=o.pan||V3();VW.ot=o;if(inst){VW.o.yw=o.yw;VW.o.pt=o.pt;VW.o.d=o.d;VW.o.pan.copy(o.pan);VW.ot=null}}
+  o.pan=o.pan||V3();VW.ot=o;if(inst){VW.o.yw=o.yw;VW.o.pt=o.pt;VW.o.d=o.d;VW.o.pan.copy(o.pan);VW.ot=null}vwCineAz()}
 // 近景模型（大和 cine）：精緻／標準畫質才有；第一次用時背景載入
 function vwCine(){if(LOOK.q<1){vwNote('省電畫質沒有近景模型');return}ymCineLoad();if(YC.st===2&&!YM.bb.cineOK)ymCineAttach(YM.bb);if(!YM.bb.cineOK){VW.cw=true;vwNote('近景模型載入中…',30)}}
 function vwTod(t){if(t===TOD)return;try{sessionStorage.setItem('skyhawk_vw',JSON.stringify({id:VW.m&&VW.m.id,from:VW.from,lod:VW.lod,v:VW.v}));localStorage.setItem('skyhawk_tod',String(t))}catch(e){}vwNote('切換時段中（重新載入）…',9);setTimeout(()=>location.reload(),60)}
@@ -3962,7 +4139,7 @@ function vwUpd(dt){const m=VW.m;if(!m)return;
     for(let i=S.fires.length-1;i>=0;i--){const f=S.fires[i];f.t+=dt;if(f.t>f.T){S.fires.splice(i,1);continue}const k=1-f.t/f.T;   // 同 updYM 的火場黑煙＋火焰
       if(Math.random()<dt*3.5*f.s*rk){ymW(S,f.p,_vA);_vA.y+=3;puff(_vA,_vB.set((Math.random()-.5)*3+S.vel.x*.5,10+Math.random()*5,(Math.random()-.5)*3+S.vel.z*.5),6+Math.random()*3,5*f.s,30*f.s,.55*k+.12,0x1d1b19,PUFF.S)}
       if(Math.random()<dt*4*f.s*k*rk){ymW(S,f.p,_vA);_vA.y+=1.5;puff(_vA,_vB.set(0,5,0),.7,2*f.s,5*f.s,.95,0xff8a30,PUFF.S)}}
-    if(S.kind!=='dd'){S.smk-=dt;if(S.smk<=0){S.smk=.7;if(S.kind==='bb'){ymW(S,_vA.set(0,35,28),_vB);puff(_vB,_vT.set(S.vel.x*.5,4,S.vel.z*.5),5,6,22,.22,0x8d8a86,PUFF.S)}   // 煙囪平時的淡煙
+    if(S.kind!=='dd'&&LOOK.q<1){S.smk-=dt;if(S.smk<=0){S.smk=.7;if(S.kind==='bb'){ymW(S,_vA.set(0,35,28),_vB);puff(_vB,_vT.set(S.vel.x*.5,4,S.vel.z*.5),5,6,22,.22,0x8d8a86,PUFF.S)}   // 煙囪平時的淡煙
       else for(const dz of [-14,-6.5]){ymW(S,_vA.set(19,6.5,dz),_vB);puff(_vB,_vT.set(S.vel.x*.5+Math.cos(S.hd)*3,-1,S.vel.z*.5-Math.sin(S.hd)*3),4,5,18,.2,0x8d8a86,PUFF.S)}}}}
   for(let i=VW.fx.length-1;i>=0;i--){const f=VW.fx[i];f.t+=dt;if(f.t>f.T){VW.fx.splice(i,1);continue}const k=1-f.t/f.T,p=f.lp?vwAW(f.lp,_vA):_vA.copy(f.wp);
     if(f.air){if(Math.random()<dt*30*k){puff(p,_vB.set(0,1.5,0),2,1.2,7,.6,0x2a2826);if(Math.random()<.6)puff(p,_vB.set(0,0,0),.6,.8,2.6,.95,0xff8a30)}}   // 同遊戲零戰中彈：黑煙＋火
@@ -4007,7 +4184,7 @@ function vwTris(){let t=0,n=0;const R=[];if(VW.S)R.push(VW.S.root);if(VW.O)R.pus
   for(const r of R)r.traverseVisible(o=>{if(!o.isMesh||!o.geometry||(VW.S&&o===VW.S.wake))return;const g=o.geometry,c=(g.index?g.index.count:g.attributes.position?g.attributes.position.count:0)/3;t+=c*(o.isInstancedMesh?o.count:1);n++});return [Math.round(t),n]}
 function vwPost(dt){const I=renderer.info.render;VW.rc=I.calls;VW.rt=I.triangles;VW.stT-=dt;if(VW.stT>0||!VW.E.vwStat)return;VW.stT=.3;
   const f=x=>x.toLocaleString('en-US'),[t,n]=vwTris();VW.tris=t;VW.mesh=n;
-  VW.E.vwStat.innerHTML=(VW.noteT>0?'<span class="vwW">'+VW.note+'</span><br>':!VW.rdy?'<span class="vwW">模型載入中…</span><br>':'')+'模型 '+f(t)+' 面・'+n+' 網格｜'+VW.lodS+'<br>畫面 '+f(VW.rt)+' 面・'+VW.rc+' 次繪製・'+['省電','標準','精緻'][LOOK.q]+'畫質・'+(TOD?'黃昏':'白天')}
+  VW.E.vwStat.innerHTML=(VW.noteT>0?'<span class="vwW">'+VW.note+'</span><br>':!VW.rdy?'<span class="vwW">模型載入中…</span><br>':'')+'模型 '+f(t)+' 面・'+n+' 網格｜'+VW.lodS+'<br>畫面 '+f(VW.rt)+' 面・'+VW.rc+' 次繪製・'+['省電','標準','精緻'][LOOK.q]+'畫質・'+(VW.cine?'電影（'+VWCN[VW.cine][0]+'）':TOD?'黃昏':'白天')}
 // 時段切換重新載入後，回到模型庫
 try{const s=sessionStorage.getItem('skyhawk_vw');if(s){sessionStorage.removeItem('skyhawk_vw');const o=JSON.parse(s);setTimeout(()=>{vwOpen(o.from||'home',o.id);if(o.lod){VW.lod=o.lod;if(o.lod==='cine')vwCine()}if(o.v)vwView(o.v,true);vwPanel()},50)}}catch(e){}
 $('mView').onclick=()=>{audioOn();vwOpen('home')};$('ybView').onclick=()=>{audioOn();vwOpen('yb','bb')};
@@ -4212,7 +4389,7 @@ function shadowNeed(){if(LOOK.q>=2||M.mode==='menu'||view===1)return SHW.on=true
 const SHF=window.__SHF={S:null,n:0,fr:false,ext:24},_shc=V3();
 function shfSet(ext){if(SHF.ext===ext)return;SHF.ext=ext;const sh=sun.shadow,sc=sh.camera;sc.left=-ext;sc.right=ext;sc.top=ext;sc.bottom=-ext;sc.far=ext>24?ext*4+300:500;sc.updateProjectionMatrix();
   sh.normalBias=ext>24?Math.max(.12,2*ext/sh.mapSize.x*1.5):.04;sh.bias=ext>24?-.0006:-.0004}
-scene.onBeforeRender=(rd,sc,camera)=>{
+scene.onBeforeRender=(rd,sc,camera)=>{SMK.upd();
   if(window.__SEA){const e=camera.matrixWorld.elements,m=__SEA.userData.mesh;SEAU.uSeaO.value.set(((e[12]%2048)+2048)%2048,((e[14]%2048)+2048)%2048);m.position.set(e[12],0,e[14]);m.updateMatrix();m.updateMatrixWorld(true)}   // 海面網格與貼圖原點跟著這次繪製的鏡頭
   if(camera!==cam)return;const fr=SHF.fr;SHF.fr=false;if(!sun.castShadow)return;
   let S=null;
@@ -4223,12 +4400,12 @@ scene.onBeforeRender=(rd,sc,camera)=>{
     const N=!fr||LOOK.q>=2?1:SINKCIN.active?2:4;if(SHF.S!==S||(SHF.n++%N)===0)rd.shadowMap.needsUpdate=true;else{rd.shadowMap.needsUpdate=false;sun.shadow.updateMatrices(sun)}SHF.S=S}
   else if(SHF.S){SHF.S=null;shfSet(24);SHW.on=true;rd.shadowMap.needsUpdate=true}};
 // 0.37 材質修正（依材質名稱覆寫，模型檔不動）：漆面金屬度 0、粗糙度 0.63、環境反射 0.4；玻璃金屬度 0、深色、粗糙度 0.07；大和甲板＝1945 風化原木（低彩度灰褐）；砲管粗糙度 0.45
-const SHIPLK=new WeakSet(),SHIPLM=(()=>{const B=CINE.BOUNCE,m=Math.max(...B),t=new THREE.DataTexture(new Uint8Array([B[0]/m*255,B[1]/m*255,B[2]/m*255,255]),1,1);t.needsUpdate=true;t.userData.k=m*Math.PI;return t})();
+const SHIPLK=new WeakSet(),SHIPLM=(()=>{const B=CINE.BOUNCE,m=Math.max(...B),t=new THREE.DataTexture(new Uint8Array([B[0]/m*255,B[1]/m*255,B[2]/m*255,255]),1,1);t.needsUpdate=true;t.userData.k=m*Math.PI;CINE.hooks.push(L=>{const d=t.image.data;for(let i=0;i<3;i++)d[i]=B[i]/m*255*L.bnc;t.needsUpdate=true});return t})();
 function shipLook(root,S){if(!root)return;root.traverse(m=>{if(!m.isMesh)return;const mt=m.material;if(!mt||!mt.isMeshStandardMaterial)return;
   if(!SHIPLK.has(mt)){SHIPLK.add(mt);const n=mt.name;
     if(n==='vc'||n==='hull'||n==='dd'){mt.metalness=0;mt.roughness=mt.roughnessMap?.9:.63;mt.envMapIntensity=CINE.SHIPENV;
       if(n==='vc'){mt.lightMap=SHIPLM;mt.lightMapIntensity=SHIPLM.userData.k}}   // 上層結構補光＝受光甲板的反彈光（1×1 光照貼圖＝各方向加一個固定照度 CINE.BOUNCE；不補的話平台底面全黑）
-    else if(n==='deck'){mt.metalness=0;mt.roughness=mt.roughnessMap?1:.86;mt.envMapIntensity=CINE.SHIPENV;if(S&&S.kind==='bb')mt.color.setRGB(...CINE.DECK)}
+    else if(n==='deck'){mt.metalness=0;mt.roughness=mt.roughnessMap?1:CINE.DECKR;mt.envMapIntensity=CINE.SHIPENV;if(S&&S.kind==='bb')CINE.deckReg(mt)}
     else if(n==='glass'){mt.metalness=0;mt.roughness=.07;mt.color.setRGB(.012,.016,.021);mt.envMapIntensity=1.3}}
   if(mt.name==='vc'&&/^[TS]\dg\d/.test(m.name||(m.parent&&m.parent.name)||'')){m.material=mt.userData.brl||(mt.userData.brl=Object.assign(mt.clone(),{roughness:mt.roughnessMap?.64:.45}));SHIPLK.add(m.material)}})}
 // 顆粒＋輕微暈影（0.37）：畫面最上層一片全螢幕面（相乘混合 2×來源×目的；一次繪製，沒有額外的渲染目標）。只在精緻畫質、或標準畫質的沉沒過場時畫；省電畫質完全不畫
@@ -4239,6 +4416,18 @@ const FILM=(()=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.S
       void main(){vec2 p=gl_FragCoord.xy+fract(uT*7.31)*vec2(173.,291.);float n=fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);
         gl_FragColor=vec4(vec3(.5*(1.-uV*smoothstep(.45,1.6,dot(vU,vU)))*(1.+(n-.5)*2.*uG)),1.);}`}));
   m.frustumCulled=false;m.renderOrder=998;m.layers.set(2);m.visible=false;scene.add(m);return m})();
+// 0.41 寬銀幕黑邊（2.39:1）：沉沒過場（介面上 40／下 90 px 的黑條之間再補到 2.39:1）與模型庫「電影」；黑邊蓋住的地方用 scissor 不畫（手機過場少畫約三成像素）
+const LBX=(()=>{const el=document.createElement('div');el.id='lbx';el.innerHTML='<div></div><div></div>';document.body.appendChild(el);const A=el.children[0],B=el.children[1];
+  const o={on:false,v:0,t:0,b:0,AR:2.39,set(v){let t=0,b=0;if(v){const ut=v===1?40:0,ub=v===1?90:0,hv=H-ut-ub,e=Math.max(0,(hv-Math.min(hv,W/o.AR))/2);t=Math.round(ut+e);b=Math.round(ub+e)}
+    if(v===o.v&&t===o.t&&b===o.b)return;o.v=v;o.on=!!v;o.t=t;o.b=b;el.style.display=v?'block':'none';A.style.height=t+'px';B.style.height=b+'px'}};return o})();
+// 0.41 光照預設同步（每幀；沒變就立即返回）：測試固定（CINE.pin＝{name,az}）＞沉沒過場（電影預設；太陽在該艦右舷後方約 37°，過場開始時定一次）＞模型庫「電影」（VW.cine）＞一般遊戲
+const _cso={az:null};
+function cineSync(cin){const p=CINE.pin;let n=CINE.base,az=null;
+  if(p){n=p.name;az=p.az}
+  else if(cin){n=VW.on&&VW.cine?VW.cine:TOD?'gold':'cine';if(CINE.skS!==SINKCIN.S){const S=SINKCIN.S;CINE.skS=S;CINE.skAz=S?S.hd+((S.rollDir||(S.roll<0?-1:1))<0?.64:-.64):.64}az=CINE.skAz}
+  else if(VW.on&&VW.cine){n=VW.cine;az=VW.cineAz}
+  if(!cin)CINE.skS=null;
+  _cso.az=az;CINE.look(n,_cso);LBX.set(cin?1:VW.on&&VW.cine&&!p?2:0)}
 function frame(now){requestAnimationFrame(frame);const rdt=Math.min(1,(now-last)/1000);let dt=Math.min(.1,rdt);last=now;
   // 自動畫質（每 4 秒一個量測窗）：低於 52 fps 先降 3D 解析度（每次 12%，最低 1 倍像素）；解析度已到底仍低於 38 fps 連兩窗才降一級畫質；連三窗 58 fps 以上把解析度加回來
   if(LOOK.auto!==false&&!M.paused&&M.mode!=='menu'&&!document.hidden){FPSM.warm+=rdt;if(FPSM.warm>6){FPSM.n++;FPSM.t+=rdt;if(FPSM.t>=4){const f=FPSM.n/FPSM.t;FPSM.n=FPSM.t=0;
@@ -4277,10 +4466,10 @@ function frame(now){requestAnimationFrame(frame);const rdt=Math.min(1,(now-last)
   if(window.__CLOUDS&&__CLOUDS.userData.upd)__CLOUDS.userData.upd(dt);
   updTrails();if(VW.on)vwPre();
   // 0.37：沉沒過場浪高降到三成（漂浮物、油污、人員貼在海平面，浪太高會懸空）；顆粒／暈影只在精緻畫質或（標準以上的）過場；SHF.fr＝這次繪製來自遊戲迴圈
-  {const cin=SINKCIN.active&&(M.mode!=='menu'||VW.on);scene.fog.density=cin?CINE.HAZEC:CINE.HAZE;SEAU.uHt.value=cin?.3:1;FILM.visible=LOOK.q>=2||(LOOK.q>=1&&cin);if(FILM.visible){const u=FILM.material.uniforms;u.uG.value=cin?.03:.02;u.uV.value=cin?.20:.13;if(!M.paused)u.uT.value=now/1000}SHF.fr=true}
+  {const cin=SINKCIN.active&&(M.mode!=='menu'||VW.on);cineSync(cin);SEAU.uHt.value=cin?.3:1;const cl=cin||(VW.on&&!!VW.cine);FILM.visible=LOOK.q>=2||(LOOK.q>=1&&cl);if(FILM.visible){const u=FILM.material.uniforms;u.uG.value=cl?.03:.02;u.uV.value=cl?.20:.13;if(!M.paused)u.uT.value=now/1000}SHF.fr=true}
   if(view===1&&M.mode!=='menu'&&!SINKCIN.active){cam.layers.set(0);cam.layers.enable(2);renderer.render(scene,cam);cam2.position.copy(cam.position);cam2.quaternion.copy(cam.quaternion);cam2.fov=cam.fov;cam2.aspect=cam.aspect;cam2.updateProjectionMatrix();
     const bg=scene.background;scene.background=null;renderer.autoClear=false;renderer.clearDepth();renderer.render(scene,cam2);renderer.autoClear=true;scene.background=bg}
-  else{cam.layers.enableAll();renderer.render(scene,cam)}
+  else{cam.layers.enableAll();const lb=LBX.on&&(LBX.t||LBX.b);if(lb){renderer.setScissor(0,LBX.b,W,Math.max(1,H-LBX.t-LBX.b));renderer.setScissorTest(true)}renderer.render(scene,cam);if(lb)renderer.setScissorTest(false)}
   if(MV.vis>0&&M.mode!=='menu'&&!SINKCIN.active)mvRender();else MV.r=null;
   if(VW.on)vwPost(rdt);
   drawHUD(dt)}
@@ -4290,7 +4479,7 @@ requestAnimationFrame(frame);
 window.__G={nextTarget,mvNext,myMsl,MNX,MSLM,MSMK,mslMesh,MCAM,ACAM,MV,mvRect,mvShot,THREE,BLT,shells,PUFF,YM,fireHpn,ymHit,ymMag,ymReset,EAI,ST,SLO,HM,HURT,KF,LA,lsoZone,wpNow,get wpP(){return wpP},TP,WPN,RAD,setTF,get TF(){return TF},TFP,guKill,reviveGU,fireAgm,bunker,bunkerRuin,FIRES,GSHD,SCAR,boom,trick,GU,GA,inp,plane,cam,sun,LOOK,setLook,GY,bankG,CB,LOCK,SAMS,fireMsl,countermeasure,spawnEne,launch,TERRAIN,renderer,scene,SURF,get PARTS(){return PARTS},get modelSrc(){return modelSrc},plane,ccip,AAA,P,M,AC,start,simStep,updWorld,spawn,act,dropBomb,groundH,floorOf,xc,LP0,LD,tgtPos,inp,DT,
   run(sec,fn){const n=Math.round(sec/DT);for(let i=0;i<n;i++){if(fn)fn(i*DT);if(SINKCIN.active){SINKCIN.upd(DT);continue}simStep(DT);if(i%2===0)updWorld(DT*2)}}};
 Object.assign(window.__G,{CVD,cvLaunch,cvDeckOk,ENE,ETY,eneDie});
-Object.assign(window.__G,{CINE,SEAU,FILM,SHF,shipLook});   // 電影級光影（測試／調參用）
+Object.assign(window.__G,{CINE,SEAU,FILM,SHF,shipLook,SMK,LBX,cineSync});   // 電影級光影（測試／調參用）
 Object.assign(window.__G,{VW,VWM,vwOpen,vwClose,vwSel,vwView,vwSink,vwBoom,vwShoot,vwUpd});   // 模型庫（測試用）
 Object.assign(window.__G,{SINKCIN,SINKS,SINKFB,sinkStart,sinkHit,skBoat,skUI,ymSink,cvPark});   // 沉沒過場（測試用）   // 航母／零戰（測試用）
 </script>
