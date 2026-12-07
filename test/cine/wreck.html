@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>yamato_wreck 檢視（測試用）</title>
+<style>html,body{margin:0;background:#8fa6bd;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// 大和殘骸 assets/yamato_wreck.glb 的最小檢視頁（test/cine/wreck.js 用）：組合／爆炸圖、切面、艙室、破洞模板、水面盒子；也可載入 yamato_cine.glb 同機位對比。
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setPixelRatio(1);R.setSize(innerWidth,innerHeight);R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.0;R.localClippingEnabled=true;R.info.autoReset=true;document.body.appendChild(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color(0x8fa6bd);
+const cam=new THREE.PerspectiveCamera(40,innerWidth/innerHeight,.2,4000);
+S.add(new THREE.HemisphereLight(0xdfe8f2,0x3a3428,1.1));const sun=new THREE.DirectionalLight(0xfff2dc,2.2);sun.position.set(-120,160,-80);S.add(sun);
+const fill=new THREE.PointLight(0xffe6c0,0,60,1.2);S.add(fill);   // 艙內特寫用補光
+const L=new GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);
+const load=u=>new Promise((ok,bad)=>L.load(u,g=>ok(g.scene),undefined,bad));
+const W={};window.__W=W;
+const OFF={wreck_A:[0,0,-24],wreck_B1:[-6,4,-10],wreck_B2:[6,8,0],wreck_B3:[-4,4,10],wreck_C:[0,0,22],wreck_hingeCD:[0,0,12]};
+W.init=async(withCine)=>{W.wk=await load('../../assets/yamato_wreck.glb');S.add(W.wk);W.base={};W.wk.traverse(o=>{W.base[o.uuid]=o.position.clone();if(o.isMesh){o.frustumCulled=true}});
+  W.waterClip=new THREE.Plane(new THREE.Vector3(0,-1,0),-3);W.wk.traverse(o=>{if(o.isMesh&&o.material.name==='wk_water'){o.material.clippingPlanes=[W.waterClip];o.material.depthWrite=false;o.renderOrder=3}});
+  W.info=JSON.parse(W.wk.getObjectByName('WRECK').userData.wreck);
+  if(withCine){const sc=await load('../../assets/yamato_cine.glb');const C=sc.getObjectByName('CINE');sc.updateMatrixWorld(true);W.cine=new THREE.Group();W.cine.add(C);
+    const mo=JSON.parse(C.userData.mounts),q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),m4=new THREE.Matrix4(),one=new THREE.Vector3(1,1,1);
+    const put=(pn,list)=>{const pr=sc.getObjectByName(pn);if(!pr||!list.length)return;pr.updateWorldMatrix(true,true);pr.traverse(m=>{if(!m.isMesh)return;const im=new THREE.InstancedMesh(m.geometry,m.material,list.length);list.forEach((a,i)=>{q.setFromAxisAngle(Y,a[3]);m4.compose(new THREE.Vector3(a[0],a[1],a[2]),q,one).multiply(m.matrixWorld);im.setMatrixAt(i,m4)});W.cine.add(im)})};
+    for(const t of ['o','s','t'])put({o:'AA25',s:'AA25s',t:'AA25t'}[t],mo.aa.filter(a=>a[5]===t));put('HA127',mo.ha.filter(a=>a[5]!=='o'));put('HA127o',mo.ha.filter(a=>a[5]==='o'));
+    const pl=C.getObjectByName('planes');if(pl)pl.visible=false;W.cine.visible=false;S.add(W.cine)}
+  return {segs:Object.keys(W.info.segs),zones:W.info.zones.length}};
+// mode：assembled（組合；破口板在、撕裂隱藏）／explode（爆炸圖）／cut（不位移、只開破口與撕裂）；opt.hide＝節點名前綴陣列；opt.water＝水面（y 位準）
+W.show=(mode,opt={})=>{const ex=mode==='explode'?(opt.k??1):0;W.wk.visible=mode!=='cine';if(W.cine)W.cine.visible=mode==='cine';
+  W.wk.traverse(o=>{const b=W.base[o.uuid];if(b)o.position.copy(b);const off=OFF[o.name];if(off&&ex)o.position.add(new THREE.Vector3(off[0],off[1],off[2]).multiplyScalar(ex));
+    const n=o.name,ud=o.userData;let v=true;
+    if(ud.wkHide&&!(n.includes('_tear')&&mode!=='assembled')&&!(n.startsWith('wreck_Bdebris')&&ex)&&!(n==='templates'&&opt.tpl)&&!(n.startsWith('waterSeg_')&&opt.water!=null)&&!(n.startsWith('water_')&&opt.waterZones)&&!(n.startsWith('tpl_')))v=false;
+    if(n.startsWith('tpl_'))v=!!opt.tpl;if(n==='templates')v=!!opt.tpl;
+    if(ud.breach&&mode!=='assembled')v=false;
+    if(opt.hide&&opt.hide.some(h=>n.startsWith(h)))v=false;if(opt.only&&o.isMesh&&!opt.only.some(h=>n.startsWith(h)))v=false;
+    if(o!==W.wk)o.visible=v});
+  if(opt.water!=null)W.waterClip.constant=opt.water;
+  if(opt.tpl){const T=W.wk.getObjectByName('templates');T.children.forEach((c,i)=>{c.position.set((i%3)*20-20,40+Math.floor(i/3)*16,0)});if(!W.bg){W.bg=new THREE.Mesh(new THREE.PlaneGeometry(70,52),new THREE.MeshStandardMaterial({color:0x5d6265,roughness:.7,metalness:.15}));W.bg.position.set(0,56,-0.05);S.add(W.bg)}}if(W.bg)W.bg.visible=!!opt.tpl;
+  fill.intensity=opt.fill||0;if(opt.fillP)fill.position.set(...opt.fillP)};
+W.cam=(p,l,fov)=>{cam.position.set(...p);cam.lookAt(...l);cam.fov=fov;cam.updateProjectionMatrix()};
+W.render=()=>{R.render(S,cam);const i=R.info.render;return {calls:i.calls,tris:i.triangles}};
+W.stats=()=>{let tris=0,meshes=0,draws=0;W.wk.traverse(o=>{if(o.isMesh){meshes++;const g=o.geometry;tris+=(g.index?g.index.count:g.attributes.position.count)/3;draws++}});return {tris,meshes,draws}};
+function ymWreckWater(root,lv){root.traverse(o=>{if(!o.isMesh||!/^waterSeg_/.test(o.name))return;
+  if(!o.userData.lv){const m=o.material.clone(),U={uLv:{value:new Array(24).fill(-99)},uQ:{value:o.matrix}};o.material=m;o.userData.lv=U.uLv;const g=o.geometry;if(g.attributes.uv1&&!g.attributes.wz)g.setAttribute('wz',g.attributes.uv1);m.transparent=true;m.depthWrite=false;   // 每段各一份材質（uQ＝網格對段的局部矩陣：含量化反算，段座標＝船座標）
+    m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader='attribute vec2 wz;uniform mat4 uQ;varying float vZI;varying float vLY;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvZI=wz.x;vLY=(uQ*vec4(position,1.)).y;');
+      sh.fragmentShader='uniform float uLv[24];varying float vZI;varying float vLY;\n'+sh.fragmentShader.replace('void main() {','void main() {\n  int zi=int(floor(vZI));float lv=-99.;for(int i=0;i<24;i++){if(i==zi)lv=uLv[i];}if(vLY>lv)discard;')};m.needsUpdate=true}
+  for(let i=0;i<24;i++)o.userData.lv.value[i]=lv[i]??-99;o.visible=true})}
+W.waterLv=(lv)=>ymWreckWater(W.wk,lv);   // 與 out/index_suggest.diff 相同的函式
+W.ready=true;
+</script></body></html>
