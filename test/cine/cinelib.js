@@ -48,7 +48,9 @@ C.maskRender=function(w,h,camera,clip=true){const M=maskMats();M.sd.value.copy(G
     if(skip.has(o)||o.isLine||o.isPoints||o.isSprite){hid.push([o,o.visible]);o.visible=false;return}
     if(o.isMesh){const mt=Array.isArray(o.material)?o.material[0]:o.material;if(mt&&mt.transparent&&mt.name!=='glass'&&!(mt.opacity>.95)){hid.push([o,o.visible]);o.visible=false;return}sw.push([o,o.material]);o.material=(mt&&mt.name==='deck')?M.d:M.a}});
   const bg=scene.background,fg=scene.fog,lc=R.localClippingEnabled,tm=R.toneMapping;scene.background=new T.Color(0);scene.fog=null;R.localClippingEnabled=true;
-  sizeTo(w,h);if(camera.isOrthographicCamera){camera.updateProjectionMatrix();camera.updateMatrixWorld(true)}R.render(scene,camera);const u=R.domElement.toDataURL('image/png');
+  sizeTo(w,h);if(camera.isOrthographicCamera){camera.updateProjectionMatrix();camera.updateMatrixWorld(true)}
+  // 艦首細節第三輪：遊戲的 scene.onBeforeRender 會在繪製前呼叫 SMK.upd() 把煙囪煙重新設成可見（上一輪正交遮罩被煙蓋住艦舯一塊）→ 遮罩繪製時暫停它
+  const obr=scene.onBeforeRender;scene.onBeforeRender=()=>{};R.render(scene,camera);scene.onBeforeRender=obr;const u=R.domElement.toDataURL('image/png');
   for(const [o,m] of sw)o.material=m;for(const [o,v] of hid)o.visible=v;scene.background=bg;scene.fog=fg;R.localClippingEnabled=lc;R.toneMapping=tm;return u};
 C.mask=function(w=1280,h=720){return C.maskRender(w,h,cam,true)};
 // 正交剪影：view 'side'（從右舷看，艦艏在畫面右）或 'top'（從上看，艦艏在畫面右、右舷在下）；ppm＝每公尺像素；c＝畫面中心（船座標 z, y 或 z, x）

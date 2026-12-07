@@ -186,7 +186,7 @@ body.skon .btn,body.skon #thr,body.skon #thrLbl,body.skon #col,body.skon #stickB
     <div class="tag"><span class="dot"></span>CVN-09 ◆ 第七艦載機聯隊 ◆ <b>機密</b></div>
     <h1 class="logo">怒海雄鷹</h1>
     <div class="logoE">OPERATION&nbsp;SEA&nbsp;HAWK</div>
-    <div class="sub">試飛版 0.43 ｜ F/A-18E 超級大黃蜂</div>
+    <div class="sub">試飛版 0.44 ｜ F/A-18E 超級大黃蜂</div>
     <div class="sl" style="margin-top:12px">作戰難度 / DIFFICULTY</div>
     <div class="seg diff"><button class="mb sel" data-d="0">簡單</button><button class="mb" data-d="1">普通</button><button class="mb" data-d="2">擬真</button></div>
     <div class="hLinks"><button class="mb ghost" id="mSet">⚙ 設定</button><button class="mb ghost" id="mHelp">操作說明</button><button class="mb ghost" id="mStat">★ 戰績</button><button class="mb ghost" id="mView">◈ 模型庫<small>　戰艦・飛機 3D</small></button></div>
@@ -2172,7 +2172,7 @@ YM.bb.off0=[0,0];YM.ships.filter(s=>s.kind==='dd').forEach((S,i)=>S.off0=[[-1500
 for(const S of YM.ships){if(S.kind==='dd'){const u={type:'ship',ship:S,zone:null,nm:S.nm,pos:V3(),alive:false,ghp:Infinity,hp:1};S.gu.push(u);GU.push(u)}
   else for(const z of S.zones){const u={type:'ship',ship:S,zone:z,nm:S.sh+' '+z.nm,pos:V3(),alive:false,ghp:Infinity,hp:1};z.u=u;S.gu.push(u);GU.push(u)}}
 // 預設的機砲座／高角砲座位置（模型載入後以 extras「mounts」取代；同一份資料）
-function ymMounts(S,M0){S.aa.length=S.ha.length=0;for(const [x,y,z,a,g] of M0.aa)S.aa.push({p:V3(x,y,z),a,g,alive:true,bh:0});for(const [x,y,z,a,sd,ty] of M0.ha)S.ha.push({p:V3(x,y,z),a,side:sd==='R'?1:-1,o:ty==='o',alive:true,cd:Math.random()*3})}   // ty：s 防盾型／o 露天型（yamato.glb 的 HA127o 原型）
+function ymMounts(S,M0){S.aa.length=S.ha.length=0;for(const [x,y,z,a,g,ty] of M0.aa)S.aa.push({p:V3(x,y,z),a,g,s:ty==='s',alive:true,bh:0});for(const [x,y,z,a,sd,ty] of M0.ha)S.ha.push({p:V3(x,y,z),a,side:sd==='R'?1:-1,o:ty==='o',alive:true,cd:Math.random()*3})}   // ty：s 防盾型／o 露天型（yamato.glb 的 HA127o 原型）
 // ---- 大和模型載入 ----
 function loadYamato(S=YM.bb,b64=window.__GLB4,url='assets/yamato.glb'){const L2=new GLTFLoader();L2.setMeshoptDecoder(MeshoptDecoder);
   const ok=g=>{let sc=g.scene,L0=sc.getObjectByName('LOD0');if(!L0)return;if(S===YM.bb)YM.glb=sc;
@@ -2191,8 +2191,9 @@ function loadYamato(S=YM.bb,b64=window.__GLB4,url='assets/yamato.glb'){const L2=
       const wl=new THREE.LineSegments(gg,new THREE.LineBasicMaterial({color:0x2b2d2f,transparent:true,opacity:.8,depthWrite:false}));wl.name='wires';wl.userData.cineB=1;wl.frustumCulled=false;L0.add(wl);S.wl=wl}   // det：航母 LOD0 的細節零件（800 m 外隱藏）
     for(const o of lv){if(!o)continue;o.parent&&o.parent.remove(o);S.tilt.add(o);o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=o===lv[0];/* 0.37：LOD0 投影＋受影（陰影相機罩住整艘艦時才有效果） */if(m.material.map)aniso(m.material.map,8,2)}})}
     // 機砲座、高角砲座：InstancedMesh（一種一次繪製）；被擊毀的那一座變黑、壓扁
-    S.inst={};for(const [pn,key] of [['AA25','aa'],['HA127','ha'],['HA127o','ha']]){const pr=sc.getObjectByName(pn);if(!pr||(pn==='HA127o'&&!S[key].some(m=>m.o)))continue;pr.updateWorldMatrix(true,true);const L=S[key],ims=S.inst[key]||[];
-      pr.traverse(m=>{if(!m.isMesh)return;const im=new THREE.InstancedMesh(m.geometry,m.material,L.length);im.userData.m0=m.matrixWorld.clone();im.userData.o=pn==='HA127o';im.castShadow=im.receiveShadow=true;im.frustumCulled=false;ims.push(im);L0.add(im)});S.inst[key]=ims;
+    S.inst={};for(const [pn,key] of [['AA25','aa'],['AA25s','aa'],['HA127','ha'],['HA127o','ha']]){const pr=sc.getObjectByName(pn);if(!pr||(pn==='HA127o'&&!S[key].some(m=>m.o))||(pn==='AA25s'&&!S[key].some(m=>m.s)))continue;pr.updateWorldMatrix(true,true);const L=S[key],ims=S.inst[key]||[];   // AA25s：箱形防盾型 25 mm 三連裝（mounts.aa 第 6 欄 's'）
+      const ix=key==='aa'?ymAAIdx(L,pn==='AA25s'):null;   // 25 mm 兩型：各自只放同型的座（ix＝座號→實例號，−1＝不是這型）
+      pr.traverse(m=>{if(!m.isMesh)return;const im=new THREE.InstancedMesh(m.geometry,m.material,ix?Math.max(1,ix.n):L.length);if(ix){im.userData.idx=ix.a;im.count=ix.n}im.userData.m0=m.matrixWorld.clone();im.userData.o=pn==='HA127o';im.userData.s=pn==='AA25s';im.castShadow=im.receiveShadow=true;im.frustumCulled=false;ims.push(im);L0.add(im)});S.inst[key]=ims;
       for(let i=0;i<L.length;i++)ymMountSet(S,key,i)}
     // 砲塔：主砲 T1–T3、副砲 S1–S2（旋轉樞紐＋各砲管樞紐）
     for(const z of S.zones)if(z.kind==='main'||z.kind==='sec'){const n=L0.getObjectByName(z.id);if(!n)continue;z.node=n;z.base=n.rotation.y;z.yaw=0;z.el=0;z.guns=[0,1,2].map(k=>n.getObjectByName(z.id+'g'+k)).filter(Boolean);z.mats=[];n.traverse(m=>{if(m.isMesh)z.mats.push(m)})}
@@ -2214,13 +2215,17 @@ function ymCineAttach(S){if(!S||!S.lods||!S.lods[0]||!YC.sc||S.cineOK)return;con
   for(const n of ['hull','fine']){const o=C.getObjectByName(n),b=L0.getObjectByName(n);if(!o)continue;if(b)b.userData.cineB=1;L0.add(mk(o))}
   for(const z of S.zones){if(!z.node)continue;const c=C.getObjectByName(z.id);if(!c)continue;const gs=[0,1,2].map(k=>c.getObjectByName(z.id+'g'+k+'m')),cm=c.getObjectByName(z.id+'m'),bm=z.node.getObjectByName(z.id+'m');
     if(cm){if(bm)bm.userData.cineB=1;z.node.add(mk(cm));cm.traverse(m=>{if(m.isMesh)z.mats.push(m)})}
-    gs.forEach((cg,k)=>{const g=z.node.getObjectByName(z.id+'g'+k);if(!g||!cg)return;const bg=g.getObjectByName(z.id+'g'+k+'m');if(bg)bg.userData.cineB=1;g.add(mk(cg));cg.traverse(m=>{if(m.isMesh)z.mats.push(m)})})}
-  for(const [pn,key] of [['AA25','aa'],['HA127','ha'],['HA127o','ha']]){const pr=sc.getObjectByName(pn),ims=S.inst&&S.inst[key];if(!pr||!ims||(pn==='HA127o'&&!S[key].some(m=>m.o)))continue;pr.updateWorldMatrix(true,true);for(const im of ims)if(!im.userData.cine)im.userData.cineB=1;
-    pr.traverse(m=>{if(!m.isMesh)return;const im=new THREE.InstancedMesh(m.geometry,m.material,S[key].length);im.userData.m0=m.matrixWorld.clone();im.userData.cine=1;im.userData.o=pn==='HA127o';im.castShadow=im.receiveShadow=true;im.frustumCulled=false;im.visible=false;ims.push(im);L0.add(im)});
+    gs.forEach((cg,k)=>{const g=z.node.getObjectByName(z.id+'g'+k);if(!g||!cg)return;const bg=g.getObjectByName(z.id+'g'+k+'m');if(bg)bg.userData.cineB=1;g.add(mk(cg));cg.traverse(m=>{if(m.isMesh){z.mats.push(m);if(m.morphTargetDictionary&&m.morphTargetDictionary.el15!=null)m.onBeforeRender=ymBagMorph}})})}
+  for(const [pn,key] of [['AA25','aa'],['AA25s','aa'],['HA127','ha'],['HA127o','ha']]){const pr=sc.getObjectByName(pn),ims=S.inst&&S.inst[key];if(!pr||!ims||(pn==='HA127o'&&!S[key].some(m=>m.o))||(pn==='AA25s'&&!S[key].some(m=>m.s)))continue;pr.updateWorldMatrix(true,true);for(const im of ims)if(!im.userData.cine)im.userData.cineB=1;
+    const ix=key==='aa'?ymAAIdx(S[key],pn==='AA25s'):null;
+    pr.traverse(m=>{if(!m.isMesh)return;const im=new THREE.InstancedMesh(m.geometry,m.material,ix?Math.max(1,ix.n):S[key].length);if(ix){im.userData.idx=ix.a;im.count=ix.n}im.userData.m0=m.matrixWorld.clone();im.userData.cine=1;im.userData.o=pn==='HA127o';im.userData.s=pn==='AA25s';im.castShadow=im.receiveShadow=true;im.frustumCulled=false;im.visible=false;ims.push(im);L0.add(im)});
     for(let i=0;i<S[key].length;i++)ymMountSet(S,key,i)}
   // 甲板木紋貼圖和遠景 LOD0 是同一張（4096×1024）：近景改用 LOD0 那份，省一張貼圖的顯示記憶體（約 22 MB）
   {let bd=null;L0.traverse(m=>{if(m.isMesh&&!m.userData.cine&&m.material.name==='deck'&&m.material.map)bd=m.material.map});if(bd)L0.traverse(m=>{if(m.isMesh&&m.userData.cine&&m.material.name==='deck'&&m.material.map&&m.material.map!==bd){m.material.map.dispose();m.material.map=bd;m.material.needsUpdate=true}})}
   shipLook(S.tilt,S);S.cineOK=true;S.cineOn=false;YC.sc=null}
+// 砲衣袋身（<砲>g<k>b，近景）：變形目標 el15／el30／el45／el60＝仰角 15°…60° 時的形狀（根部固定在砲塔正面、前段跟砲管）；依砲管樞紐的仰角做分段線性權重（負仰角／60° 以上線性外插）
+function ymBagMorph(){let g=this.parent;while(g&&!g.userData.gun)g=g.parent;const e=g?g.rotation.x*57.29578:0,d=this.morphTargetDictionary,f=this.morphTargetInfluences;if(!f||this.userData.bagE===e)return;this.userData.bagE=e;
+  const K=[0,15,30,45,60];for(let i=1;i<5;i++){const j=d['el'+K[i]];if(j==null)continue;let w;if(e<=K[i])w=(i===1||e>=K[i-1])?(e-(i===1?0:K[i-1]))/15:0;else w=(i===4||e<=K[i+1])?(i===4?(e-K[i-1])/15:(K[i+1]-e)/15):0;f[j]=w}}
 function ymCineSet(root,on){if(root)root.traverse(o=>{if(o.userData.cine)o.visible=on;else if(o.userData.cineB)o.visible=!on})}
 // 護航驅逐艦（assets/kagero.glb：陽炎型 1945 狀態，LOD0–2 各一次繪製；extras「mounts」＝砲座／機砲位置）；載入前用程式建模的 ddGeo
 function loadDD(b64=window.__GLB8,url='assets/kagero.glb'){const L2=new GLTFLoader();L2.setMeshoptDecoder(MeshoptDecoder);
@@ -2230,8 +2235,9 @@ function loadDD(b64=window.__GLB8,url='assets/kagero.glb'){const L2=new GLTFLoad
       S.aa.length=S.ha.length=0;for(const [x,y,z,a] of mo.aa)S.aa.push({p:V3(x,y,z),a,alive:true,bh:0});for(const [x,y,z,a] of mo.ha)S.ha.push({p:V3(x,y,z),a,side:0,alive:true,cd:Math.random()*4,dd:true})}};
   if(b64){const bin=atob(b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);L2.parse(u8.buffer,'',ok,e=>console.warn('dd',e))}else L2.load(url,ok,undefined,e=>console.warn('dd',e))}
 loadDD();
+function ymAAIdx(L,s){const a=[];let n=0;for(const m of L)a.push(!!m.s===s?n++:-1);return {a,n}}
 function ymMountSet(S,key,i){const ims=S.inst&&S.inst[key];if(!ims)return;const m=S[key][i];_yq.setFromAxisAngle(_Y,m.a);_ym4.compose(m.p,_yq,_yS.set(1,m.alive?1:.55,1));
-  for(const im of ims){if(key==='ha'&&!!im.userData.o!==!!m.o){im.setMatrixAt(i,_ym5.makeScale(0,0,0));im.instanceMatrix.needsUpdate=true;continue}im.setMatrixAt(i,_ym5.copy(_ym4).multiply(im.userData.m0));im.setColorAt(i,_yc.setScalar(m.alive?1:.16));im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true}}
+  for(const im of ims){const j=im.userData.idx?im.userData.idx[i]:i;if(j==null||j<0)continue;if(key==='ha'&&!!im.userData.o!==!!m.o){im.setMatrixAt(j,_ym5.makeScale(0,0,0));im.instanceMatrix.needsUpdate=true;continue}im.setMatrixAt(j,_ym5.copy(_ym4).multiply(im.userData.m0));im.setColorAt(j,_yc.setScalar(m.alive?1:.16));im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true}}
 // ---- 局部↔世界 ----
 const ymW=(S,lp,o)=>o.copy(lp).applyMatrix4(S.tilt.matrixWorld),ymL=(S,wp,o)=>o.copy(wp).applyMatrix4(S.inv);
 function ymXf(S){S.root.position.y=0;S.root.rotation.y=S.hd;S.tilt.rotation.set(S.pitch,0,-S.roll,'YXZ');S.tilt.position.set(0,-S.sinkY,S.sinkZ||0);S.root.updateMatrixWorld(true);S.inv.copy(S.tilt.matrixWorld).invert()}

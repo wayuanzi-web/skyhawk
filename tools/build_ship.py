@@ -436,29 +436,97 @@ ZS = [s[0] for s in ST]
 FD, FW, FY, FK, FF, FN = [pchip(ZS, [s[i] for s in ST]) for i in range(1, 7)]
 deckY = FY; halfDeck = FD
 STEM_P = 1.0 + 0.9 * (1.0 - 0.06)   # 艏柱在水線上的站（W＝0）的外飄指數＝FP 後一站的極限值（兩邊在 FP 連續）
-def hb_stem(D, Yd, K, y):
-    """艦首曲面（使用者照片：大和ミュージアム 1/10 模型艦首正面／3/4）：FP 前（艏柱在水線上，K>0）的截面由艏柱點 (0,K) 平滑外飄到甲板緣 (D,Yd)。
-    v0.42 以前：r＝D·(y/Yd)^p 在 y＝K 截斷 → 截面底是一條 x 0…r(K) 的水平線，各站連成朝前下方的大平面，和舷側成直角（B1／B4 的「平台」與兩道硬稜）。
-    現在：同一條外飄曲線 r＝W'+(D−W')·(y/Yd)^p，W'＜0 取到 r(K)＝0（「虛擬負水線寬」），K→0 時 W'→0、與 FP 後的公式連續；
-    艏柱上段（K 4.5→9 m）再把截面底部圓成 U 形（半徑 ρ→0.5 m）：照片上艏柱頭下方是寬而圓的鐘形面，往下才收成清楚的艏柱線。甲板緣仍是 D（平面地標不動）。"""
-    q = (min(K, 0.995 * Yd) / Yd) ** STEM_P; Wv = -D * q / (1.0 - q)
-    r = max(0.0, Wv + (D - Wv) * min(1.0, y / max(Yd, 0.1)) ** STEM_P)
-    s = min(1.0, max(0.0, (K - 4.5) / 4.5)); rho = 0.5 * s * s * (3 - 2 * s)
-    if rho > 1e-3 and r > 0.0:
-        g = lambda v: 2 * rho * math.sqrt((v / (2 * rho)) ** 2 + (v / (2 * rho)) * math.exp(-v / (2 * rho)))
-        r = g(r) * D / g(D)
-    return r
-def hb(z, y):
-    """截面半寬（z 站、y 高）。"""
+# 艦首細節第三輪（使用者：U5 正面看仍有倒 V 稜線與兩片平面感，照 u3/u5 讓正面更圓潤）。查出三個來源：
+#  1) FP 前後兩套截面公式在 FP 接成 C0 但斜率不連續：同一高度的水平截面在 FP 處由每公尺 0.6–0.9 驟降到 0.2–0.5（tools/cine/work_bow3/hsec.py）
+#     → 正面看就是從甲板角落斜下到艏柱的兩道稜（倒 V），稜與艏柱之間是兩片近乎平面的外飄面。
+#  2) 上段 U 形圓角只在 K＞4.5 的前三站，半徑 0.5 m、逐站跳變 → 圓角區邊緣也是一道稜。
+#  3) 水線寬資料 z −124.9 的小凸點（0.05 → 0.12，make_yamato_json.py）。
+# 現在：
+#  a) 外飄指數加成 BF["dp"]（FP 以前全量、往後到 BF["zf1"] 平滑歸零）：FP 附近中段截面收細、近甲板才外飄（照片的強外飄），FP 前後的水平截面斜率接近。
+#  b) 水平圓角：截面半寬 r 依高度 y 用 g_ρ(r)（r≪ρ 時 ≈√(2ρr)、r≫ρ 時 ≈r）放圓，ρ 由水線上 BF["ry0"] 的 0 漸增到艏柱頂 BF["ry"] 的 BF["rt"]；
+#     每個高度用同一個 ρ 正規化，所以甲板緣仍是 D（平面地標不動）、ρ＝0 的高度完全不變。上段艏柱成為有寬度的圓鈍面，往下才收成艏柱線。
+#  c) 沿 z 的高斯平滑（寬度在艏柱處為 0、往後 BF["sl"] m 漸增到 BF["sg"]）：抹掉剩下的資料折點，艏柱位置不動（側面輪廓不變）。
+# 只動水線以上、z＜−98 的艦體；水線下與其餘艦體不變。
+BF = H.get("bowForm", {"dp": 0.0, "rt": 0.0, "re": 1.0, "ry0": 1.0, "ry": 9.3, "sg": 0.0, "sl": 1.6, "zf1": -104.0})
+def _pz(z):
+    f = min(1.0, max(0.0, (BF["zf1"] - z) / (BF["zf1"] + 125.1))); return BF["dp"] * f * f * (3 - 2 * f)
+def _rho(y):
+    s = min(1.0, max(0.0, (y - BF["ry0"]) / (BF["ry"] - BF["ry0"]))); return BF["rt"] * (s * s * (3 - 2 * s)) ** BF["re"]
+def _gr(v, rho):
+    if rho < 1e-3 or v <= 0: return max(v, 0.0)
+    u = v / (2 * rho); return 2 * rho * math.sqrt(u * u + u * math.exp(-u))
+def _round(r, D, y, z):
+    """水平圓角（同一高度 y 的 ρ 正規化：甲板緣 r＝D 不變）；z＞zf1 後 12 m 內淡出。"""
+    f = min(1.0, max(0.0, (BF["zf1"] + 6 - z) / 12.0)); f = f * f * (3 - 2 * f); rr = _rho(y)
+    if f <= 0 or rr < 1e-3: return r
+    return r + f * (_gr(r, rr) * D / _gr(D, rr) - r)
+def hb_stem(D, Yd, K, y, z):
+    """FP 前（艏柱在水線上，K＞0）的截面：同一條外飄曲線 r＝W'+(D−W')·(y/Yd)^p，W'＜0 取到 r(K)＝0（「虛擬負水線寬」，K→0 時 W'→0、與 FP 後連續）；
+    p＝FP 後極限值＋外飄加成 _pz；再做水平圓角 _round。"""
+    p = STEM_P + _pz(z)
+    q = (min(K, 0.995 * Yd) / Yd) ** p; Wv = -D * q / (1.0 - q)
+    r = max(0.0, Wv + (D - Wv) * min(1.0, y / max(Yd, 0.1)) ** p)
+    return _round(r, D, y, z)
+def _zfp():
+    lo, hi = ZS[0], -110.0
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        if FK(mid) > 0: lo = mid
+        else: hi = mid
+    return (lo + hi) / 2
+Z_FP = _zfp(); W_FP = FW(Z_FP)   # 艏柱水線點（FK＝0）與該處水線寬的內插值（pchip 在 FP 不是 0，約 2 cm）
+# ---- 球鼻（參數與頸部曲線；艦首細節第三輪：移到艦體放樣前，FP 後的艦體截面與球鼻做平滑聯集）----
+Bb = H["bulb"]; Lb_ = Bb["z1"] - Bb["z0"]
+def _rb(d):
+    return Bb["r"] * (math.sin(min(1.0, d / 5.5) * math.pi / 2) ** 0.55) * (1 - 0.92 * max(0.0, (d - 5.5) / (Lb_ - 5.5)) ** 1.4)
+def _ytop(z): return Bb["y"] + 1.45 * _rb(z - Bb["z0"])
+ZA_N, ZB_N, ZC_N, YB_N = -127.4, -125.0, -116.0, -0.15
+_sa = (_ytop(ZA_N + 0.05) - _ytop(ZA_N - 0.05)) / 0.1
+def _neck_top(z):
+    if z <= ZA_N or z >= ZC_N: return None
+    if z <= ZB_N:   # Hermite：球鼻上緣（同斜率）→ 艏柱水線下（斜率 6，近垂直）
+        h_ = ZB_N - ZA_N; t = (z - ZA_N) / h_; y0, y1 = _ytop(ZA_N), YB_N
+        return (2 * t ** 3 - 3 * t * t + 1) * y0 + (t ** 3 - 2 * t * t + t) * h_ * _sa + (-2 * t ** 3 + 3 * t * t) * y1 + (t ** 3 - t * t) * h_ * 6.0
+    f_ = (z - ZB_N) / (ZC_N - ZB_N); f_ = 1 - f_ * f_ * (3 - 2 * f_)
+    return _ytop(z) + (YB_N - _ytop(z)) * f_
+def _sb(z): return 1.0 + 0.62 * (0.5 - 0.5 * math.cos(math.pi * min(1.0, max(0.0, (z - Bb["z0"] - 0.5) / 8.0))))
+def bulb_bot(z): return Bb["y"] - _rb(z - Bb["z0"]) * _sb(z)
+def bulb_hw(z, y):
+    """球鼻在 (z, y) 的半寬（與下方球鼻網格同一個參數化：截面 x 0.9 倍、上半 1.45 倍、下半 _sb 倍，上緣頸部往上抬、往中線收）。"""
+    if not (Bb["z0"] < z < Bb["z1"]): return 0.0
+    rb = _rb(z - Bb["z0"]); yc = Bb["y"]
+    if rb < 1e-4: return 0.0
+    if y <= yc:
+        s_ = (yc - y) / (rb * _sb(z))
+        return 0.9 * rb * math.sqrt(1 - s_ * s_) if s_ < 1 else 0.0
+    T_ = _neck_top(z); L_ = max(0.0, (T_ - _ytop(z)) if T_ is not None else 0.0)
+    def yx(s_):
+        w_ = s_ * s_ * (3 - 2 * s_); return yc + 1.45 * rb * s_ + L_ * w_ ** 1.5, 0.9 * rb * math.sqrt(max(0.0, 1 - s_ * s_)) * (1 - 0.55 * w_ * L_ / (L_ + rb))
+    if y >= yx(1.0)[0]: return 0.0
+    lo, hi = 0.0, 1.0
+    for _ in range(26):
+        mid = (lo + hi) / 2
+        if yx(mid)[0] < y: lo = mid
+        else: hi = mid
+    return yx((lo + hi) / 2)[1]
+def _smax(a, b, k):
+    if k <= 1e-4: return max(a, b)
+    h_ = max(k - abs(a - b), 0.0) / k; return max(a, b) + h_ * h_ * k / 4
+def hb0(z, y):
+    """截面半寬（z 站、y 高），未平滑。"""
     D, W, Yd, K, F, n = FD(z), FW(z), FY(z), FK(z), FF(z), FN(z)
+    if Z_FP <= z < Z_FP + 1.5: f_ = 1 - (z - Z_FP) / 1.5; W = max(0.0, W - W_FP * f_ * f_)   # 艦首細節第三輪：FP 處水線寬歸零（和 FP 前「虛擬負水線寬→0」的截面接上，C0）
     if y >= 0 and K > 0:
-        return hb_stem(D, Yd, K, y)
+        return hb_stem(D, Yd, K, y, z) if y >= K else 0.0
     if y >= 0:
-        t = min(1.0, y / max(Yd, 0.1)); p = 1.0 + 0.9 * max(0.0, (D - W) / max(D, 0.5) - 0.06)
-        r = W + (D - W) * t ** p
+        t = min(1.0, y / max(Yd, 0.1)); p = 1.0 + 0.9 * max(0.0, (D - W) / max(D, 0.5) - 0.06) + _pz(z)
+        r = _round(W + (D - W) * t ** p, D, y, z)
     else:
         s = min(1.0, (-y) / max(-K, 0.1)) if K < 0 else 1.0
-        r = F + (W - F) * max(0.0, 1 - s ** n) ** (1 / n)
+        r = F + (W - F) * max(0.0, 1 - s ** n) ** (1 / n) if y >= K else 0.0
+        if ZJ_U - 1e-6 <= z < Bb["z1"]:   # 艦首細節第三輪：球鼻併入艦體（平滑聯集，圓角寬 0.4 m；接縫站往後 2 m 漸增、水線下 0.6 m 內淡出）
+            kk = 0.4 * min(1.0, (z - ZJ_U) / 2.0); t_ = min(1.0, -y / 0.6); kk *= t_ * t_ * (3 - 2 * t_)
+            r = _smax(r, bulb_hw(z, y), kk)
     Bt = H["belt"]
     if Bt["z0"] < z < Bt["z1"] and Bt["y0"] < y < Bt["y1"]:
         e = min(1.0, (z - Bt["z0"]) / 8, (Bt["z1"] - z) / 8); tt = (y - Bt["y0"]) / (Bt["y1"] - Bt["y0"])
@@ -468,6 +536,29 @@ def hb(z, y):
         e = min(1.0, (z + 78) / 14, (78 - z) / 14); tt = (y + 8.6) / 8.0
         r += 0.55 * e * math.sin(math.pi * tt) ** 0.7
     return max(r, 0.0)
+_GH = ((-2.0201828704560856, 0.019953242059045913), (-0.9585724646138185, 0.39361932315224116), (0.0, 0.9453087204829419), (0.9585724646138185, 0.39361932315224116), (2.0201828704560856, 0.019953242059045913))
+_GHW = sum(w for _, w in _GH)
+def stem_zf(y):
+    """艏柱（FK）在高度 y 的 z（二分法；高於艏端艏柱時回艏端）。"""
+    if y >= FK(ZS[0]): return ZS[0]
+    lo, hi = ZS[0], -110.0
+    for _ in range(36):
+        mid = (lo + hi) / 2
+        if FK(mid) > y: lo = mid
+        else: hi = mid
+    return (lo + hi) / 2
+def hb(z, y):
+    """截面半寬。艦首（z＜−98、水線以上）沿 z 做高斯平滑：寬度在艏柱處為 0、往後 BF["sl"] m 漸增到 BF["sg"]（5 點 Gauss–Hermite），甲板緣上下淡出。"""
+    if z > -98.0 or y < 0 or BF["sg"] <= 0: return hb0(z, y)
+    zs = stem_zf(y); d = z - zs
+    if d <= 0: return hb0(z, y)
+    f = min(1.0, d / BF["sl"]); sg = BF["sg"] * f * f * (3 - 2 * f) * min(1.0, (-98.0 - z) / 6.0)
+    t_ = min(1.0, max(0.0, (y / max(FY(z), 0.1) - 0.72) / 0.28)); sg *= 1.0 - t_ * t_ * (3 - 2 * t_)   # 近甲板緣淡出：甲板緣半寬仍是 D（平面形狀不動）
+    if sg < 1e-3: return hb0(z, y)
+    acc = 0.0
+    for u, w in _GH:
+        zk = max(zs, z + sg * u); acc += w * hb0(zk, min(y, FY(zk)))
+    return acc / _GHW
 # 舷窗列（相對舷側甲板高 dy、z 範圍、間距）：隨舷弧，幾何（近景）與艦體貼圖共用
 PROWS = [(-2.0, -112, -70, 2.4), (-3.85, -112, -66, 2.4), (-3.6, -66, 64, 2.4), (-2.0, 64, 111, 2.4), (-3.85, 68, 111, 2.4), (-1.8, 114, 124, 2.4), (-3.6, 114, 122, 2.4)]
 def stem_z(y):
@@ -483,16 +574,32 @@ for a, b in zip(ZS, ZS[1:]):
     zl += [a + (b - a) * i / k for i in range(k)]
 zl.append(ZS[-1])
 NA_ = 20 if CINE else 10   # 艦首：近景水線以上每舷 16 點（外飄曲面平滑；遊戲 10 點不變）；艦首曲面：近景 16→20
-def yset(K, Yd):
-    # 艦首曲面：FP 前（K>0）的 12 個「水線下」點全部收在艏柱點（合併掉），水線上 NA_ 點由 K 到甲板、底部略密（U 形圓角）。
-    # 和 FP 後的站同樣是「12 點水線下＋NA_ 點水線上」，K→0 時兩邊的點位連續（v0.42：K>0 時 22 點由 K 均分到甲板，接到 FP 後的站時點位錯開，面被拉斜）。
-    if K > 0: gm = 1.0 + 0.35 * min(1.0, K / 2.0); return [K] * 12 + [K + (Yd - K) * (i / NA_) ** gm for i in range(1, NA_ + 1)]
-    ys = [K * (0.5 + 0.5 * math.cos(math.pi * i / 11)) for i in range(12)]
+NB_ = 20 if CINE else 14   # 艦首細節第三輪：水線下每舷 12→20／14 點（球鼻併入艦體後截面要畫出圓的球鼻）
+ZJ_U = min(z for z in zl if z > -124.9 + 1e-6)   # 球鼻併入艦體的第一站（前一站 −124.9 是 FP 後第一個只有艦體 V 形的站）
+def keel_u(z):
+    """水線下截面最低點：艦體龍骨與球鼻底取低者（球鼻併入的站）。"""
+    K = FK(z); return min(K, bulb_bot(z)) if ZJ_U - 1e-6 <= z < Bb["z1"] else K
+def yset(K, Yd, z=None):
+    # 艦首曲面：FP 前（K>0）的 NB_ 個「水線下」點全部收在艏柱點（合併掉），水線上 NA_ 點由 K 到甲板、底部略密（U 形圓角）。
+    # 和 FP 後的站同樣是「NB_ 點水線下＋NA_ 點水線上」，K→0 時兩邊的點位連續（v0.42：K>0 時 22 點由 K 均分到甲板，接到 FP 後的站時點位錯開，面被拉斜）。
+    if K > 0: gm = 1.0 + 0.35 * min(1.0, K / 2.0); return [K] * NB_ + [K + (Yd - K) * (i / NA_) ** gm for i in range(1, NA_ + 1)]
+    ys = [K * (0.5 + 0.5 * math.cos(math.pi * i / (NB_ - 1))) for i in range(NB_)]
+    if z is not None and ZJ_U - 1e-6 <= z < -98.0:   # 艦首細節第三輪：球鼻併入的站依截面弧長取點（球鼻圓周均勻），−104→−98 漸回餘弦分布
+        Ku = keel_u(z); M_ = 64; yy = [Ku * (1 - j / (M_ - 1)) for j in range(M_)]; xx = [hb0(z, y_) for y_ in yy]
+        S_ = [0.0]
+        for j in range(1, M_): S_.append(S_[-1] + math.hypot(xx[j] - xx[j - 1], yy[j] - yy[j - 1]))
+        ya = []
+        for i in range(NB_):
+            u = i / (NB_ - 1); u = 0.75 * u + 0.25 * (0.5 - 0.5 * math.cos(math.pi * u)); st = u * S_[-1]
+            j = max(1, min(M_ - 1, next((j for j in range(1, M_) if S_[j] >= st), M_ - 1))); f_ = (st - S_[j - 1]) / max(1e-9, S_[j] - S_[j - 1])
+            ya.append(yy[j - 1] + (yy[j] - yy[j - 1]) * f_)
+        ya[0], ya[-1] = Ku, 0.0
+        b_ = min(1.0, max(0.0, (-98.0 - z) / 6.0)); ys = [ya[i] * b_ + ys[i] * (1 - b_) for i in range(NB_)]
     return ys + [Yd * (i / NA_) for i in range(1, NA_ + 1)]
 mb = MB(); rings = []
 for z in zl:
     K, Yd = FK(z), FY(z); cam = H["camber"]
-    ys = yset(K, Yd)
+    ys = yset(K, Yd, z)
     side = [(hb(z, y), y) for y in ys]
     D = side[-1][0]
     deck = [(D * (1 - i / 4), Yd + cam * (1 - (1 - i / 4) ** 2)) for i in range(1, 4)]
@@ -527,8 +634,7 @@ for f in mb.bm.faces:
         for l in f.loops: l[mb.col] = (*[srgb(v) for v in P["colors"]["steel"]], 1)
 finish(mb, "hull_body", sharp=55)
 # 球鼻艏
-Bb = H["bulb"]; mb = MB()
-Lb_ = Bb["z1"] - Bb["z0"]
+mb = MB()
 NBP = 40 if CINE else 24   # 艦首曲面：近景球鼻沿軸 24→40 環（頸部圓順）
 prof = [(0, 0.0)] + [(Lb_ * (i / NBP) ** 1.6, Bb["r"] * (math.sin(min(1.0, (i / NBP) ** 1.6 * Lb_ / 5.5) * math.pi / 2) ** 0.55) * (1 - 0.92 * max(0.0, ((i / NBP) ** 1.6 * Lb_ - 5.5) / (Lb_ - 5.5)) ** 1.4)) for i in range(1, NBP + 1)]
 revolve(mb, prof, (0, Bb["y"], Bb["z0"]), (0, 0, 1), "hull", 24)
@@ -536,18 +642,6 @@ for v in mb.bm.verts:   # 截面上下略扁、往上收進艦艏
     g = Gm(v.co); dy = g[1] - Bb["y"]; v.co = B(g[0] * 0.9, Bb["y"] + dy * (1.45 if dy > 0 else 1.0 + 0.62 * (0.5 - 0.5 * math.cos(math.pi * min(1.0, max(0.0, (g[2] - Bb["z0"] - 0.5) / 8.0))))), g[2])   # 上緣併入艏柱（線圖：球鼻與艏柱平順相接）
 # 艦首曲面：球鼻上緣「頸部」——上半部往上抬、靠中線收窄，接到水線處的艏柱（1/10 模型 3/4、Alexpl 側面：艏柱過水線後以大弧度內凹接到球鼻前緣，沒有 v0.42 那個凹角）。
 # 只動球鼻網格上半部（θ＜約 70°），z −127.4…−116；球鼻前緣（y −7…−5）、FP 水線點不動。
-def _rb(d):
-    return Bb["r"] * (math.sin(min(1.0, d / 5.5) * math.pi / 2) ** 0.55) * (1 - 0.92 * max(0.0, (d - 5.5) / (Lb_ - 5.5)) ** 1.4)
-def _ytop(z): return Bb["y"] + 1.45 * _rb(z - Bb["z0"])
-ZA_N, ZB_N, ZC_N, YB_N = -127.4, -125.0, -116.0, -0.15
-_sa = (_ytop(ZA_N + 0.05) - _ytop(ZA_N - 0.05)) / 0.1
-def _neck_top(z):
-    if z <= ZA_N or z >= ZC_N: return None
-    if z <= ZB_N:   # Hermite：球鼻上緣（同斜率）→ 艏柱水線下（斜率 6，近垂直）
-        h_ = ZB_N - ZA_N; t = (z - ZA_N) / h_; y0, y1 = _ytop(ZA_N), YB_N
-        return (2 * t ** 3 - 3 * t * t + 1) * y0 + (t ** 3 - 2 * t * t + t) * h_ * _sa + (-2 * t ** 3 + 3 * t * t) * y1 + (t ** 3 - t * t) * h_ * 6.0
-    f_ = (z - ZB_N) / (ZC_N - ZB_N); f_ = 1 - f_ * f_ * (3 - 2 * f_)
-    return _ytop(z) + (YB_N - _ytop(z)) * f_
 for v in mb.bm.verts:
     g = Gm(v.co); dy = g[1] - Bb["y"]; T_ = _neck_top(g[2])
     if dy <= 0 or T_ is None: continue
@@ -557,6 +651,8 @@ for v in mb.bm.verts:
     if rr < 1e-4: continue
     c_ = max(0.0, (dy / 1.45) / rr); w_ = c_ * c_ * (3 - 2 * c_)   # 越靠頂越多（θ＝0 → 1），θ 90° → 0
     v.co = B(g[0] * (1 - 0.55 * w_ * L_ / (L_ + rr)), g[1] + L_ * w_ ** 1.5, g[2])
+# 艦首細節第三輪：球鼻網格只留 ZJ_U 以前（往後由艦體截面的平滑聯集接手，同一個參數化 → 接縫處外形一致、沒有交線）
+bmesh.ops.bisect_plane(mb.bm, geom=list(mb.bm.verts) + list(mb.bm.edges) + list(mb.bm.faces), plane_co=B(0, 0, ZJ_U), plane_no=Vector((0, 1, 0)), clear_inner=True)
 finish(mb, "bulb")
 
 # ---------------- 艦首（完美復刻）：艏柱頭舷牆＋導索孔、菊花紋章、錨鏈孔＋外凸緣、收妥的主錨、錨鏈管甲板口、錨鏈、制鎖器、揚錨機、錨鎖管、絞盤、繫纜樁、旗桿 ----------------
@@ -781,66 +877,97 @@ BT = BOL["t"] if BOL else 0.0
 def hawse_side(mb, sg, cine):
     K = 24 if cine else 12; az, ay = 0.5, 0.85   # 孔：斜交艦體的錨鏈管（內徑約 0.96 m）在外板上的橢圓
     def ring(sc, off): return [hull_pt(sg, ZA + az * sc * math.cos(2 * math.pi * k / K), YA + ay * sc * math.sin(2 * math.pi * k / K), off)[0] for k in range(K)]
-    prof = [(1.0, 0.02), (1.05, 0.11), (1.2, 0.13), (1.36, 0.0)] if cine else [(1.0, 0.08), (1.3, 0.0)]   # 鑄造外凸緣（厚 0.13 m、外緣寬約孔徑的 0.36 倍）
-    if BOL:   # 錨唇：孔周圍的鑄造凸台（下方延伸成錨床），外緣斜角收到外板；錨鏈孔外凸緣改坐在凸台上
-        a0, bt_, bb_ = BOL["w"] / 2, BOL["h"] * 0.38, BOL["h"] * 0.62
+    # 鑄造外唇（艦首細節第三輪：加厚加寬——厚 0.13→0.24 m、外緣 1.36→1.5 倍孔徑，唇頂圓弧）
+    prof = [(1.0, 0.03), (1.03, 0.16), (1.1, 0.23), (1.2, 0.245), (1.32, 0.2), (1.42, 0.09), (1.5, 0.0)] if cine else [(1.0, 0.1), (1.18, 0.2), (1.45, 0.0)]
+    if BOL:   # 錨唇／錨床：孔周圍的鑄造凸台（下方延伸成錨床），外緣斜角收到外板；錨鏈孔外唇坐在凸台上
+        a0, bt_, bb_ = BOL["w"] / 2, BOL["h"] * BOL.get("up", 0.38), BOL["h"] * (1 - BOL.get("up", 0.38))
         def pad_ring(sc, off, inner=False):
             pts = []
             for k in range(K):
                 ph = 2 * math.pi * k / K; c, s_ = math.cos(ph), math.sin(ph)
                 ce, se = math.copysign(abs(c) ** 0.6, c), math.copysign(abs(s_) ** 0.6, s_)   # 圓角方形
-                if inner: dz, dy = az * 1.36 * c, ay * 1.36 * s_
+                if inner: dz, dy = az * 1.5 * c, ay * 1.5 * s_
                 else: dz, dy = a0 * sc * ce, (bt_ if s_ > 0 else bb_) * sc * se
                 pts.append(hull_pt(sg, ZA + dz, YA + dy, off)[0])
             return pts
-        PR = [pad_ring(1.0, -0.03), pad_ring(0.97, BT * 0.75), pad_ring(0.9, BT), pad_ring(0, BT, True)] if cine else [pad_ring(1.0, -0.03), pad_ring(0.9, BT), pad_ring(0, BT, True)]
+        PR = [pad_ring(1.0, -0.03), pad_ring(0.985, BT * 0.55), pad_ring(0.955, BT * 0.88), pad_ring(0.9, BT), pad_ring(0, BT, True)] if cine else [pad_ring(1.0, -0.03), pad_ring(0.92, BT), pad_ring(0, BT, True)]
         pr = [[mb.v(*p) for p in r_] for r_ in PR]
         for a, b in zip(pr, pr[1:]):
             for k in range(K):
-                q = (a[k], a[(k + 1) % K], b[(k + 1) % K], b[k]); mb.f(q if sg > 0 else q[::-1], "steel2")
+                q = (a[k], a[(k + 1) % K], b[(k + 1) % K], b[k]); mb.f(q if sg > 0 else q[::-1], "steel")   # 錨床與外板同色（v0.43 淺灰 steel2 太搶眼）
         prof = [(sc, off + BT) for sc, off in prof]; prof[-1] = (prof[-1][0], BT)
     rr = [[mb.v(*p) for p in ring(sc, off)] for sc, off in prof]
     for a, b in zip(rr, rr[1:]):
         for k in range(K):
-            q = (a[k], a[(k + 1) % K], b[(k + 1) % K], b[k]); mb.f(q if sg > 0 else q[::-1], "steel2")
+            q = (a[k], a[(k + 1) % K], b[(k + 1) % K], b[k]); mb.f(q if sg > 0 else q[::-1], "steel")
     c0 = mb.v(*hull_pt(sg, ZA, YA, 0.02 + BT)[0]); r0 = rr[0]
     if BOL:   # 錨鏈管內壁（往內退 0.6 m 才是深色底）
         r1 = [mb.v(*p) for p in ring(1.0, BT - 0.6)]
         for k in range(K): q = (r0[k], r0[(k + 1) % K], r1[(k + 1) % K], r1[k]); mb.f(q if sg > 0 else q[::-1], "dark")
         c0 = mb.v(*hull_pt(sg, ZA, YA, BT - 0.6)[0]); r0 = r1
     for k in range(K): q = (c0, r0[(k + 1) % K], r0[k]); mb.f(q if sg > 0 else q[::-1], "dark")
+def _sect(c, ax, ay, w, t, n=8, e=0.35):
+    """斷面環：中心 c、寬向 ax（寬 w）、厚向 ay（厚 t），超橢圓（e 越小越方）。"""
+    out = []
+    for k in range(n):
+        ph = 2 * math.pi * (k + 0.5) / n; cc, ss = math.cos(ph), math.sin(ph)
+        out.append(c + ax * (w / 2 * math.copysign(abs(cc) ** e, cc)) + ay * (t / 2 * math.copysign(abs(ss) ** e, ss)))
+    return out
 def anchor(mb, sg, cine):
+    """主錨（15 t 霍爾型無桿錨，全高 5.47 m、全幅 2.83 m＝呉市複製錨；外形依 Bsyamato 主錨圖）收妥在錨鏈孔：
+    錨柄（方截面）沿錨鏈管軸伸出孔外 AN["out"] m 到錨冠，錨冠＋兩爪是一體鑄件，繞錨冠銷軸轉 AN["fluke"]° 讓爪尖靠上錨床。
+    局部座標：X＝銷軸（沿艦體表面、垂直錨柄）、Y＝錨冠→爪尖、Z＝外法線。最後把所有頂點推出錨床表面外（不吃進艦體）。
+    v0.43：錨冠 1.6×0.48×0.55 m 的扁盒、爪厚 0.14–0.3、錨柄 0.36×0.3，貼著艦體很薄，照片上的「大而外凸、錨冠與兩爪清楚」沒有出來。"""
+    AN = BW["anchor"]; v0 = len(mb.bm.verts)
     H0, nH = hull_pt(sg, ZA, YA); H0 = H0 + nH * BT; DM = Vector((sg * HW["deckX"], deckH(sg * HW["deckX"], HW["deckZ"]) + 0.25, HW["deckZ"]))
-    up_ = (DM - H0).normalized()                                       # 錨鏈管軸（往上、往內、往後）
-    Cc = H0 - up_ * 0.95                                               # 錨冠中心（錨柄沿管軸伸出孔外 0.95 m）
-    ez = Vector((0, 0, 1)); ez = (ez - nH * ez.dot(nH)).normalized(); et = nH.cross(ez) if nH.cross(ez).y > 0 else ez.cross(nH)
-    cz, cy = ZA + (Cc - H0).dot(ez), YA + (Cc - H0).dot(et); con = (Cc - H0).dot(nH)
-    S_ = BW["anchor"]["W"] / 2.9                                       # 全幅 2.83 m（呉市複製錨）
-    FL = 1.0                                                           # 錨爪長（試過 ×1.12–1.22 照 Bsyamato 圖拉長：錨鏈孔上移後爪尖會伸出甲板緣、平面寬 @−126 多 0.25 m，維持 v0.42 比例）
-    def hp(dz, dy, off): return hull_pt(sg, cz + dz * S_, cy + (dy * FL if dy > 0.2 else dy) * S_, off + BT)[0]
-    # 錨柄（方截面，自錨冠沿管軸進錨鏈管）
-    sd = ez.cross(up_).normalized(); obox(mb, Cc + up_ * 0.9, (sd, nH.cross(sd).normalized(), up_), (0.36, 0.3, 2.0), "chain")
-    # 錨冠
-    cr = [hp(-0.8, -0.2, con - 0.2), hp(0.8, -0.2, con - 0.2)]
-    obox(mb, (cr[0] + cr[1]) / 2 + nH * 0.05, ((cr[1] - cr[0]).normalized(), et, nH), ((cr[1] - cr[0]).length, 0.48, 0.55), "chain")
-    for w in (-1, 1):
-        # 錨臂：自錨冠兩端往上外張、貼艦體
-        pts = [hp(w * 0.72, -0.1, con - 0.05), hp(w * 1.08, 0.3, con - 0.12), hp(w * 1.26, 0.85, con - 0.2), hp(w * 1.3, 1.35, con - 0.26)]
-        if not cine: pts = [pts[0], pts[2], pts[3]]
-        sweep(mb, pts, [(-0.19, -0.2), (0.19, -0.2), (0.19, 0.2), (-0.19, 0.2)], "chain", True, nH)
-        # 錨爪（鏟形，往錨柄側展開；尖端錨嘴）
-        if cine: sh = [(0.0, 0.25), (-0.35, 0.45), (-0.6, 0.85), (-0.5, 1.25), (-0.15, 1.5), (0.06, 1.62), (0.14, 1.3), (0.14, 0.6)]
-        else: sh = [(0.0, 0.25), (-0.6, 0.85), (-0.15, 1.5), (0.06, 1.62), (0.14, 0.6)]
-        thk = lambda b: 0.3 - 0.16 * min(1.0, max(0.0, (b - 0.3) / 1.3))   # 錨爪厚度：根部 0.3 m → 爪尖 0.14 m
-        for side_ in (0, 1):
-            vs = [mb.v(*hp(w * (1.28 + a), b, con - 0.22 + (thk(b) / 2 if side_ else -thk(b) / 2))) for a, b in sh]
-            if (side_ == 1) == (w * sg > 0): vs = vs[::-1]
-            mb.f(vs, "chain")
-        lo = [mb.v(*hp(w * (1.28 + a), b, con - 0.22 - thk(b) / 2)) for a, b in sh]; hi = [mb.v(*hp(w * (1.28 + a), b, con - 0.22 + thk(b) / 2)) for a, b in sh]
-        for k in range(len(sh)):
-            k1 = (k + 1) % len(sh); q = (lo[k], lo[k1], hi[k1], hi[k]); mb.f(q if w * sg < 0 else q[::-1], "chain")
-    if cine:   # 錨冠兩端的翻轉掌（tripping palm）
-        for w in (-1, 1): obox(mb, hp(w * 0.55, -0.42, con - 0.1), (ez, et, nH), (0.42, 0.3, 0.5), "chain")
+    us = (DM - H0).normalized()                                        # 錨鏈管軸（孔口 → 艦內，往上、往內、往後）
+    bx = nH.cross(us).normalized()                                      # 錨冠銷軸（在艦體切面上、垂直錨柄）
+    ps = math.radians(AN.get("roll", 0.0)); bx = (bx * math.cos(ps) + us.cross(bx) * math.sin(ps)).normalized()   # 繞錨柄轉 ψ：一爪靠錨床、一爪離開艦體（照片上錨明顯外凸、有立體感）
+    ph = math.radians(AN.get("fluke", 16.0)); ny = bx.cross(us).normalized()
+    if ny.dot(nH) < 0: ny = -ny
+    fy = (us * math.cos(ph) + ny * math.sin(ph)).normalized()          # 爪的方向：錨柄方向往外轉 φ（爪尖落在錨床上）
+    fz = bx.cross(fy).normalized()
+    if fz.dot(nH) < 0: fz = -fz
+    C = H0 - us * AN.get("out", 1.3)                                    # 錨冠中心
+    L = lambda x, y, z: C + bx * x + fy * y + fz * z
+    m = "anchor" if "anchor" in P["colors"] else "chain"
+    NS = 10 if cine else 4
+    # 錨冠：一塊倒角方塊（沿銷軸 2.3、沿爪 0.72、厚 0.84 m），兩端收窄；底緣較寬（Bsyamato 圖的冠底）；兩面各一對翻轉掌（tripping palm）
+    cr = [(-0.5, oct_ring(1.8, 0.74, 0.26 if cine else 0.0)), (-0.38, oct_ring(2.05, 0.94, 0.3 if cine else 0.0)), (0.3, oct_ring(2.0, 0.94, 0.3 if cine else 0.0)), (0.44, oct_ring(1.6, 0.78, 0.24 if cine else 0.0))]
+    loft(mb, [[mb.v(*L(x_, y, z_)) for x_, z_ in pts] for y, pts in cr], m)
+    if cine:   # 銷軸端（錨冠兩面圓凸）、翻轉掌、錨冠兩面加強筋
+        for s_ in (-1, 1): cyl(mb, tuple(L(0, 0.02, s_ * 0.47)), tuple(L(0, 0.02, s_ * 0.55)), 0.21, m, 14)
+        for s_ in (-1, 1):
+            for xx in (-0.68, 0.68):
+                loft(mb, [[mb.v(*L(xx + dx_, y_, s_ * (0.47 + dz_))) for dx_, dz_ in ((-0.15, 0), (0.15, 0), (0.11, h_), (-0.11, h_))] for y_, h_ in ((-0.36, 0.2), (0.12, 0.04))], m)
+            for xx in (-0.36, 0.36): obox(mb, L(xx, -0.04, s_ * 0.48), (bx, fy, fz), (0.08, 0.7, 0.06), m)
+    # 兩爪：沿 Y 放樣，寬（X）、厚（Z）沿長度變化；爪面向外張 12°（外緣低）、整片略外移
+    TT = [0.0, 0.12, 0.3, 0.5, 0.66, 0.8, 0.9, 0.97, 1.0] if cine else [0.0, 0.45, 0.85, 1.0]
+    W_ = lambda t: 0.55 + 0.27 * math.sin(math.pi * t / 0.72) if t < 0.72 else max(0.04, 0.55 * ((1 - t) / 0.28) ** 0.8)   # 爪寬：根部 0.55 → 爪掌 0.82 → 爪尖（爪外緣全幅約 2.6 m）
+    TH = lambda t: 0.48 - 0.32 * t
+    for s_ in (-1, 1):
+        rings = []
+        for t in TT:
+            y = 0.38 + 1.75 * t; cx = s_ * (0.86 + 0.06 * t); tl = math.radians(12) * s_
+            ax_ = bx * math.cos(tl) - fz * math.sin(tl); az_ = fz * math.cos(tl) + bx * math.sin(tl)
+            c_ = L(cx, y, -0.05 * t)
+            rings.append([mb.v(*p) for p in _sect(c_, ax_, az_, W_(t), max(0.06, TH(t)), NS, 0.3 if cine else 1.0)])
+        loft(mb, rings, m)
+        if cine:   # 爪背中脊（鑄件稜）
+            sweep(mb, [L(s_ * (0.86 + 0.06 * t), 0.38 + 1.75 * t, (TH(t) / 2 + 0.02) * 1.0 - 0.05 * t) for t in (0.05, 0.35, 0.65, 0.88)], [(-0.05, 0), (0.05, 0), (0, 0.05)], m, True, fz)
+    # 推出錨床：每個頂點與艦體表面（＋錨床厚＋2 cm）比，吃進去就沿 x 推出
+    mb.bm.verts.ensure_lookup_table()
+    for v in mb.bm.verts[v0:]:
+        g = Gm(v.co); hx = hb(g[2], g[1]); nx_ = hull_pt(sg, g[2], g[1])[1]
+        lim = hx + (BT + 0.02) / max(0.3, abs(nx_.x))
+        if g[0] * sg < lim: v.co = B(sg * lim, g[1], g[2])
+    # 錨柄（推出步驟之後建，才能伸進錨鏈管）：方截面（倒角），自錨冠沿錨鏈管軸伸進孔內 1.2 m
+    sx_ = bx; sz_ = us.cross(bx).normalized()
+    if sz_.dot(nH) < 0: sz_ = -sz_
+    sh = [C + us * d for d in (-0.1, AN.get("out", 1.3) + 1.2)]
+    loft(mb, [[mb.v(*p) for p in _sect(c_, sx_, sz_, 0.4, 0.4, 8, 0.25 if cine else 1.0)] for c_ in sh], m)
+    if cine:   # 錨柄進錨冠處的頸圈
+        revolve(mb, [(0, 0.29), (0.12, 0.29), (0.16, 0.25)], tuple(C + us * 0.3), tuple(us), m, 12, False)
 def deck_mouth(mb, sg, cine):
     """錨鏈管甲板口：凸出甲板的橢圓鑄造口（大和ミュージアム：大和的錨鏈管上端凸出甲板；Alexpl 平面 z −120.5…−124.5、x ±3.3…±6.5）。"""
     K = 32 if cine else 12; cx, cz = sg * HW["deckX"], HW["deckZ"]; Lz, Lx, Hh = HW["lensL"] / 2, HW["lensW"] / 2, HW["lensH"]
@@ -955,8 +1082,36 @@ JACK_TOP = (0, deckH(0, BW["jack"]["z"]) + BW["jack"]["h"], BW["jack"]["z"])
 BOW_BITTS = []
 for z_, x_, kind in BW["bitts"]:
     for sg in (-1, 1): BOW_BITTS.append((sg * (x_ if kind == "c" else halfDeck(z_) - 0.9), z_))
+def rope_coil(mb, c, r0=0.42, turns=5, d=0.045, m="rope"):
+    """捲纜（平放的繩圈，平面螺旋往外繞＋最上一圈略高）。"""
+    x0, y0, z0 = c; K = 14; pts = []
+    for i in range(turns * K + 1):
+        a = 2 * math.pi * i / K; r = r0 * (0.55 + 0.45 * i / (turns * K)); pts.append((x0 + r * math.cos(a), y0 + d + 0.6 * d * (i // K), z0 + r * math.sin(a)))
+    for p0, p1 in zip(pts, pts[1:]): cyl(mb, p0, p1, d, m, 4, False)
+def deck_items(mb, cine):
+    """艦首細節第三輪（u7、Alexpl 平面）：艦首甲板的小物——艙口帆布罩（Alexpl 艙口畫成褐色方塊）、左舷小天窗、繫纜樁旁的捲纜。"""
+    hz, hx = -86.6, 0.0; y = deckY(hz) + 0.4
+    if cine:   # 帆布罩：比艙口大一圈、四邊垂下、頂面微鼓、四邊各兩道綁繩
+        W_, L_ = 2.9, 2.5; N_ = 6
+        top = [[mb.v(hx - W_ / 2 + W_ * i / N_, y + 0.06 + 0.06 * math.sin(math.pi * i / N_) * math.sin(math.pi * j / N_), hz - L_ / 2 + L_ * j / N_) for j in range(N_ + 1)] for i in range(N_ + 1)]
+        for i in range(N_):
+            for j in range(N_): mb.f((top[i][j], top[i][j + 1], top[i + 1][j + 1], top[i + 1][j]), "canvas")
+        ring = [top[i][0] for i in range(N_ + 1)] + [top[N_][j] for j in range(1, N_ + 1)] + [top[i][N_] for i in range(N_ - 1, -1, -1)] + [top[0][j] for j in range(N_ - 1, 0, -1)]
+        low = []
+        for v in ring:
+            g = Gm(v.co); dx, dz = g[0] - hx, g[2] - hz; f_ = 1.07; low.append(mb.v(hx + dx * f_, deckY(hz) + 0.12, hz + dz * f_))
+        for k in range(len(ring)): k1 = (k + 1) % len(ring); mb.f((ring[k], ring[k1], low[k1], low[k]), "canvas")
+        for sx in (-0.7, 0.7):
+            for sz in (-1, 1): cyl(mb, (hx + sx, y + 0.1, hz + sz * L_ / 2 * 1.02), (hx + sx * 1.05, deckY(hz) + 0.03, hz + sz * (L_ / 2 * 1.07 + 0.25)), 0.02, "rope", 3, False)
+            for sz in (-1, 1): cyl(mb, (hx + sz * W_ / 2 * 1.02, y + 0.1, hz + sx * 0.8), (hx + sz * (W_ / 2 * 1.07 + 0.25), deckY(hz) + 0.03, hz + sx * 0.82), 0.02, "rope", 3, False)
+    sx_, sz_ = -4.96, -85.5; ys = deckH(sx_, sz_)                       # 左舷小天窗（Alexpl 平面：鋼／木甲板分界前左舷一個圓角長方形）
+    blk(mb, (sx_, ys, sz_), 1.0, 0.5, 1.6, "steel2", 0.35, 0.06)
+    if cine:
+        box(mb, (sx_, ys + 0.52, sz_), (0.7, 0.03, 1.2), "glass"); box(mb, (sx_ + 0.42, ys + 0.45, sz_), (0.06, 0.08, 1.0), "dark")
+        for x_, z_, rr_ in ((1.0, -120.6, 0.42), (-1.0, -120.6, 0.42), (6.2, -100.4, 0.48), (-6.2, -100.4, 0.48), (7.0, -62.0, 0.45), (-7.0, -62.0, 0.45)):   # 捲纜：中線繫纜樁後、舷側繫纜樁內側
+            rope_coil(mb, (x_ if abs(x_) < 3 else math.copysign(halfDeck(z_) - 2.4, x_), deckH(x_, z_), z_), rr_)
 def bow_parts(mb, cine):
-    bulwark(mb, cine); kiku(mb, cine); jackstaff(mb, cine); capstan(mb, cine)
+    bulwark(mb, cine); kiku(mb, cine); jackstaff(mb, cine); capstan(mb, cine); deck_items(mb, cine)
     if "stemHole" in BW: stem_hole(mb, cine)
     if "bead" in BW: deck_bead(mb, cine)
     for sg in (-1, 1):
@@ -1541,28 +1696,50 @@ finish(mb, "stern")
 
 # ---------------- 主砲塔、副砲塔（可動節點） ----------------
 LOD0 = empty("CINE" if CINE else "LOD0", (0, 0, 0))
+# 艦首細節第三輪：砲衣仰角穿模修正。
+#  v0.43：整個砲衣（框＋袋）掛在砲管樞紐上跟著俯仰；砲耳在砲塔正面後 4.4 m（主砲），仰角 26° 以上砲管就從砲塔頂穿出，砲衣根部也離開正面。
+#  現在：(1) 砲耳往前移到正面後約 1.5 m（主砲 trunZ −3.2→−6.05、副砲 −1.6→−2.85），砲管網格往後平移同樣距離，0° 時砲口與砲管外形的位置不變；
+#        (2) 框（圓角長方形＋扣件）改掛在砲塔殼上（跟砲塔轉、不跟砲管俯仰），框頂加高到 bagFrame[1]，0°～45°（副砲 54°）砲管都從框內出來；
+#        (3) 袋身（canvasB）是砲管網格的子網格 <砲>g<k>b，帶 4 個變形目標 el15／el30／el45／el60：根部頂點固定在砲塔（以砲管座標看是反向旋轉），
+#            前段漸變到跟砲管走；每個目標再推出砲管外、推到砲塔正面之前。index.html 依砲管樞紐的仰角設定權重（out/index_suggest.diff）；沒套時權重 0＝舊行為。
+BAG_EL = (15, 30, 45, 60)
+def bag_dims(Sh, r0):
+    k2 = r0 / 0.578; bf = Sh.get("bagFrame")
+    fw, ft, fb = (bf[0], bf[1], bf[2]) if bf else (0.86 * k2, 0.95 * k2, 1.45 * k2)
+    return k2, fw, ft, fb, 1.25 * k2
+def bag_frame_pt(fw, ft, fb, ph, sc=1.0):   # 圓角長方形（超橢圓 n＝4），上下不對稱
+    c, s_ = math.cos(ph), math.sin(ph); e = 0.5
+    return (fw * sc * math.copysign(abs(c) ** e, c), (ft if s_ > 0 else fb) * sc * math.copysign(abs(s_) ** e, s_))
+def bag_frame(mb, Sh, h, lf, sl, x, r0):
+    """砲衣框（砲塔殼上，砲塔局部座標）：扁鋼框條＋扣件（每約 0.2 m）。"""
+    k2, fw, ft, fb, Lg = bag_dims(Sh, r0); trY, trZ = Sh["trunY"], Sh["trunZ"]
+    zt = lambda yl: -lf + sl * ((yl + trY) / h) - 0.03                    # 砲塔正面（砲塔局部 z）
+    NF = 32; fr = [bag_frame_pt(fw, ft, fb, 2 * math.pi * kk / NF) for kk in range(NF)]
+    for kk in range(NF):
+        a_, b_ = fr[kk], fr[(kk + 1) % NF]
+        cyl(mb, (x + a_[0], trY + a_[1], zt(a_[1]) - 0.01), (x + b_[0], trY + b_[1], zt(b_[1]) - 0.01), 0.035 * k2, "steel2", 4, False)
+    per = sum(math.hypot(fr[(kk + 1) % NF][0] - fr[kk][0], fr[(kk + 1) % NF][1] - fr[kk][1]) for kk in range(NF)); nb = max(12, int(per / 0.2))
+    for j in range(nb):
+        fx, fy = bag_frame_pt(fw, ft, fb, 2 * math.pi * j / nb); box(mb, (x + fx, trY + fy, zt(fy) - 0.045), (0.06 * k2, 0.06 * k2, 0.04), "dark")
 def blast_bag(mb, Sh, h, lf, sl, x, r0, gi):
-    """砲衣（防水帆布袋，近景）：砲管樞紐局部座標（原點＝耳軸、砲管朝 −z）。
-    根部＝砲塔正面斜板上的圓角長方形框（寬 fw×2、軸上 ft、軸下 fb；u1 量：框寬約砲身根部直徑 1.6 倍、軸下比軸上長），框緣一圈扣件；
+    """砲衣袋身（近景）：砲管樞紐局部座標（原點＝耳軸、砲管朝 −z）。根部＝框（bag_frame，在砲塔殼上）；
     袋身往前 Lg 收束到砲身（兩道綁索＋0.3 m 布套），鬆垂（下半往下墜）、外鼓，斜向不規則摺痕（摺谷頂點色暗）。"""
-    k2 = r0 / 0.578; fw, ft, fb, Lg = 0.86 * k2, 0.95 * k2, 1.45 * k2, 1.25 * k2
-    trY, trZ = Sh["trunY"], Sh["trunZ"]
+    k2, fw, ft, fb, Lg = bag_dims(Sh, r0); trY, trZ = Sh["trunY"], Sh["trunZ"]
     zf = lambda yl: -lf + sl * ((yl + trY) / h) - trZ - 0.03        # 砲塔正面（局部 z）
     rnd = random.Random(31 + gi * 7 + int(abs(x) * 10) + int(k2 * 100))
     K, NR = 40, 11; rb_ = r0 * 0.9 + 0.035; zg = zf(0) - Lg
-    def frame(ph, sc=1.0):   # 圓角長方形（超橢圓 n＝4），上下不對稱
-        c, s_ = math.cos(ph), math.sin(ph); e = 0.5
-        return (fw * sc * math.copysign(abs(c) ** e, c), (ft if s_ > 0 else fb) * sc * math.copysign(abs(s_) ** e, s_))
     ph0 = [rnd.uniform(0, 6.28) for _ in range(4)]; tw = rnd.uniform(0.35, 0.7) * rnd.choice((-1, 1))
     rings = []; cols = []
     for i in range(NR + 1):
         t = i / NR; row = []; crow = []
         for kk in range(K):
-            ph = 2 * math.pi * kk / K; fx, fy = frame(ph); gx, gy = rb_ * math.cos(ph), rb_ * math.sin(ph)
-            e_ = t ** 1.5                                                   # 靠框處寬、近砲身才收
+            ph = 2 * math.pi * kk / K; fx, fy = bag_frame_pt(fw, ft, fb, ph); gx, gy = rb_ * math.cos(ph), rb_ * math.sin(ph)
+            up_ = max(0.0, math.sin(ph))                                    # 上半（框頂加高後）：帆布先順著砲塔正面往下垂到砲身，再往前收束——0° 時上段貼著正面，不往前鼓（側面剪影的 1／2 番砲塔前緣不變）
+            e_ = t ** (1.5 - 0.75 * up_)                                    # 靠框處寬、近砲身才收（上半收得早）
             px, py = fx + (gx - fx) * e_, fy + (gy - fy) * e_
-            z0 = zf(fy); z1 = zg; pz = z0 + (z1 - z0) * (1 - (1 - t) ** 1.3)
-            bul = math.sin(math.pi * t) ** 0.8
+            z0 = zf(fy) + (zf(py) - zf(fy)) * up_; z1 = zg; wz = 1 - (1 - t) ** 1.3; wz += (t ** 2.2 - wz) * up_
+            pz = z0 + (z1 - z0) * wz
+            bul = math.sin(math.pi * t) ** 0.8 * (1 - 0.65 * up_)
             rr = math.hypot(px, py) + 1e-6; nx_, ny_ = px / rr, py / rr
             f_ = (math.sin(7 * (ph + tw * t) + ph0[0]) * 0.55 + math.sin(11 * (ph - 0.6 * tw * t) + ph0[1]) * 0.35 + math.sin(3 * ph + ph0[2]) * 0.3
                   + math.sin(17 * ph + 4.0 * t + ph0[3]) * 0.18 + math.sin(5 * ph - 7.0 * t + ph0[0] * 1.7) * 0.22)
@@ -1570,29 +1747,45 @@ def blast_bag(mb, Sh, h, lf, sl, x, r0, gi):
             amp = 0.12 * k2 * bul * (0.65 + 0.35 * math.sin(2 * ph + ph0[3]))
             out = 0.07 * k2 * bul + amp * fold
             sag = 0.3 * k2 * bul * (0.3 + 0.7 * max(0.0, -math.sin(ph)))   # 下半往下墜
-            row.append(mb.v(x * 0 + px + nx_ * out, py + ny_ * out - sag, pz)); crow.append(0.8 + 0.3 * max(-1.0, min(1.0, fold)) * bul - 0.12 * (1 - bul) * (1 if i else 0))
+            row.append(mb.v(px + nx_ * out, py + ny_ * out - sag, pz)); crow.append(0.8 + 0.3 * max(-1.0, min(1.0, fold)) * bul - 0.12 * (1 - bul) * (1 if i else 0))
         rings.append(row); cols.append(crow)
     cB = [srgb(v) for v in P["colors"]["canvasB"]]
     for i in range(NR):
         for kk in range(K):
             k1 = (kk + 1) % K; fc = mb.f((rings[i][kk], rings[i + 1][kk], rings[i + 1][k1], rings[i][k1]), "canvasB")
             if fc is not None:
-                c_ = (cols[i][kk] + cols[i + 1][kk] + cols[i + 1][k1] + cols[i][k1]) / 4
                 for l, cc in zip(fc.loops, (cols[i][kk], cols[i + 1][kk], cols[i + 1][k1], cols[i][k1])):
                     l[mb.col] = (cB[0] * cc, cB[1] * cc, cB[2] * cc * 0.98, 1)
-    # 布套（收束處往前 0.3 m 包在砲身上）＋兩道綁索
+    # 布套（收束處往前 0.3 m 包在砲身上）
     revolve(mb, [(-zg - 0.02, rb_ + 0.02), (-zg + 0.12, rb_), (-zg + 0.32, r0 * 0.88 + 0.02), (-zg + 0.36, r0 * 0.88)], (0, 0, 0), (0, 0, -1), "canvasB", 20, False)
-    for tb in (-zg + 0.06, -zg + 0.22):
-        revolve(mb, [(tb - 0.025, rb_ + 0.035), (tb + 0.025, rb_ + 0.03)], (0, 0, 0), (0, 0, -1), "rope", 16, False)
-    # 框：扁鋼框條＋扣件（每約 0.2 m）
-    NF = 32; fr = [frame(2 * math.pi * kk / NF, 1.0) for kk in range(NF)]
-    for kk in range(NF):
-        a_, b_ = fr[kk], fr[(kk + 1) % NF]
-        cyl(mb, (a_[0], a_[1], zf(a_[1]) - 0.01), (b_[0], b_[1], zf(b_[1]) - 0.01), 0.035 * k2, "steel2", 4, False)
-    per = sum(math.hypot(fr[(kk + 1) % NF][0] - fr[kk][0], fr[(kk + 1) % NF][1] - fr[kk][1]) for kk in range(NF)); nb = max(12, int(per / 0.2))
-    for j in range(nb):
-        fx, fy = frame(2 * math.pi * j / nb, 1.0); box(mb, (fx, fy, zf(fy) - 0.045), (0.06 * k2, 0.06 * k2, 0.04), "dark")
-
+    return zg
+def bag_morph(ob, Sh, h, lf, sl, r0):
+    """砲衣袋身的仰角變形目標（Blender shape keys → glTF morph targets el15…el60）。頂點位置以砲管局部座標（仰角 0）表示：
+    權重 w＝離砲塔正面的距離／袋長（0＝根部固定在砲塔，1＝收束處跟砲管）。仰角 θ 時：q＝w·p＋(1−w)·Rx(−θ)p，
+    再推出砲管外（半徑＋5 cm）、推到砲塔正面（與頂板前緣）之前 3 cm。"""
+    k2, fw, ft, fb, Lg = bag_dims(Sh, r0); trY, trZ = Sh["trunY"], Sh["trunZ"]
+    zface = lambda yl: -lf + sl * ((yl + trY) / h) - trZ                 # 砲管局部（仰角 0）＝砲塔座標減去樞紐
+    yroof = h - trY; zroof = zface(yroof); rmin = r0 * 0.9 + 0.05
+    ob.shape_key_add(name="Basis", from_mix=False)
+    G_ = [Gm(v.co) for v in ob.data.vertices]
+    W_ = []
+    for g in G_:
+        s_ = (zface(g[1]) - g[2]) / Lg; s_ = min(1.0, max(0.0, s_)); W_.append(s_ * s_ * (3 - 2 * s_))
+    for el in BAG_EL:
+        th = math.radians(el); c_, s_ = math.cos(th), math.sin(th); sk = ob.shape_key_add(name="el%d" % el, from_mix=False)
+        for i, (g, w) in enumerate(zip(G_, W_)):
+            x, y, z = g
+            ty, tz = y * c_ + z * s_, -y * s_ + z * c_                     # Rx(−θ)：砲塔上的固定點在砲管座標的位置
+            qy, qz = w * y + (1 - w) * ty, w * z + (1 - w) * tz
+            rr = math.hypot(x, qy)
+            if rr < rmin and qz < 0.5:                                      # 不進砲管
+                if rr < 1e-6: qy = rmin
+                else: x, qy = x * rmin / rr, qy * rmin / rr
+            Py, Pz = qy * c_ - qz * s_, qy * s_ + qz * c_                   # Rx(θ)：回到砲塔座標
+            lim = (zface(Py) if Py <= yroof else zroof) - 0.03
+            if Pz > lim: Pz = lim
+            qy, qz = Py * c_ + Pz * s_, -Py * s_ + Pz * c_
+            sk.data[i].co = B(x, qy, qz)
 def turret(t, Sh, roof_aa):
     name = t["name"]; cy = t["y"]; cz = t["z"]; rot = t["rot"]
     piv = empty(name, (0, cy, cz), LOD0, {"turret": 1, "base": rot})
@@ -1645,11 +1838,12 @@ def turret(t, Sh, roof_aa):
             box(mb, (sg * (rf / 2 + 0.29), ry, rz), (0.06, 0.55, 0.55), "steel2")
             for i in range(5): cyl(mb, (sg * (a * 0.93 + 0.12), 0.5 + i * 0.75 * k_, lr - 1.5), (sg * (a * 0.93 + 0.12), 0.5 + i * 0.75 * k_, lr - 0.9), 0.03, "dark", 4)
         cyl(mb, (a * 0.3, h, lr - 1.2), (a * 0.3, h + 4.2, lr - 1.0), 0.03, "dark", 4)
-        for k in range(3):   # u1：砲衣框下方的擋水簷（砲塔正面，跟砲塔轉、不跟砲管俯仰）
-            x = (k - 1) * Sh["gap"]; k2 = 0.62 * w / 14.6 / 0.578; yb_ = Sh["trunY"] - 1.45 * k2 - 0.12
+        for k in range(3):   # u1：砲衣框下方的擋水簷（砲塔正面，跟砲塔轉、不跟砲管俯仰）；艦首細節第三輪：砲衣框也改在砲塔殼上
+            x = (k - 1) * Sh["gap"]; k2, fw_, ft_, fb_, Lg_ = bag_dims(Sh, 0.62 * w / 14.6); yb_ = Sh["trunY"] - fb_ - 0.12
+            bag_frame(mb, Sh, h, lf, sl, x, 0.62 * w / 14.6)
             zb_ = -lf + sl * (yb_ / h)
-            slab(mb, [(x - 0.95 * k2, yb_, zb_ + 0.02), (x + 0.95 * k2, yb_, zb_ + 0.02), (x + 0.95 * k2, yb_ - 0.05, zb_ - 0.42 * k2), (x - 0.95 * k2, yb_ - 0.05, zb_ - 0.42 * k2)], 0.05, "steel2")
-            for sx_ in (-1, 1): slab(mb, [(x + sx_ * 0.95 * k2, yb_, zb_ + 0.02), (x + sx_ * 0.95 * k2, yb_, zb_ - 0.42 * k2), (x + sx_ * 0.95 * k2, yb_ + 0.35 * k2, zb_ - 0.12), (x + sx_ * 0.95 * k2, yb_ + 0.35 * k2, zb_ + 0.02)], 0.04, "steel2")
+            slab(mb, [(x - (fw_ + 0.09 * k2), yb_, zb_ + 0.02), (x + (fw_ + 0.09 * k2), yb_, zb_ + 0.02), (x + (fw_ + 0.09 * k2), yb_ - 0.05, zb_ - 0.42 * k2), (x - (fw_ + 0.09 * k2), yb_ - 0.05, zb_ - 0.42 * k2)], 0.05, "steel2")
+            for sx_ in (-1, 1): slab(mb, [(x + sx_ * (fw_ + 0.09 * k2), yb_, zb_ + 0.02), (x + sx_ * (fw_ + 0.09 * k2), yb_, zb_ - 0.42 * k2), (x + sx_ * (fw_ + 0.09 * k2), yb_ + 0.35 * k2, zb_ - 0.12), (x + sx_ * (fw_ + 0.09 * k2), yb_ + 0.35 * k2, zb_ + 0.02)], 0.04, "steel2")
         # 3（砲塔網格不用 glass 材質：多一個材質＝每座砲塔多一次繪製；鏡窗用 lens 頂點色）
         # 3：頂板接縫（橫向每 ~2.2 m、縱向中線兩側）、照準潛望鏡罩的觀測窗與裝甲蓋、測距儀兩端前向鏡窗＋遮板、側面觀測口、頂部吊環
         zr0, zr1 = -lf + sl + 0.4, lr - rs_ - 0.4; nz_ = max(2, int((zr1 - zr0) / 2.2))
@@ -1690,6 +1884,7 @@ def turret(t, Sh, roof_aa):
     attach(hm, piv); hm.location = Vector((0, 0, 0))
     # 砲管（各自一個樞紐）：防水砲衣（布）＋砲管錐度＋砲口加厚
     BL = Sh["barrel"]; r0 = 0.62 * w / 14.6
+    t0 = 1.0 - (Sh.get("trunZ0", Sh["trunZ"]) - Sh["trunZ"])   # 艦首細節第三輪：砲耳前移 → 砲管網格往後平移同樣距離（0° 時砲口與外形位置不變）
     for k in range(3):
         x = (k - 1) * Sh["gap"]; tp = (x, Sh["trunY"], Sh["trunZ"])
         gp = empty(name + "g%d" % k, (x, cy + Sh["trunY"], cz + Sh["trunZ"]), None, {"gun": 1})
@@ -1697,28 +1892,33 @@ def turret(t, Sh, roof_aa):
         mb = MB()
         dp = lf - sl * (Sh["trunY"] + 0.1) / h + Sh["trunZ"]                                          # 樞紐到砲眼的距離
         kb_ = Sh.get("bag", 1.5) / 1.5
-        if CINE:   # 使用者照片 u1（1/10 模型 1 番砲塔正面）：砲衣＝米黃帆布袋，根部釘在砲塔正面的圓角長方形框上（框緣一圈扣件），往前收束綁在砲身根部，鬆垂、多道不規則斜摺
-            blast_bag(mb, Sh, h, lf, sl, x, r0, k)
+        if CINE:   # 使用者照片 u1：砲衣＝米黃帆布袋（袋身另成子網格 <砲>g<k>b，帶仰角變形目標；框在砲塔殼上）；這裡只留兩道綁索（跟砲管）
+            bmb = MB(); zg_ = blast_bag(bmb, Sh, h, lf, sl, x, r0, k); rb_ = r0 * 0.9 + 0.035
+            for tb in (-zg_ + 0.06, -zg_ + 0.22):
+                revolve(mb, [(tb - 0.025, rb_ + 0.035), (tb + 0.025, rb_ + 0.03)], (0, 0, 0), (0, 0, -1), "rope", 16, False)
         else: revolve(mb, [(dp - 0.8, r0 * 1.5 * kb_), (dp + 0.5, r0 * 1.42 * kb_), (dp + 1.3, r0 * 1.2 * kb_), (dp + 1.9, r0 * 0.9 * kb_)], (0, 0, 0), (0, 0, -1), "canvasB" if "canvasB" in P["colors"] else "canvas", 14)   # 防水砲衣
         if CINE:   # u1：砲身錐度＋砲口圓唇（砲口外緣倒圓、砲口面略內斜到砲膛）
             rl_ = r0 * 0.62
-            revolve(mb, [(1.0, r0 * 0.9), (1.0 + BL * 0.25, r0 * 0.78), (1.0 + BL * 0.6, r0 * 0.66), (1.0 + BL * 0.9, r0 * 0.565), (1.0 + BL * 0.935, r0 * 0.6), (1.0 + BL - 0.12, rl_), (1.0 + BL - 0.05, rl_ * 0.985), (1.0 + BL - 0.015, rl_ * 0.95),
-                         (1.0 + BL, rl_ * 0.88), (1.0 + BL + 0.008, rl_ * 0.78), (1.0 + BL + 0.004, r0 * 0.38), (1.0 + BL - 0.02, r0 * 0.33)], (0, 0, 0), (0, 0, -1), "steel", 22)
-        else: revolve(mb, [(1.0, r0 * 0.9), (1.0 + BL * 0.25, r0 * 0.78), (1.0 + BL * 0.92, r0 * 0.56), (1.0 + BL * 0.95, r0 * 0.64), (1.0 + BL, r0 * 0.62), (1.01 + BL, r0 * 0.36)], (0, 0, 0), (0, 0, -1), "steel", 16)
-        cyl(mb, (0, 0, -1.0 - BL), (0, 0, -1.02 - BL), r0 * 0.38, "dark", 10)
+            revolve(mb, [(t0, r0 * 0.9), (t0 + BL * 0.25, r0 * 0.78), (t0 + BL * 0.6, r0 * 0.66), (t0 + BL * 0.9, r0 * 0.565), (t0 + BL * 0.935, r0 * 0.6), (t0 + BL - 0.12, rl_), (t0 + BL - 0.05, rl_ * 0.985), (t0 + BL - 0.015, rl_ * 0.95),
+                         (t0 + BL, rl_ * 0.88), (t0 + BL + 0.008, rl_ * 0.78), (t0 + BL + 0.004, r0 * 0.38), (t0 + BL - 0.02, r0 * 0.33)], (0, 0, 0), (0, 0, -1), "steel", 22)
+        else: revolve(mb, [(t0, r0 * 0.9), (t0 + BL * 0.25, r0 * 0.78), (t0 + BL * 0.92, r0 * 0.56), (t0 + BL * 0.95, r0 * 0.64), (t0 + BL, r0 * 0.62), (t0 + 0.01 + BL, r0 * 0.36)], (0, 0, 0), (0, 0, -1), "steel", 16)
+        cyl(mb, (0, 0, -t0 - BL), (0, 0, -t0 - 0.02 - BL), r0 * 0.38, "dark", 10)
         if CINE:
-            revolve(mb, [(1.0 + BL - 1.4, r0 * 0.3), (1.0 + BL + 0.01, r0 * 0.3)], (0, 0, 0), (0, 0, -1), "dark", 12, False)   # 砲膛
-            for t in (0.18, 0.42, 0.7): revolve(mb, [(1.0 + BL * t - 0.06, r0 * (0.9 - 0.36 * t) + 0.015), (1.0 + BL * t + 0.06, r0 * (0.9 - 0.36 * t) + 0.015)], (0, 0, 0), (0, 0, -1), "steel2", 14)   # 砲管箍
+            revolve(mb, [(t0 + BL - 1.4, r0 * 0.3), (t0 + BL + 0.01, r0 * 0.3)], (0, 0, 0), (0, 0, -1), "dark", 12, False)   # 砲膛
+            for t in (0.18, 0.42, 0.7): revolve(mb, [(t0 + BL * t - 0.06, r0 * (0.9 - 0.36 * t) + 0.015), (t0 + BL * t + 0.06, r0 * (0.9 - 0.36 * t) + 0.015)], (0, 0, 0), (0, 0, -1), "steel2", 14)   # 砲管箍
             # 3：砲口蓋（木製塞子＋鋼蓋，內凹 0.12 m）：蓋面、中心握把、四道放射肋
-            tq = 1.0 + BL - 0.12; rq = r0 * 0.3 * 0.97
+            tq = t0 + BL - 0.12; rq = r0 * 0.3 * 0.97
             cyl(mb, (0, 0, -tq), (0, 0, -tq - 0.04), rq, "steel2", 14)
             box(mb, (0, 0, -tq - 0.07), (rq * 1.1, 0.06, 0.06), "dark"); cyl(mb, (0, 0, -tq - 0.04), (0, 0, -tq - 0.1), rq * 0.22, "dark", 8)
             for k2 in range(4): a2 = math.pi / 4 + k2 * math.pi / 2; cyl(mb, (math.cos(a2) * rq * 0.25, math.sin(a2) * rq * 0.25, -tq - 0.045), (math.cos(a2) * rq * 0.9, math.sin(a2) * rq * 0.9, -tq - 0.045), 0.018, "dark", 3, False)
         gm = finish(mb, name + "g%dm" % k, (0, 0, 0), static=False)
         gm.parent = gp; gm.location = Vector((0, 0, 0))
+        if CINE:
+            bo = finish(bmb, name + "g%db" % k, (0, 0, 0), static=False, sharp=0); bag_morph(bo, Sh, h, lf, sl, r0)
+            bo.parent = gm; bo.location = Vector((0, 0, 0))
     return piv
-def mount25(mb, c, rot, scale=1.0):
-    """九六式 25 mm 三聯裝機砲：底座、旋轉座、搖架、三管、消焰器、射手座、小防盾。"""
+def mount25(mb, c, rot, scale=1.0, small=True):
+    """九六式 25 mm 三聯裝機砲：底座、旋轉座、搖架、三管、消焰器、射手座、小防盾（small＝False：箱形防盾型，不做小防盾）。"""
     s = scale
     cyl(mb, xf((0, 0, 0), c, rot), xf((0, 0.55 * s, 0), c, rot), 0.7 * s, "steel2", 8)
     box(mb, xf((0, 0.95 * s, 0.1 * s), c, rot), (1.25 * s, 0.75 * s, 1.5 * s), "steel", rot)
@@ -1728,8 +1928,8 @@ def mount25(mb, c, rot, scale=1.0):
     for sg in (-1, 1):
         box(mb, xf((sg * 0.95 * s, 0.75 * s, 0.6 * s), c, rot), (0.45 * s, 0.12 * s, 0.6 * s), "dark", rot)                    # 射手座
         box(mb, xf((sg * 0.72 * s, 1.15 * s, 0.35 * s), c, rot), (0.08 * s, 0.4 * s, 0.25 * s), "dark", rot)                    # 照準器
-        box(mb, xf((sg * 1.05 * s, 1.0 * s, -0.35 * s), c, rot + sg * 0.5), (0.05 * s, 0.85 * s, 0.9 * s), "steel2", rot + sg * 0.5)   # 側防盾
-    box(mb, xf((0, 1.0 * s, -0.75 * s), c, rot), (1.6 * s, 0.9 * s, 0.06 * s), "steel2", rot)                                  # 正面防盾
+        if small: box(mb, xf((sg * 1.05 * s, 1.0 * s, -0.35 * s), c, rot + sg * 0.5), (0.05 * s, 0.85 * s, 0.9 * s), "steel2", rot + sg * 0.5)   # 側防盾
+    if small: box(mb, xf((0, 1.0 * s, -0.75 * s), c, rot), (1.6 * s, 0.9 * s, 0.06 * s), "steel2", rot)                                  # 正面防盾
     for k in (-1, 0, 1): box(mb, xf((k * 0.32 * s, 1.15 * s, 0.55 * s), c, rot), (0.18 * s, 0.32 * s, 0.4 * s), "dark", rot)   # 彈匣
     box(mb, xf((0, 0.3 * s, 1.55 * s), c, rot), (1.3 * s, 0.6 * s, 0.55 * s), "steel2", rot)                                   # 待用彈藥箱
     box(mb, xf((0, 0.62 * s, 1.55 * s), c, rot), (1.34 * s, 0.05 * s, 0.6 * s), "dark", rot)
@@ -1915,6 +2115,57 @@ if CINE:   # 3：機砲座內的待用彈藥櫃（沿防彈圍內壁、砲後半
         mattress(mb, [((AR - 0.1) * math.sin(math.pi * f), (AR - 0.1) * math.cos(math.pi * f)) for f in np.linspace(f0, f1, 5)], 1.15, 0.17, 1, "hammock")
     crew(mb, (-0.95, 0.05, 0.75), 0.0, 1); crew(mb, (0.95, 0.05, 0.75), 0.0, 1); crew(mb, (0.3, 0.05, 1.95), 0.4, 0)
 AAP = finish(mb, "AA25", static=False)
+# 艦首細節第三輪：箱形防盾（爆風避盾）型三連裝 AA25s。大和型的機砲防盾是非防彈的爆風避盾（主砲發砲爆風），竣工時 8 基全部有；
+# 1944 增設於遮蔽甲板的有背較高的另一型；1944-11 以後舷側 5 基是天井外周有邊緣的簡易型（tools/cine/bow_refs.md §6）。這裡做成一型：
+# 寬 2.9、高 2.0、深 2.75 m 的箱，正面略後傾、開一道橫向槍口（三管由此伸出）＋兩側照準窗，天井外周一圈邊緣，背面開放；坐在低台座上（沒有無防盾型那圈 1.15 m 高的防彈圍）。
+def shield25(mb, cine):
+    X, Y0, Y1, R, Zf, Zr, lean, t = 1.42, 0.12, 1.98, 0.42, -1.2, 1.5, 0.2, 0.05   # 半寬、底、頂、頂角圓弧半徑、正面（底）、背面、正面頂部後退、板厚
+    zf = lambda y: Zf + lean * (y - Y0) / (Y1 - Y0)
+    yb = lambda y: y - 0.1 * (y - Y0) / (Y1 - Y0)                        # 背緣：頂部略低（天井微向後傾）
+    NA = 5 if cine else 2
+    prof = [(-X, Y0), (-X, Y1 - R)] + [(-X + R - R * math.cos(math.pi / 2 * i / NA), Y1 - R + R * math.sin(math.pi / 2 * i / NA)) for i in range(1, NA + 1)]
+    prof += [(-x_, y_) for x_, y_ in prof[::-1]]                          # ∩ 形斷面（正面看）：兩側直立、頂角圓弧、天井
+    def inner(i):   # 往內偏移 t
+        x_, y_ = prof[i]; a_ = prof[max(0, i - 1)]; b_ = prof[min(len(prof) - 1, i + 1)]; tx, ty = b_[0] - a_[0], b_[1] - a_[1]; L_ = math.hypot(tx, ty) or 1
+        nx_, ny_ = ty / L_, -tx / L_                                       # 右手法線（∩ 由左下到右下走：朝外）
+        if nx_ * x_ + ny_ * (y_ - (Y0 + Y1) / 2) < 0: nx_, ny_ = -nx_, -ny_
+        return (x_ - nx_ * t, y_ - ny_ * t)
+    PI = [inner(i) for i in range(len(prof))]
+    OF = [mb.v(x_, y_, zf(y_)) for x_, y_ in prof]; OB = [mb.v(x_, yb(y_), Zr) for x_, y_ in prof]
+    IF = [mb.v(x_, y_, zf(y_) + t) for x_, y_ in PI]; IB = [mb.v(x_, yb(y_), Zr) for x_, y_ in PI]
+    for i in range(len(prof) - 1):
+        mb.f((OF[i], OF[i + 1], OB[i + 1], OB[i]), "steel2"); mb.f((IF[i + 1], IF[i], IB[i], IB[i + 1]), "steel2"); mb.f((OB[i], OB[i + 1], IB[i + 1], IB[i]), "steel2")
+    for i in (0, len(prof) - 1): mb.f((OF[i], OB[i], IB[i], IF[i]), "steel2")
+    # 正面板（槍口橫向開口＋兩側照準窗以外的部分）：下段、兩側、上段（沿 ∩ 外形），各為封閉薄板
+    sy0, sy1, sx = 0.9, 1.52, 1.0
+    def plate(pts2):
+        fr = [mb.v(x_, y_, zf(y_) - 0.002) for x_, y_ in pts2]; bk = [mb.v(x_, y_, zf(y_) + t) for x_, y_ in pts2]
+        mb.f(fr, "steel2"); mb.f(bk[::-1], "steel2")
+        for i in range(len(pts2)): j = (i + 1) % len(pts2); mb.f((fr[j], fr[i], bk[i], bk[j]), "steel2")
+    plate([(-X, Y0), (X, Y0), (X, sy0), (-X, sy0)])
+    for sg in (-1, 1): plate([(sg * sx, sy0), (sg * X, sy0), (sg * X, sy1), (sg * sx, sy1)][::sg])
+    plate([(-X, sy1), (X, sy1)] + [p_ for p_ in prof[::-1] if p_[1] > sy1 + 1e-3])
+    if cine:   # 天井外周邊緣（簡易型的特徵：前、後緣一道圓條）、照準窗遮簷、側面觀測窗、槍口下緣擋板、背面上緣補強
+        for zz, yf_ in ((None, 0), (Zr, 1)):
+            pts_ = [(x_, (yb(y_) if yf_ else y_) + 0.02, (Zr if yf_ else zf(y_)) - (0 if yf_ else 0.02)) for x_, y_ in prof[1:-1]]
+            for p0, p1 in zip(pts_, pts_[1:]): cyl(mb, p0, p1, 0.035, "steel", 4, False)
+        for sg in (-1, 1):
+            xw = sg * 0.6; yw = 1.66
+            slab(mb, [(xw - 0.22, yw + 0.12, zf(yw + 0.12) - 0.02), (xw + 0.22, yw + 0.12, zf(yw + 0.12) - 0.02), (xw + 0.22, yw + 0.12, zf(yw + 0.12) - 0.24), (xw - 0.22, yw + 0.12, zf(yw + 0.12) - 0.24)], 0.03, "steel2")
+            box(mb, (sg * (X + 0.01), 1.45, 0.2), (0.03, 0.15, 0.48), "dark")
+            for zz in (-0.4, 0.6): box(mb, (sg * (X + 0.025), 0.9, zz), (0.03, 1.5, 0.06), "steel2")
+        slab(mb, [(-sx, sy0 - 0.04, zf(sy0) - 0.02), (sx, sy0 - 0.04, zf(sy0) - 0.02), (sx, sy0 - 0.04, zf(sy0) - 0.28), (-sx, sy0 - 0.04, zf(sy0) - 0.28)], 0.03, "steel2")
+        box(mb, (0, yb(Y1) - 0.1, Zr - 0.03), (2 * X - 0.3, 0.1, 0.06), "steel2")
+    cyl(mb, (0, -0.02, 0), (0, 0.06, 0), 2.5, "steel2", 18)                                        # 台座（與無防盾型同徑 5 m：Alexpl 平面上防盾型也是同大的圓）
+    revolve(mb, [(0, 2.5), (0.32, 2.5), (0.32, 2.38), (0.06, 2.38)], (0, 0, 0), (0, 1, 0), "steel2", 18, False)   # 低圍緣
+    cyl(mb, (0, -0.9, 0), (0, -0.02, 0), 2.5 * 0.55, "steel2", 12, False, 2.5)                     # 托座（伸出甲板外的不懸空）
+mb = MB(); mount25(mb, (0, 0, 0), 0.0, small=False); shield25(mb, CINE)
+if CINE:   # 背後的待用彈藥櫃 2 個、射手 2 名（從開放的背面看得到）、裝填手 1 名
+    for a_ in (-0.75, 0.75):
+        c_ = (2.0 * math.sin(a_), 0.0, 0.15 + 2.0 * math.cos(a_)); box(mb, xf((0, 0.42, 0), c_, a_), (1.0, 0.8, 0.45), "steel2", a_); box(mb, xf((0, 0.7, -0.235), c_, a_), (0.98, 0.025, 0.02), "dark", a_)
+    crew(mb, (-0.95, 0.05, 0.75), 0.0, 1); crew(mb, (0.95, 0.05, 0.75), 0.0, 1); crew(mb, (0.4, 0.05, 2.0), 0.3, 0)
+AAPS = finish(mb, "AA25s", static=False)
+AA_PROTO = {"o": AAP, "s": AAPS}
 def ha127(mb, c, rot):
     """八九式 12.7 cm 連裝高角砲（A1 型防盾）：圓頂防盾、雙管、旋轉座。"""
     cyl(mb, xf((0, 0, 0), c, rot), xf((0, 0.6, 0), c, rot), 1.5, "steel2", 12)
@@ -1973,11 +2224,11 @@ mb = MB(); ha127o(mb, (0, 0, 0), 0.0); HAPO = finish(mb, "HA127o", static=False)
 
 mounts = {"aa": [], "ha": []}
 snapY = lambda z, y: deckY(z) + 0.05 if y < 10.5 else y
-for x, y, z, r, zn in P["aa25"]["mirror"]:
-    y = snapY(z, y)
-    mounts["aa"].append([x, y, z, -r, zn + "R" if zn == "M" else zn]); mounts["aa"].append([-x, y, z, r, zn + "L" if zn == "M" else zn])
-for x, y, z, r, zn in P["aa25"]["center"]:
-    y = snapY(z, y) + H["camber"]; mounts["aa"].append([x, y, z, r, zn])
+for x, y, z, r, zn, *ty in P["aa25"]["mirror"]:   # 第 6 欄＝型式（o 無防盾／s 箱形防盾；艦首細節第三輪）；遊戲端舊版只用前 5 欄
+    y = snapY(z, y); ty = ty[0] if ty else "o"
+    mounts["aa"].append([x, y, z, -r, zn + "R" if zn == "M" else zn, ty]); mounts["aa"].append([-x, y, z, r, zn + "L" if zn == "M" else zn, ty])
+for x, y, z, r, zn, *ty in P["aa25"]["center"]:
+    y = snapY(z, y) + H["camber"]; mounts["aa"].append([x, y, z, r, zn, ty[0] if ty else "o"])
 for x, y, z in HA["pos"]:   # 3：第 6 欄＝型式（s＝防盾型；o＝露天型，1944 增設、位於第一層甲板室頂 y 12.2）；遊戲端目前只用前 5 欄
     ty_ = "o" if y < HA.get("openBelow", 13.0) else "s"
     mounts["ha"].append([x, y, z, -math.pi / 2, "R", ty_]); mounts["ha"].append([-x, y, z, math.pi / 2, "L", ty_])
@@ -1993,10 +2244,10 @@ OCC_V, OCC_F = [], []
 def add_occ(o, M=None):
     M = o.matrix_world if M is None else M; b = len(OCC_V)
     OCC_V.extend(M @ v.co for v in o.data.vertices); OCC_F.extend(tuple(i + b for i in p.vertices) for p in o.data.polygons)
-TUR_MESH = [o for n_, o in nodes.items() if n_ not in ("fine", "AA25", "HA127", "HA127o") and o.type == 'MESH']
+TUR_MESH = [o for n_, o in nodes.items() if n_ not in ("fine", "AA25", "AA25s", "HA127", "HA127o") and o.type == 'MESH']
 for o in statics + TUR_MESH: add_occ(o)
-for proto, lst in ((AAP, mounts["aa"]), (HAP, mounts["ha"])):
-    for x, y, z, r, *_ in lst: add_occ(proto, Matrix.Translation(B(x, y, z)) @ Matrix.Rotation(r, 4, 'Z'))
+for x, y, z, r, zn, ty in mounts["aa"]: add_occ(AA_PROTO[ty], Matrix.Translation(B(x, y, z)) @ Matrix.Rotation(r, 4, 'Z'))
+for x, y, z, r, *_ in mounts["ha"]: add_occ(HAP, Matrix.Translation(B(x, y, z)) @ Matrix.Rotation(r, 4, 'Z'))
 BVH = BVHTree.FromPolygons(OCC_V, OCC_F)
 def hemi(n):   # 餘弦加權半球方向（Fibonacci）
     out = []
@@ -2032,10 +2283,10 @@ def soot(g, lc):   # 煙囪頂部煤煙：頂罩以上 3 m 內往上漸黑
 for o in statics: bake_ao(o, BVH, post=soot if o.name == "super" else None)
 for o in TUR_MESH:
     if "g" in o.name[1:]:   # 砲管：砲口 2.5 m 燻黑
-        BLx = (M_S if o.name[0] == "T" else S_S)["barrel"]
+        Shx = (M_S if o.name[0] == "T" else S_S); BLx = Shx["barrel"] - (Shx.get("trunZ0", Shx["trunZ"]) - Shx["trunZ"])   # 艦首細節第三輪：砲耳前移後砲口在局部 t＝1−dT＋BL
         bake_ao(o, BVH, k=0.5, post=lambda g, lc, BLx=BLx: 1.0 - 0.6 * max(0.0, min(1.0, (lc.y - (BLx - 1.5)) / 2.4)))
     else: bake_ao(o, BVH)
-for proto in (AAP, HAP, HAPO):   # 機砲原型：只算自身遮蔽＋地面
+for proto in (AAP, AAPS, HAP, HAPO):   # 機砲原型：只算自身遮蔽＋地面
     vv = [v.co.copy() for v in proto.data.vertices]; ff = [tuple(p.vertices) for p in proto.data.polygons]; b0 = len(vv)
     vv += [Vector((-9, -9, -0.03)), Vector((9, -9, -0.03)), Vector((9, 9, -0.03)), Vector((-9, 9, -0.03))]; ff.append((b0, b0 + 1, b0 + 2, b0 + 3))
     bake_ao(proto, BVHTree.FromPolygons(vv, ff), dist=3.0, k=0.7)
@@ -2242,11 +2493,12 @@ layout = {"main": [[t["name"], t["z"], t["y"], t["rot"]] for t in P["main"]], "s
           "mainBarrel": M_S["barrel"], "secBarrel": S_S["barrel"], "deck": [[round(z, 1), round(deckY(z), 2), round(halfDeck(z), 2), round(FW(z), 2)] for z in range(-130, 132, 4)]}
 LOD0["layout"] = json.dumps(layout, separators=(",", ":")); LOD0["mounts"] = json.dumps(mounts, separators=(",", ":")); LOD0["wires"] = json.dumps(WIRES, separators=(",", ":"))
 bpy.context.view_layer.update()
-mesh_nodes = [o for o in bpy.data.objects if o.type == 'MESH' and o.name not in ("AA25", "HA127", "HA127o", "fine")]
+mesh_nodes = [o for o in bpy.data.objects if o.type == 'MESH' and o.name not in ("AA25", "AA25s", "HA127", "HA127o", "fine")]
 FINE = bpy.data.objects["fine"]
 n_aa, n_ha = len(mounts["aa"]), len(mounts["ha"])
-stats = {"hull": tri(hull), "fine": tri(FINE), "nodes": sum(tri(o) for o in mesh_nodes if o is not hull), "AA25": tri(AAP), "HA127": tri(HAP), "HA127o": tri(HAPO), "aaN": n_aa, "haN": n_ha}
-stats["LOD0"] = stats["hull"] + stats["fine"] + stats["nodes"] + stats["AA25"] * n_aa + stats["HA127"] * n_ha
+n_aas = sum(1 for m in mounts["aa"] if m[5] == "s")
+stats = {"hull": tri(hull), "fine": tri(FINE), "nodes": sum(tri(o) for o in mesh_nodes if o is not hull), "AA25": tri(AAP), "AA25s": tri(AAPS), "HA127": tri(HAP), "HA127o": tri(HAPO), "aaN": n_aa, "aaS": n_aas, "haN": n_ha}
+stats["LOD0"] = stats["hull"] + stats["fine"] + stats["nodes"] + stats["AA25"] * (n_aa - n_aas) + stats["AA25s"] * n_aas + stats["HA127"] * n_ha
 # LOD1／LOD2：全部（含機砲座擺好）合併、減面
 def place_copies(proto, lst):
     out = []
@@ -2260,7 +2512,7 @@ for name, target in ({} if CINE else P["lods"]).items():
         d = o.copy(); d.data = o.data.copy(); d.parent = None; d.matrix_world = o.matrix_world.copy()
         for k in list(d.keys()): del d[k]
         bpy.context.collection.objects.link(d); dup.append(d)
-    if name == "LOD1": dup += place_copies(AAP, mounts["aa"]) + place_copies(HAP, mounts["ha"])
+    if name == "LOD1": dup += sum((place_copies(AA_PROTO[t_], [m for m in mounts["aa"] if m[5] == t_]) for t_ in AA_PROTO), []) + place_copies(HAP, mounts["ha"])
     else: dup += place_copies(HAP, mounts["ha"])
     j = join(dup, name)
     bpy.context.view_layer.objects.active = j; bpy.ops.object.select_all(action='DESELECT'); j.select_set(True)
@@ -2310,7 +2562,7 @@ ref = P["dims"]
 rep = {"file": OUT, "bytes": os.path.getsize(OUT), "triangles": stats, "dims": {k: round(v, 3) for k, v in dims.items()},
        "dimsErrorPct": {k: round(100 * (dims[k] - ref[k]) / ref[k], 2) for k in ("length", "beam", "wlBeam", "draft")}}
 print("REPORT " + json.dumps(rep, ensure_ascii=False))
-BG = {"lod0Tris": 450000, "bytes": 15000000} if CINE else P["budget"]   # 3：近景預算放寬到 40 萬面、14 MB；依使用者照片做細節：45 萬面、15 MB
+BG = {"lod0Tris": 480000, "bytes": 16000000} if CINE else P["budget"]   # 3：近景預算放寬到 40 萬面、14 MB；依使用者照片做細節：45 萬面、15 MB；艦首細節第三輪：48 萬面、16 MB
 print("BUDGET LOD0 %d/%d %s  bytes %d/%d %s" % (stats["LOD0"], BG["lod0Tris"], "ok" if stats["LOD0"] <= BG["lod0Tris"] else "OVER", rep["bytes"], BG["bytes"], "ok" if rep["bytes"] <= BG["bytes"] else "OVER"))
 bad = [k for k, v in rep["dimsErrorPct"].items() if abs(v) >= 2]
 print("CHECK dims " + ("ok" if not bad else "OFF " + ",".join(bad)))
