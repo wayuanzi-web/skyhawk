@@ -187,7 +187,7 @@ body.skon .btn,body.skon #thr,body.skon #thrLbl,body.skon #col,body.skon #stickB
     <div class="tag"><span class="dot"></span>CVN-09 ◆ 第七艦載機聯隊 ◆ <b>機密</b></div>
     <h1 class="logo">怒海雄鷹</h1>
     <div class="logoE">OPERATION&nbsp;SEA&nbsp;HAWK</div>
-    <div class="sub">試飛版 0.45 ｜ F/A-18E 超級大黃蜂</div>
+    <div class="sub">試飛版 0.46 ｜ F/A-18E 超級大黃蜂</div>
     <div class="sl" style="margin-top:12px">作戰難度 / DIFFICULTY</div>
     <div class="seg diff"><button class="mb sel" data-d="0">簡單</button><button class="mb" data-d="1">普通</button><button class="mb" data-d="2">擬真</button></div>
     <div class="hLinks"><button class="mb ghost" id="mSet">⚙ 設定</button><button class="mb ghost" id="mHelp">操作說明</button><button class="mb ghost" id="mStat">★ 戰績</button><button class="mb ghost" id="mView">◈ 模型庫<small>　戰艦・飛機 3D</small></button></div>
@@ -468,7 +468,7 @@ scene.add(sun.target);
 // 各向異性過濾依畫質：地形細節／海浪法線貼圖在 swiftshader 實測，8× 比 2× 地形繪製慢約一倍、畫面幾乎看不出差別 → 標準 2×（甲板 4×）、省電 1×、精緻維持 8×
 const ANI=[];function aniQ(t){const u=t.userData.an;return Math.min(renderer.capabilities.getMaxAnisotropy(),LOOK.q>=2?u[0]:LOOK.q===1?u[1]:1)}
 function aniso(t,q2=8,q1=2){t.userData.an=[q2,q1];t.anisotropy=aniQ(t);ANI.push(t);return t}
-function setLook(q){LOOK.q=q;LOOK.rs=1;for(const t of ANI){const a=aniQ(t);if(t.anisotropy!==a){t.anisotropy=a;t.needsUpdate=true}}if(TERRAIN.mat&&TERRAIN.mat.defines&&TERRAIN.mat.defines.TQ!==q){TERRAIN.mat.defines.TQ=q;TERRAIN.mat.needsUpdate=true}if(TERRAIN.scat)for(const o of TERRAIN.scat)o.visible=q>=1;if(typeof resize==='function'&&window.__RS)resize();const ms=q>=2?2048:1024;sun.castShadow=q>=1;if(sun.shadow.map&&sun.shadow.mapSize.x!==ms){sun.shadow.map.dispose();sun.shadow.map=null}sun.shadow.mapSize.set(ms,ms);if(window.__SHF)__SHF.ext=0;if(window.__SEA&&__SEA.userData.setQ)__SEA.userData.setQ(q);try{localStorage.setItem('skyhawk_q',q)}catch(e){}}
+function setLook(q){LOOK.q=q;LOOK.rs=1;for(const t of ANI){const a=aniQ(t);if(t.anisotropy!==a){t.anisotropy=a;t.needsUpdate=true}}if(TERRAIN.mat&&TERRAIN.mat.defines&&TERRAIN.mat.defines.TQ!==q){TERRAIN.mat.defines.TQ=q;TERRAIN.mat.needsUpdate=true}if(TERRAIN.scat)for(const o of TERRAIN.scat)o.visible=q>=1;if(typeof resize==='function'&&window.__RS)resize();const ms=q>=2?2048:1024;sun.castShadow=q>=1;if(sun.shadow.map&&sun.shadow.mapSize.x!==ms){sun.shadow.map.dispose();sun.shadow.map=null}sun.shadow.mapSize.set(ms,ms);if(window.__SHF)__SHF.ext=0;if(window.__SEA&&__SEA.userData.setQ)__SEA.userData.setQ(q);if(window.__YGW)__YGW();try{localStorage.setItem('skyhawk_q',q)}catch(e){}}
 setLook(LOOK.q);
 { // 天空（0.41 重做）：天頂→中段→地平線的漸層＋寫實雲天（高層雲一層＋地平線雲堤，程序噪聲由 GPU 烘成貼圖，執行時每像素 1–3 次取樣）＋太陽光暈。
   // 同一份著色器畫天空（顯示色）與做環境反射（反解成場景線性色）；顏色、雲量、太陽都是 uniform，可在執行中切換光照預設（CINE.look）
@@ -2238,7 +2238,7 @@ function ymCineLoad(){if(YC.st||LOOK.q<1)return;YC.st=1;const L2=new GLTFLoader(
 // userData.wkHide（撕裂 *_tear、碎片 wreck_Bdebris*、破洞模板 tpl_*、水面 water*）預設隱藏；破口板（userData.breach：wreck_A_brStbd、wreck_C_brBot、wreck_D_brBot）預設顯示，殉爆時隱藏。
 const YWK={st:0,sc:null,cb:[]};
 function ymWreckLoad(cb){if(YWK.sc){if(cb)cb(YWK.sc);return}if(cb)YWK.cb.push(cb);if(YWK.st)return;YWK.st=1;const L2=new GLTFLoader();L2.setMeshoptDecoder(MeshoptDecoder);
-  L2.load('assets/yamato_wreck.glb',g=>{const r=g.scene.getObjectByName('WRECK');r.traverse(o=>{if(o.userData.wkHide)o.visible=false;if(o.isMesh)o.castShadow=o.receiveShadow=true});YWK.sc=r;YWK.st=2;for(const f of YWK.cb)f(r);YWK.cb.length=0},undefined,e=>{YWK.st=3;console.warn('yamato_wreck',e)})}
+  L2.load('assets/yamato_wreck.glb',g=>{const r=g.scene.getObjectByName('WRECK');r.traverse(o=>{if(o.userData.wkHide)o.visible=false;if(o.isMesh)o.castShadow=o.receiveShadow=true});ymGlassRoot(r);YWK.sc=r;YWK.st=2;for(const f of YWK.cb)f(r);YWK.cb.length=0},undefined,e=>{YWK.st=3;console.warn('yamato_wreck',e)})}
 // 進水水面：waterSeg_<段>（每段一個網格，TEXCOORD_1.x＝zones.json 區序號＋0.5）。lv＝長度 24 的陣列（船局部 y 水位，−99＝空）；水位以上的片段丟棄。
 function ymWreckWater(root,lv){root.traverse(o=>{if(!o.isMesh||!/^waterSeg_/.test(o.name))return;
   if(!o.userData.lv){const m=o.material.clone(),U={uLv:{value:new Array(24).fill(-99)},uQ:{value:o.matrix}};o.material=m;o.userData.lv=U.uLv;const g=o.geometry;if(g.attributes.uv1&&!g.attributes.wz)g.setAttribute('wz',g.attributes.uv1);m.transparent=true;m.depthWrite=false;   // 每段各一份材質（uQ＝網格對段的局部矩陣：含量化反算，段座標＝船座標）
@@ -2857,7 +2857,7 @@ function capGeo(S,zc,ang){const d=ydk(S,zc),T=S.T,dh=d[0],wd=d[1],ww=Math.max(1,
   for(const b of S.boxes){if(!(zc>b[3]&&zc<b[4]))continue;const xo=b[5]||0,x0=xo-b[0],x1=xo+b[0],y0=Math.max(b[1],dh-.2),y1=b[2];V(x0,y0);V(x1,y0);V(x1,y1);V(x0,y0);V(x1,y1);V(x0,y1)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();return g}
 // 材質換成帶剖切平面的複製品（原材質存在 userData.ym0，重置時還原）
-function clipMats(root,cache,pl){root.traverse(m=>{if(!(m.isMesh||m.isLine)||m.userData.ymCap)return;if(!m.userData.ym0)m.userData.ym0=m.material;const s=m.userData.ym0;let c=cache.get(s);if(!c){c=s.clone();c.clippingPlanes=[pl];c.clipShadows=false;if(c.isMeshStandardMaterial&&c.name!=='gold'){c.roughness=Math.max(c.roughness,.86);c.envMapIntensity=.45}cache.set(s,c)}/* 翻覆後朝天的船底在低角度不要反射成一片白 */m.material=c})}
+function clipMats(root,cache,pl){root.traverse(m=>{if(!(m.isMesh||m.isLine)||m.userData.ymCap)return;if(!m.userData.ym0)m.userData.ym0=m.material;const s=m.userData.ym0;let c=cache.get(s);if(!c){c=s.clone();c.clippingPlanes=[pl];c.clipShadows=false;if(s.userData.glassW){c.onBeforeCompile=s.onBeforeCompile;c.customProgramCacheKey=s.customProgramCacheKey}if(c.isMeshStandardMaterial&&c.name!=='gold'&&!s.userData.glassW&&c.name!=='glassLamp'){c.roughness=Math.max(c.roughness,.86);c.envMapIntensity=.45}cache.set(s,c)}/* 翻覆後朝天的船底在低角度不要反射成一片白 */m.material=c})}
 function unclip(root){root.traverse(m=>{if((m.isMesh||m.isLine)&&m.userData.ym0){m.material=m.userData.ym0;delete m.userData.ym0}})}
 // 準備兩截：後段＝LOD0–2 的深複製（共用幾何），掛在 S.root；兩截各一塊斷面蓋板
 function rig(S,P){mkObjs();const Y=S.ysk||(S.ysk={});for(const n of O.tur)if(n)scene.remove(n);O.tur.length=0;
@@ -4449,15 +4449,30 @@ scene.onBeforeRender=(rd,sc,camera)=>{SMK.upd();
   else if(SHF.S){SHF.S=null;shfSet(24);SHW.on=true;rd.shadowMap.needsUpdate=true}};
 // 0.37 材質修正（依材質名稱覆寫，模型檔不動）：漆面金屬度 0、粗糙度 0.63、環境反射 0.4；玻璃金屬度 0、深色、粗糙度 0.07；大和甲板＝1945 風化原木（低彩度灰褐）；砲管粗糙度 0.45
 const SHIPLK=new WeakSet(),SHIPLM=(()=>{const B=CINE.BOUNCE,m=Math.max(...B),t=new THREE.DataTexture(new Uint8Array([B[0]/m*255,B[1]/m*255,B[2]/m*255,255]),1,1);t.needsUpdate=true;t.userData.k=m*Math.PI;CINE.hooks.push(L=>{const d=t.image.data;for(let i=0;i<3;i++)d[i]=B[i]/m*255*L.bnc;t.needsUpdate=true});return t})();
+// B1 艦橋窗玻璃 glassW：不用真 transmission（手機太貴）。半透明（正視 opacity .4，看得到室內）＋菲涅耳（掠射角 alpha→1、反射變強）＋環境反射 1.5、粗糙 .05、金屬 0；
+//   透明物件 depthWrite 關、renderOrder 2（在不透明物件之後、同一批透明物件內依距離排序，不閃爍）；霧、陰影接收、CINE 調色照常。省電畫質（LOOK.q＝0）退化成不透明深色反射（不排序、不混色）。
+const YGW=new Set(),YGW_OBC=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>','{float gC=clamp(abs(dot(normalize(vViewPosition),normal)),0.,1.);float gF=.04+.96*pow(1.-gC,5.);diffuseColor.a=mix(diffuseColor.a,1.,gF);}\n#include <opaque_fragment>')};
+function ymGlassSet(mt){YGW.add(mt);const op=LOOK.q>=1;mt.metalness=0;mt.roughness=.05;mt.color.setRGB(.03,.038,.043);mt.envMapIntensity=1.5;mt.transparent=op;mt.opacity=op?.4:1;mt.depthWrite=!op;
+  mt.userData.glassW=1;mt.onBeforeCompile=YGW_OBC;mt.customProgramCacheKey=()=>'glassW'+(op?1:0);mt.needsUpdate=true}
+window.__YGW=()=>{for(const m of YGW)ymGlassSet(m)};
+// B1 室內燈 glassLamp：自發光強度＝光照預設（白天暗、黃昏亮）× YLAMP.k（1＝正常、0＝停電；0–1 之間可做閃爍）
+const YLAMP={k:1,set:new Set(),LV:{day:.35,cine:.45,over:.6,dusk:1.4,gold:1.1},upd(){const L=CINE.cur||{},v=(YLAMP.LV[L.name]??.6)*YLAMP.k;for(const m of YLAMP.set)m.emissiveIntensity=v}};
+function ymLampReg(mt){YLAMP.set.add(mt);mt.toneMapped=true;YLAMP.upd()}
+function ymLamp(k){YLAMP.k=k;YLAMP.upd()}
+CINE.hooks.push(()=>YLAMP.upd());
+function ymGlassRoot(root){root.traverse(m=>{if(!m.isMesh||!m.material)return;const n=m.material.name;if(n==='glassW'){ymGlassSet(m.material);m.castShadow=false;m.renderOrder=2}else if(n==='glassLamp')ymLampReg(m.material)})}   // 殘骸 yamato_wreck.glb 用（殘骸不走 shipLook）
 function shipLook(root,S){if(!root)return;root.traverse(m=>{if(!m.isMesh)return;const mt=m.material;if(!mt||!mt.isMeshStandardMaterial)return;
   if(!SHIPLK.has(mt)){SHIPLK.add(mt);const n=mt.name;
     if(n==='vc'||n==='hull'||n==='dd'){mt.metalness=0;mt.roughness=mt.roughnessMap?.9:.63;mt.envMapIntensity=CINE.SHIPENV;
       if(n==='vc'){mt.lightMap=SHIPLM;mt.lightMapIntensity=SHIPLM.userData.k}}   // 上層結構補光＝受光甲板的反彈光（1×1 光照貼圖＝各方向加一個固定照度 CINE.BOUNCE；不補的話平台底面全黑）
     else if(n==='deck'){mt.metalness=0;mt.roughness=mt.roughnessMap?1:CINE.DECKR;mt.envMapIntensity=CINE.SHIPENV;if(S&&S.kind==='bb')CINE.deckReg(mt)}
     else if(n==='glass'){mt.metalness=0;mt.roughness=.07;mt.color.setRGB(.012,.016,.021);mt.envMapIntensity=1.3}
+    else if(n==='glassW')ymGlassSet(mt)   // B1：近景艦橋窗玻璃（半透明＋菲涅耳＋環境反射；省電畫質＝不透明深色反射）
+    else if(n==='glassLamp')ymLampReg(mt)   // B1：艦橋室內燈（依光照預設調亮度；停電＝ymLamp(0)）
     else if(n==='gold'){mt.metalness=1;mt.roughness=.38;mt.envMapIntensity=.7}   // 艦首：菊花紋章金箔（風化）；推進器青銅也用此材質（頂點色乘回青銅色）
     else if(n==='deckS'){mt.metalness=0;mt.envMapIntensity=CINE.SHIPENV}   // 艦首：近景艦艏防滑紋鋼甲板
     else if(n==='canvasB'){mt.metalness=0;mt.roughness=mt.roughnessMap?1:.9;mt.envMapIntensity=CINE.SHIPENV*.8}}   // 依使用者照片：近景砲衣帆布（米黃，頂點色＋帆布紋法線；不吃砲管 vc 的低粗糙度覆寫）
+  if(mt.name==='glassW'){m.castShadow=false;m.renderOrder=2}   // B1：窗玻璃不投影（陽光照進室內）
   if(mt.name==='vc'&&/^[TS]\dg\d/.test(m.name||(m.parent&&m.parent.name)||'')){m.material=mt.userData.brl||(mt.userData.brl=Object.assign(mt.clone(),{roughness:mt.roughnessMap?.64:.45}));SHIPLK.add(m.material)}})}
 // 顆粒＋輕微暈影（0.37）：畫面最上層一片全螢幕面（相乘混合 2×來源×目的；一次繪製，沒有額外的渲染目標）。只在精緻畫質、或標準畫質的沉沒過場時畫；省電畫質完全不畫
 const FILM=(()=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,toneMapped:false,fog:false,
@@ -4530,7 +4545,7 @@ requestAnimationFrame(frame);
 window.__G={nextTarget,mvNext,myMsl,MNX,MSLM,MSMK,mslMesh,MCAM,ACAM,MV,mvRect,mvShot,THREE,BLT,shells,PUFF,YM,fireHpn,ymHit,ymMag,ymReset,EAI,ST,SLO,HM,HURT,KF,LA,lsoZone,wpNow,get wpP(){return wpP},TP,WPN,RAD,setTF,get TF(){return TF},TFP,guKill,reviveGU,fireAgm,bunker,bunkerRuin,FIRES,GSHD,SCAR,boom,trick,GU,GA,inp,plane,cam,sun,LOOK,setLook,GY,bankG,CB,LOCK,SAMS,fireMsl,countermeasure,spawnEne,launch,TERRAIN,renderer,scene,SURF,get PARTS(){return PARTS},get modelSrc(){return modelSrc},plane,ccip,AAA,P,M,AC,start,simStep,updWorld,spawn,act,dropBomb,groundH,floorOf,xc,LP0,LD,tgtPos,inp,DT,
   run(sec,fn){const n=Math.round(sec/DT);for(let i=0;i<n;i++){if(fn)fn(i*DT);if(SINKCIN.active){SINKCIN.upd(DT);continue}simStep(DT);if(i%2===0)updWorld(DT*2)}}};
 Object.assign(window.__G,{CVD,cvLaunch,cvDeckOk,ENE,ETY,eneDie});
-Object.assign(window.__G,{CINE,SEAU,FILM,SHF,shipLook,SMK,LBX,cineSync});   // 電影級光影（測試／調參用）
+Object.assign(window.__G,{CINE,SEAU,FILM,SHF,shipLook,SMK,LBX,cineSync,ymLamp,YLAMP,YGW});   // 電影級光影（測試／調參用）
 Object.assign(window.__G,{VW,VWM,vwOpen,vwClose,vwSel,vwView,vwSink,vwBoom,vwShoot,vwUpd});   // 模型庫（測試用）
 Object.assign(window.__G,{SINKCIN,SINKS,SINKFB,sinkStart,sinkHit,skBoat,skUI,ymSink,cvPark});   // 沉沒過場（測試用）   // 航母／零戰（測試用）
 </script>
