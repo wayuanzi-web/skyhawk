@@ -18,9 +18,9 @@ const raf=p=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnim
       return {dur:P.dur,label:P.label,ev,shots:P.shots.length,cams:C.cams.length,segs:P.edit.segs.length,cuts:P.edit.segs.filter(s=>s.cut).length}});
     // 取格：開場、均勻、關鍵事件（去重、≥2 s 間隔），共 8 格
     const D=info.dur,ts=[1.5];const kev=[];for(const e of info.ev){if(!kev.some(x=>Math.abs(x.f-e.f)<3))kev.push(e)}for(const e of kev.slice(0,5))ts.push(Math.min(D-.5,e.f+(e.type==='mag'?1.2:.8)));
-    for(let i=1;ts.length<8&&i<20;i++){const t=D*i/9;if(!ts.some(x=>Math.abs(x-t)<4))ts.push(t)}ts.sort((a,b)=>a-b);const sel=ts.slice(0,8);
+    for(let i=1;ts.length<8&&i<9;i++){const t=D*i/9;if(!ts.some(x=>Math.abs(x-t)<2.5))ts.push(t)}for(let i=1;ts.length<8&&i<17;i+=2){const t=D*i/17;if(!ts.some(x=>Math.abs(x-t)<1))ts.push(t)}ts.sort((a,b)=>a-b);const sel=ts.filter(t=>t<D-.2).slice(0,8);
     const files=[];for(let i=0;i<sel.length;i++){const t=sel[i];await p.evaluate(t=>{const C=__G.SINKCIN;C.cam=0;C.free=null;C.seek(t)},t);await raf(p);await p.evaluate(t=>__G.SINKCIN.seek(t),t);await raf(p);await raf(p);
-      const f=path.join(OUT,`_${k}_${i}.png`);await p.screenshot({path:f,clip:{x:0,y:40,width:844,height:258}});const lab=await p.evaluate(t=>{const C=__G.SINKCIN,P=C.P;let n=P.shots[0][1];for(const s of P.shots)if(t>=s[0])n=s[1];const r=P.edit.map(t);return `${t.toFixed(1)}s（錄製 ${r.toFixed(1)}s）${n}`},t);files.push([f,lab])}
+      const f=path.join(OUT,`_${k}_${i}.png`);await p.screenshot({path:f,clip:{x:0,y:40,width:844,height:258}});const lab=await p.evaluate(t=>{const C=__G.SINKCIN,P=C.P;if(!P)return t.toFixed(1)+"s (ended "+C.t+")";let n=P.shots[0][1];for(const s of P.shots)if(t>=s[0])n=s[1];const r=P.edit.map(t);return `${t.toFixed(1)}s（錄製 ${r.toFixed(1)}s）${n}`},t);files.push([f,lab])}
     const out=path.join(OUT,`${k}_${short?'short':'full'}.jpg`);cp.execFileSync('python3',[path.join(__dirname,'../../tools/phys/sheet.py'),out,`${info.label}　${short?'精簡':'完整'}版 ${D.toFixed(1)} s`,...files.flat()]);for(const [f] of files)fs.unlinkSync(f);
     res[k]=info;console.log(k,JSON.stringify(info));
     await p.evaluate(()=>__G.SINKCIN.skip());await p.waitForTimeout(400)}

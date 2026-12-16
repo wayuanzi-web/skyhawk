@@ -3562,7 +3562,7 @@ function sphEdit(rec,short){const n=rec.n,dt=rec.dt,K=rec.K,nb=rec.nbMax,G=rec.G
   if(short){// 精簡版：以最重要事件為中心的窗口＋開場 2 s
     const pri=['mag','breakDone','split','crackStart','capsize','vertical','submerged'];let ke=null;for(const p of pri){ke=evs.find(e=>e.type===p);if(ke)break}const kt=ke?ke.t:rec.dur*.6;
     let a=Math.max(2.5,kt-9),b=Math.min(rec.dur,kt+16);const keep=[[0,2],[a,b]];if(lo&&lo.t>2&&(lo.t<a||lo.t>b))keep.push([lo.t-.8,lo.t+1.2]);keep.sort((x,y)=>x[0]-y[0]);
-    const nseg=[];for(const s of segs)for(const k of keep){const r0=Math.max(s.r0,k[0]),r1=Math.min(s.r1,k[1]);if(r1-r0>.05)nseg.push({r0,r1,sp:Math.min(s.sp,2.5),cut:0,cap:''})}segs=nseg;
+    const nseg=[];for(const s of segs)for(const k of keep){const r0=Math.max(s.r0,k[0]),r1=Math.min(s.r1,k[1]);if(r1-r0>.05)nseg.push({r0,r1,sp:k[0]===0?Math.min(s.sp,1):Math.min(s.sp,2.5),cut:0,cap:''})}segs=nseg;
     for(let i=1;i<segs.length;i++)if(segs[i].r0>segs[i-1].r1+.2)segs[i].cut=1;
     for(let g=0;g<12&&dur()>hi2;g++){const last=segs[segs.length-1];last.r1=Math.max(last.r0+.5,last.r1-(dur()-hi2+.5)*last.sp)}
     for(let g=0;g<8&&dur()<lo2;g++){const last=segs[segs.length-1];last.r1=Math.min(rec.dur,last.r1+(lo2-dur()+.5)*last.sp);if(last.r1>=rec.dur)break}
@@ -3584,7 +3584,7 @@ function sphEdit(rec,short){const n=rec.n,dt=rec.dt,K=rec.K,nb=rec.nbMax,G=rec.G
     cutAt(f0,f1){for(const s of segs)if(s.cut&&s.f0>f0&&s.f0<=f1)return s;return null}};
   return E}
 // ---------- 4) 畫面：剛體 → 模型 ----------
-const SPHR={g:null,wr:null,segN:{},groups:[],turN:{},capM:null,mode:''};
+const SPHR={g:null,wr:null,segN:{},groups:[],turN:{},capM:null,mode:''},SPHM=new WeakMap();   // 殘骸段的原父節點／原矩陣／船座標矩陣（不放 userData：clone 會 JSON 化）
 function sphCapMat(){if(SPHR.capM)return SPHR.capM;const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#16110d';x.fillRect(0,0,128,128);
   for(let i=0;i<500;i++){x.fillStyle=`rgba(${50+Math.random()*60|0},${30+Math.random()*30|0},${20+Math.random()*16|0},${.2+Math.random()*.5})`;x.fillRect(Math.random()*128,Math.random()*128,1+Math.random()*7,1+Math.random()*4)}
   x.strokeStyle='rgba(140,128,112,.7)';for(let y=10;y<128;y+=14+Math.random()*6){x.beginPath();x.moveTo(0,y);x.lineTo(128,y+(Math.random()-.5)*4);x.stroke()}
@@ -3603,13 +3603,13 @@ function sphCapGeo(z,dir,seed){const P=YPH.stp(z,[0,0,0,0,0,0,0]),K=P[4],Yd=P[3]
 function sphClone(src,planes){const g=src.clone(true);g.traverse(m=>{if(m.isMesh||m.isLine){if(!m.userData.spm){m.material=Array.isArray(m.material)?m.material.map(x=>sphClipMat(x,planes)):sphClipMat(m.material,planes)}m.castShadow=false}});return g}
 function sphClipMat(m,planes){const c=m.clone();c.clippingPlanes=planes;c.clipShadows=false;if(m.onBeforeCompile&&m.userData&&m.userData.glassW){c.onBeforeCompile=m.onBeforeCompile;c.customProgramCacheKey=m.customProgramCacheKey}return c}
 function sphRenderReset(){const R=SPHR;R.lvF=-99;R.lvK='';if(R.g){scene.remove(R.g);R.g.traverse(o=>{if(o.userData.sphOwn&&o.material){const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms)if(m!==SPHR.capM)m.dispose()}})}
-  if(R.wr){for(const k in R.segN){const n=R.segN[k];if(n.userData.par)n.userData.par.add(n);n.matrixAutoUpdate=true;n.matrix.copy(n.userData.m0||n.matrix);n.matrix.decompose(n.position,n.quaternion,n.scale);n.visible=true}
+  if(R.wr){for(const k in R.segN){const n=R.segN[k],mm=SPHM.get(n);if(mm){mm.par.add(n);n.matrix.copy(mm.m0);mm.used=0}n.matrixAutoUpdate=true;n.matrix.decompose(n.position,n.quaternion,n.scale);n.visible=true}
     R.wr.traverse(o=>{if(o.userData.wkHide)o.visible=false;if(o.userData.breach)o.visible=true;if(/^(T[123]|S[12])$/.test(o.name))o.visible=true})}
   R.g=null;R.groups=[];R.segN={};R.mode='';R.key=''}
 // 依錄製中的剛體建畫面群組（剛體組成改變時重建）
 function sphRenderBuild(S,rec,ids){const R=SPHR;sphRenderReset();R.g=new THREE.Group();R.g.name='sphBodies';scene.add(R.g);renderer.localClippingEnabled=true;
   const wr=YWK.sc;R.wr=wr;R.mode=wr?'wreck':'clip';const src=S.lods&&S.lods[0]?S.lods[0]:S.tilt;
-  if(wr){wr.updateMatrixWorld(true);const inv=_spm.copy(wr.matrixWorld).invert();for(const s of ['A','B1','B2','B3','C','D']){const n=wr.getObjectByName('wreck_'+s);if(!n)continue;if(!n.userData.m0)n.userData.m0=n.matrix.clone();n.userData.par=n.parent;n.userData.ship=new THREE.Matrix4().multiplyMatrices(inv,n.matrixWorld);R.segN[s]=n}}
+  if(wr){wr.updateMatrixWorld(true);const inv=_spm.copy(wr.matrixWorld).invert();for(const s of ['A','B1','B2','B3','C','D']){const n=wr.getObjectByName('wreck_'+s);if(!n)continue;let m=SPHM.get(n);if(!m){m={m0:n.matrix.clone(),par:n.parent,ship:null,used:0};SPHM.set(n,m)}m.ship=new THREE.Matrix4().multiplyMatrices(inv,n.matrixWorld);R.segN[s]=n}}
   for(const id of ids){const B=rec.bodies[id],G={id,B,g:new THREE.Group(),planes:[],lp:[],caps:[]};G.g.matrixAutoUpdate=false;R.g.add(G.g);R.groups.push(G);
     if(B.kind==='turret'){const tn=sphTurNode(S,B.name);if(tn){const c=tn.clone(true);c.userData.sphOwn=1;tn.updateWorldMatrix(true,false);_spm.copy(S.tilt.matrixWorld).invert().multiply(tn.matrixWorld);c.matrixAutoUpdate=false;c.matrix.copy(_spm);G.g.add(c)}continue}
     const free0=!YPH.CUTS.some(c=>Math.abs(c-B.z0)<.01)&&B.z0>-131,free1=!YPH.CUTS.some(c=>Math.abs(c-B.z1)<.01)&&B.z1<131;
@@ -3617,11 +3617,11 @@ function sphRenderBuild(S,rec,ids){const R=SPHR;sphRenderReset();R.g=new THREE.G
     if(B.z0>-131){const p=new THREE.Plane(V3(0,0,1),-B.z0);G.lp.push(p);G.planes.push(new THREE.Plane())}
     if(B.z1<131){const p=new THREE.Plane(V3(0,0,-1),B.z1);G.lp.push(p);G.planes.push(new THREE.Plane())}
     if(wr){for(const s of B.segs){const n=R.segN[s];if(!n)continue;const segZ=YPH.SEGS.find(x=>x[0]===s),full=segZ[1]>=B.z0-.01&&segZ[2]<=B.z1+.01;
-        if(full&&!n.userData.used){n.userData.used=1;G.g.add(n);n.matrixAutoUpdate=false;n.matrix.copy(n.userData.ship);n.traverse(o=>{if(/_tear$/.test(o.name))o.visible=true})}
-        else{const c=sphClone(n,G.planes);c.userData.sphOwn=1;c.matrixAutoUpdate=false;c.matrix.copy(n.userData.ship);G.g.add(c)}}}
+        const mm=SPHM.get(n);if(full&&!mm.used){mm.used=1;G.g.add(n);n.matrixAutoUpdate=false;n.matrix.copy(mm.ship);n.traverse(o=>{if(/_tear$/.test(o.name))o.visible=true})}
+        else{const c=sphClone(n,G.planes);c.userData.sphOwn=1;c.matrixAutoUpdate=false;c.matrix.copy(mm.ship);G.g.add(c)}}}
     else{const c=sphClone(src,G.planes);c.userData.sphOwn=1;c.matrixAutoUpdate=false;c.matrix.identity();G.g.add(c)}
     for(const [z,dir,on] of [[B.z0,1,B.z0>-131&&(free0||!wr)],[B.z1,-1,B.z1<131&&(free1||!wr)]])if(on){const m=new THREE.Mesh(sphCapGeo(z,dir,id*7+(dir>0?1:2)),sphCapMat());m.userData.sphOwn=1;G.g.add(m);G.caps.push(m)}}
-  for(const k in R.segN)R.segN[k].userData.used=0;
+  for(const k in R.segN){const mm=SPHM.get(R.segN[k]);if(mm)mm.used=0}
   // 已脫落的砲塔：在各段上隱藏
   R.key=ids.join(',')}
 function sphTurNode(S,id){const z=S.zones&&S.zones.find(q=>q.id===id);if(z&&z.node)return z.node;let f=null;S.tilt.traverse(o=>{if(!f&&o.name===id)f=o});return f}

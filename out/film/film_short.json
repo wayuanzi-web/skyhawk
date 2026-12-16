@@ -1,0 +1,56 @@
+{
+ "hist": {
+  "dur": 34.5,
+  "label": "史實　坊之岬 1945/4/7（左舷魚雷為主）",
+  "ev": [
+   {
+    "type": "lightsOut",
+    "f": 1.6
+   },
+   {
+    "type": "capsize",
+    "f": 4.5
+   },
+   {
+    "type": "mag",
+    "f": 16.39
+   },
+   {
+    "type": "submerged",
+    "f": 16.46
+   },
+   {
+    "type": "submerged",
+    "f": 16.46
+   },
+   {
+    "type": "mag",
+    "f": 23.5
+   },
+   {
+    "type": "submerged",
+    "f": 30.79
+   },
+   {
+    "type": "submerged",
+    "f": 33.03
+   },
+   {
+    "type": "vertical",
+    "f": 34.5
+   },
+   {
+    "type": "vertical",
+    "f": 34.5
+   },
+   {
+    "type": "submerged",
+    "f": 34.5
+   }
+  ],
+  "shots": 7,
+  "cams": 9,
+  "segs": 8,
+  "cuts": 2
+ }
+}
