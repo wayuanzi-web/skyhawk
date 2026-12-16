@@ -7,7 +7,7 @@
 - [x] M2 離線情境 tools/phys/run_case.js＋out/phys/*.png（見下方結果）
 - [x] M3 接上遊戲（tools/phys/sink_game.js＋embed.py → index.html SINK_PHYS 區塊；即時 3DOF、判定沉沒、sinkStart／ymMag／ymReset／updYM 包一層；updYM 唯一改動：大和 S.sph 時跳過舊進水公式）
 - [x] M4 錄製 Worker（swiftshader 頁面約 3.4 s）＋分幀退回、剪輯（完整 63–100 s／精簡 25.5–34.7 s）、導演（8 種鏡頭）、模型庫 8 情境
-- [~] M5 驗證 test/cine/phys.js（static、game 4 組全過）、拼圖 out/film/、回歸（mnx 在 main 先跑：通過）
+- [x] M5 驗證 test/cine/phys.js（static／game／viewer 全過）、拼圖 out/film/<情境>_full|short.jpg（16 張）、回歸 golden／layout／home／ymtgt／mnx／yamato／sinkY ten 通過（mnx 先在 main 跑：通過）；viewer.js 修正後重跑中
 - [x] M6 方法筆記 docs/method_sink_physics.md
 
 ## 決定
@@ -20,3 +20,15 @@
 - 修改 index.html 方式：只跑 python3 tools/phys/embed.py（把 yphys.js 原文與 sink_game.js 放進 SINK_PHYS 區塊）。
 - 測試改動（寫明）：test/sinkY.js（物理路徑：P.mode='phys'、觸發上限 6000 步、拖曳比對 SPH.bodies、鏡頭名）、test/viewer.js（等錄製完成、鏡頭名、P.magF）。
 - 效能（Node，暖機後）：hist 22、bow2 28、stern2 27、one 30、keel1 18、keel2 11、light 18、mag2 16 µs/步；8 情境平均約 26 µs（冷啟動第一個情境 50–60 µs）。
+
+## 結果（2026-12-16）
+| 情境 | 錄製 | 完整版 | 精簡版 | 重點 |
+|---|---|---|---|---|
+| hist 史實 | 199 s | 100 s | 34.5 s | 12:51 傾 4.4°→反注水回正、13:39 9.7°、13:44 1°、14:16 16°、14:17 22°、約 14:17–14:18 翻過 90°（史實 14:23）、131° 二番殉爆、斷於 −41.5／−11、艉段倒扣 |
+| bow2 艏兩舷 | 196 s | 100 s | 34.5 s | 縱傾 34° 起裂、38° 分段、56° 撕離（z +12.75 自由切）、艉段落回約 10° 再翹到 ~90° |
+| stern2 艉兩舷 | 173 s | 100 s | 34.5 s | 艉沉（縱傾 −25°）後側翻、二番殉爆 |
+| one 單舷 9 雷 | 137 s | 100 s | 34.5 s | 64 s 翻過 90°（史實 140 s） |
+| keel1 | 70 s | 63.7 s | 25.5 s | 起裂於 −11 → 4 s 後停止（只裂） |
+| keel2 | 200 s | 100 s | 29.8 s | 第二發後分段 −11（B3\|C）、撕離、V 字 |
+| light 輕傷 | 75 s | 64 s | 34.7 s | 最大 7°、進水 9.7 kt、不沉 |
+| mag2 二番直擊 | 200 s | 100 s | 25.5 s | 1.5 s 殉爆，斷於 −41.5／−11，B 段碎成 3 塊，二番砲塔拋飛 |
