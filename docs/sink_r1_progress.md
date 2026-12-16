@@ -6,9 +6,9 @@
 - [x] M1 物理核心 tools/phys/yphys.js（Node 可跑；暖機後 11–28 µs/步，冷啟動首個情境 40–55 µs）
 - [x] M2 離線情境 tools/phys/run_case.js＋out/phys/*.png（見下方結果）
 - [x] M3 接上遊戲（tools/phys/sink_game.js＋embed.py → index.html SINK_PHYS 區塊；即時 3DOF、判定沉沒、sinkStart／ymMag／ymReset／updYM 包一層；updYM 唯一改動：大和 S.sph 時跳過舊進水公式）
-- [~] M4 錄製 Worker（swiftshader 頁面 3.4 s）＋分幀退回、剪輯、導演、模型庫選單（已接，待驗證與拼圖）
-- [ ] M5 驗證 test/cine/phys.js、拼圖 out/film/、回歸
-- [ ] M6 方法筆記 docs/method_sink_physics.md
+- [x] M4 錄製 Worker（swiftshader 頁面約 3.4 s）＋分幀退回、剪輯（完整 63–100 s／精簡 25.5–34.7 s）、導演（8 種鏡頭）、模型庫 8 情境
+- [~] M5 驗證 test/cine/phys.js（static、game 4 組全過）、拼圖 out/film/、回歸（mnx 在 main 先跑：通過）
+- [x] M6 方法筆記 docs/method_sink_physics.md
 
 ## 決定
 - 介面 v1：SPH（R1）／SINK_FX（R2），事件見介面文件。
@@ -18,3 +18,5 @@
 - 鐵達尼式（bow2）旋鈕：ua 1、bab 34、te 0.25、pitchQ 10、tearTrim 56、tear 40、magTilt 999 → 34° 起裂、38° 分段、56° 撕離、艉段落回約 10° 再翹到 ~90°。
 - 遊戲端：tcGame 30；遊戲中魚叉＝水線下破口（torpA 7、y −3）；5–6 發單舷 → 約 100 s 內判定沉沒（甲板沒入＋≥15 kt 持續 3 s、或翻過 35°、或船體裂）。
 - 修改 index.html 方式：只跑 python3 tools/phys/embed.py（把 yphys.js 原文與 sink_game.js 放進 SINK_PHYS 區塊）。
+- 測試改動（寫明）：test/sinkY.js（物理路徑：P.mode='phys'、觸發上限 6000 步、拖曳比對 SPH.bodies、鏡頭名）、test/viewer.js（等錄製完成、鏡頭名、P.magF）。
+- 效能（Node，暖機後）：hist 22、bow2 28、stern2 27、one 30、keel1 18、keel2 11、light 18、mag2 16 µs/步；8 情境平均約 26 µs（冷啟動第一個情境 50–60 µs）。

@@ -97,7 +97,7 @@ function sphCapGeo(z,dir,seed){const P=YPH.stp(z,[0,0,0,0,0,0,0]),K=P[4],Yd=P[3]
 // 遊戲模型複本＋剖切（殘骸沒載好時用；也用在非預切面的段）
 function sphClone(src,planes){const g=src.clone(true);g.traverse(m=>{if(m.isMesh||m.isLine){if(!m.userData.spm){m.material=Array.isArray(m.material)?m.material.map(x=>sphClipMat(x,planes)):sphClipMat(m.material,planes)}m.castShadow=false}});return g}
 function sphClipMat(m,planes){const c=m.clone();c.clippingPlanes=planes;c.clipShadows=false;if(m.onBeforeCompile&&m.userData&&m.userData.glassW){c.onBeforeCompile=m.onBeforeCompile;c.customProgramCacheKey=m.customProgramCacheKey}return c}
-function sphRenderReset(){const R=SPHR;if(R.g){scene.remove(R.g);R.g.traverse(o=>{if(o.userData.sphOwn&&o.material){const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms)if(m!==SPHR.capM)m.dispose()}})}
+function sphRenderReset(){const R=SPHR;R.lvF=-99;R.lvK='';if(R.g){scene.remove(R.g);R.g.traverse(o=>{if(o.userData.sphOwn&&o.material){const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms)if(m!==SPHR.capM)m.dispose()}})}
   if(R.wr){for(const k in R.segN){const n=R.segN[k];if(n.userData.par)n.userData.par.add(n);n.matrixAutoUpdate=true;n.matrix.copy(n.userData.m0||n.matrix);n.matrix.decompose(n.position,n.quaternion,n.scale);n.visible=true}
     R.wr.traverse(o=>{if(o.userData.wkHide)o.visible=false;if(o.userData.breach)o.visible=true;if(/^(T[123]|S[12])$/.test(o.name))o.visible=true})}
   R.g=null;R.groups=[];R.segN={};R.mode='';R.key=''}
@@ -128,13 +128,13 @@ const SPHDEF={
     const intact=ids.length===1&&rec.bodies[ids[0]].name==='hull',off=[];for(let id=0;id<rec.nb;id++){const B=rec.bodies[id];if(B.kind==='turret'&&r>=B.t0)off.push(B.name)}
     // 主體焦點
     let best=-1,bm=-1;for(const id of ids){const B=rec.bodies[id];if(B.kind==='turret')continue;const w=B.z1-B.z0;if(w>bm){bm=w;best=id}}
-    if(intact){SPHR.key&&sphRenderReset();YPH.sample(rec,ids[0],r,_spF);_spm.fromArray(_spF).premultiply(base);sphApplyShip(S,_spm);S.root.visible=true;sphHideTur(S.tilt,off)}
+    const offK=off.join(',');if(intact){SPHR.key&&sphRenderReset();YPH.sample(rec,ids[0],r,_spF);_spm.fromArray(_spF).premultiply(base);sphApplyShip(S,_spm);S.root.visible=true;if(P.offK!==offK){P.offK=offK;sphHideTur(S.tilt,off)}}
     else{const key=ids.join(',');if(SPHR.key!==key||(SPHR.mode==='clip'&&YWK.sc))sphRenderBuild(S,rec,ids);S.root.visible=false;
       for(const G of SPHR.groups){YPH.sample(rec,G.id,r,_spF);G.g.matrix.fromArray(_spF).premultiply(base);G.g.matrixWorldNeedsUpdate=true;G.g.updateMatrixWorld(true);for(let i=0;i<G.lp.length;i++)G.planes[i].copy(G.lp[i]).applyMatrix4(G.g.matrixWorld);
-        if(G.B.kind!=='turret'){G.g.traverse(o=>{if(/^(T[123]|S[12])$/.test(o.name))o.visible=!off.includes(o.name)});const e=1.6*Math.exp(-(r-G.B.t0)/14);for(const c of G.caps)c.material.emissiveIntensity=e}}
+        if(G.B.kind!=='turret'){if(G.offK!==offK){G.offK=offK;G.g.traverse(o=>{if(/^(T[123]|S[12])$/.test(o.name))o.visible=!off.includes(o.name)})}const e=1.6*Math.exp(-(r-G.B.t0)/14);for(const c of G.caps)c.material.emissiveIntensity=e}}
       if(best>=0){YPH.sample(rec,best,r,_spF);_spm.fromArray(_spF).premultiply(base);_spv.setFromMatrixPosition(_spm);S.root.position.set(_spv.x,0,_spv.z)}}
     SPH.main=best;YPH.glob(rec,r,_spG);const lt=_spG[5]>.5?1:0;if(P.lamp!==lt){P.lamp=lt;if(typeof ymLamp==='function')ymLamp(lt?P.lamp0:0)}
-    if(SPHR.wr&&rec.fl){const f=Math.min(rec.n-1,Math.round(r/rec.dt)),NC=rec.comp.length,lv=new Array(24).fill(-99);ymWreckWater&&sphZoneLv(rec,f,NC,lv)&&ymWreckWater(SPHR.wr,lv)}},
+    if(SPHR.wr&&rec.fl&&SPHR.groups.length){const f=Math.min(rec.n-1,Math.round(r/rec.dt));if(Math.abs(f-(SPHR.lvF??-99))>=3||SPHR.lvK!==SPHR.key){SPHR.lvF=f;SPHR.lvK=SPHR.key;const lv=SPHR.lv||(SPHR.lv=new Array(24));lv.fill(-99);sphZoneLv(rec,f,lv);ymWreckWater(SPHR.wr,lv)}}},
   events(S,P){const rec=P.rec,E=[];for(const e of rec.ev){const t=Math.max(0,P.edit.inv(e.t));E.push({t,fn:()=>sphEv(S,P,e)})}return E},
   fx(S,P,t,dt,scrub){const ctx=sphCtx(S,P,t,dt,scrub);if(dt===0&&scrub){if(window.SINK_FX&&SINK_FX.reset)try{SINK_FX.reset()}catch(e){console.warn(e)}P.lamp=-1;P.lastR=ctx.t}
     if(window.SINK_FX&&SINK_FX.frame)try{SINK_FX.frame(ctx,ctx.t,ctx.dt)}catch(e){console.warn('SINK_FX.frame',e)}sphCaption(P,t)},
@@ -142,8 +142,12 @@ const SPHDEF={
   end(S,P){SPH.active=false;sphRenderReset();sphCaption(null);if(typeof ymLamp==='function')ymLamp(P.lamp0);if(window.SINK_FX&&SINK_FX.reset)try{SINK_FX.reset()}catch(e){}S.root.visible=false}};
 // 船（未斷）：把矩陣拆成 ymXf 用的 hd／pitch／roll／sinkY（Euler YXZ），skXf 重建出同一個矩陣
 function sphApplyShip(S,M){_spv.setFromMatrixPosition(M);_spq.setFromRotationMatrix(M);_spe.setFromQuaternion(_spq,'YXZ');S.hd=_spe.y;S.pitch=_spe.x;S.roll=-_spe.z;S.sinkY=-_spv.y;S.sinkZ=0;S.root.position.set(_spv.x,0,_spv.z)}
-function sphZoneLv(rec,f,NC,lv){const Z=YPH.model().C,zi=YPH.model().zi;let k=0;const names=['B1','B2','B3P','B3S','M1','M2','VFP','VFS','BOP','BIP','BIS','BOS','EOP','EIP','EIS','EOS','VAP','VAS','M3','A1P','A1S','A2','UP','US'];
-  for(let i=0;i<24;i++){let w=0,c=0,y0=0,y1=0;for(let j=0;j<NC;j++){const id=rec.comp[j];if(id===names[i]||id.startsWith(names[i])&&/^\d|^\d?b$/.test(id.slice(names[i].length))){w+=rec.fl[f*NC+j];const cc=Z.find(q=>q.id===id.replace(/b$/,''));if(cc){c+=cc.cap*1.025;y0=cc.y0;y1=cc.y1}}}if(c>0&&w>1)lv[i]=y0+(y1-y0)*Math.min(1,w/c)}return true}
+const SPHZN=['B1','B2','B3P','B3S','M1','M2','VFP','VFS','BOP','BIP','BIS','BOS','EOP','EIP','EIS','EOS','VAP','VAS','M3','A1P','A1S','A2','UP','US'];
+// 艙水量 → 殘骸 24 區內部水面（船座標 y；依填充比例，近似）
+function sphZoneLv(rec,f,lv){if(!rec.zmap){const C=YPH.model().C;rec.zmap=rec.comp.map(id=>{const base=id.replace(/b$/,''),c=C.find(q=>q.id===base);if(!c)return null;const zi=SPHZN.indexOf(c.zn);return zi<0?null:[zi,c.cap*1.025,c.y0,c.y1]})}
+  const NC=rec.comp.length,w=new Float32Array(24),cp=new Float32Array(24),y0=new Float32Array(24),y1=new Float32Array(24);
+  for(let j=0;j<NC;j++){const m=rec.zmap[j];if(!m)continue;w[m[0]]+=rec.fl[f*NC+j];cp[m[0]]+=m[1];y0[m[0]]=m[2];y1[m[0]]=m[3]}
+  for(let i=0;i<24;i++)if(cp[i]>0&&w[i]>1)lv[i]=y0[i]+(y1[i]-y0[i])*Math.min(1,w[i]/cp[i]);return true}
 function sphCtx(S,P,t,dt,scrub){const C=P.ctx||(P.ctx={S,rec:P.rec,t:0,dt:0,speed:1,cut:false,scrub:false,bodies:[],surf:new Float32Array(P.rec.NS*8),NS:P.rec.NS,stZ:SPH.stZ,stDz:SPH.stDz,tf:0,q:LOOK.q,ctr:V3(),lights:1});
   const r=P.edit.map(t),pr=P.lastR??r;C.t=r;C.dt=Math.max(0,r-pr);C.speed=P.edit.speed(t);C.cut=!!P.edit.cutAt(t-Math.max(dt,1e-3),t);if(C.cut)C.dt=0;C.scrub=!!SINKCIN.rep||!!scrub;P.lastR=r;
   C.bodies=SPH.bodies();SPH.surf(C.surf);YPH.glob(P.rec,r,_spG);C.tf=_spG[4];C.lights=_spG[5];C.ctr.copy(SINKCIN.ctr);C.q=LOOK.q;return C}
@@ -202,7 +206,7 @@ function sphShots(rec,E){const D=E.dur,sh=[],add=(t,n,force)=>{t=clamp(t,0,D);co
   for(const k of keys){while(sh.length&&k[0]-sh[sh.length-1][0]>12)add(sh[sh.length-1][0]+9,fill[alt++%2]);add(k[0],k[1],k[2])}
   while(D-sh[sh.length-1][0]>12)add(sh[sh.length-1][0]+9,fill[alt++%2]);return sh}
 // ---------- 7) 開始播放 ----------
-function sphPlay(S,rec,meta){meta=meta||{};const short=SINKCIN.mode==='short';const E=sphEdit(rec,short);const p0=meta.p0||S.root.position.clone(),hd0=meta.hd0??S.hd;
+function sphPlay(S,rec,meta){const tp0=performance.now();meta=meta||{};const short=SINKCIN.mode==='short';const E=sphEdit(rec,short);const p0=meta.p0||S.root.position.clone(),hd0=meta.hd0??S.hd;
   const base=new THREE.Matrix4().makeRotationY(hd0).setPosition(p0.x,0,p0.z),base3=new THREE.Matrix3().setFromMatrix4(base);
   let mr=0;for(let f=0;f<rec.n;f++)if(Math.abs(rec.G[f*6])>Math.abs(mr))mr=rec.G[f*6];
   const mag=rec.ev.find(e=>e.type==='mag'),cut=rec.ev.find(e=>e.type==='split'||e.type==='breakDone');
@@ -212,14 +216,14 @@ function sphPlay(S,rec,meta){meta=meta||{};const short=SINKCIN.mode==='short';co
   P.caps=sphCaps(rec,E,meta.clock);P.shots=sphShots(rec,E);
   if(meta.title)P.caps.unshift([0,meta.title,3.2]);
   S.sphPlan=P;S.sinkP=P;S.sinkPlan=P;S.cap=3;S.capT=0;S.alive=false;if(S.wake)S.wake.visible=false;
-  if(S===YM.bb&&YM.st&&!VW.on)YM.st.how=P.label;SINKCIN.play(S,P);return P}
+  if(S===YM.bb&&YM.st&&!VW.on)YM.st.how=P.label;P.prepMs=performance.now()-tp0;SINKCIN.play(S,P);P.startMs=performance.now()-tp0;return P}
 // 遊戲中沉沒：快照 → 錄製 → 播放（sinkStart 的大和分支）
 function sphStart(S,why){if(SPH.pend)return true;let L=SPH.live;if(!L){L=sphLiveFor(S)||YPH.create({tc:SPH.tcGame,lock3:1,v0:0},[]);SPH.live=L;L.acc=0;L.hold=0;for(const h of S.hits||[])sphHitLive(S,h.w,h.lp)}
   let hits=[];if(why==='mag'){const h=(S.hits||[]).slice().reverse().find(h=>h.zone==='turret'||h.zone==='mag');const z=h?h.lp.z:-27;hits=[['t',L.S.t+.4,'mag',0,10,z<-38?-48:z<20?-27:63]]}
   const snap=L.snap();for(const b of snap.B)if(b.kind!=='turret')b.V[2]-=(S.spd||0);
   const o={tc:SPH.tcRec,lock3:0,tMax:200,name:'game',seed:(Math.random()*1e6)|0};const meta={p0:S.root.position.clone(),hd0:S.hd,label:why==='mag'?'彈藥庫殉爆・艦體斷裂（物理）':'進水沉沒（物理模擬）',note:'依命中位置以物理計算',why};
   sphLoadWreck();sphRecord(o,hits,snap,rec=>{if(SINKCIN.active&&SINKCIN.S===S)return;if(!YM.on&&!VW.on)return;S.root.visible=true;sphPlay(S,rec,meta)});S.cap=3;S.alive=false;return true}
-function sphLoadWreck(){if(typeof ymWreckLoad==='function'&&!YWK.st)ymWreckLoad(()=>{})}
+function sphLoadWreck(){if(typeof ymWreckLoad==='function'&&!YWK.st)ymWreckLoad(r=>{try{r.traverse(o=>{if(o.isMesh&&!o.userData.wkHide)o.frustumCulled=true});renderer.compileAsync?renderer.compileAsync(r,cam,scene).catch(()=>{}):0}catch(e){}})}   // 載好就先編譯殘骸材質（非同步），避免第一次斷開時卡頓
 // 模型庫：情境（由物理錄製）
 function sphCase(S,key,done){const C=YPH.cases[key];if(!C)return false;sphLoadWreck();const o=Object.assign({name:key},C.o,{seed:7});
   sphRecord(o,C.hits,null,rec=>{const P=sphPlay(S,rec,{label:C.label,note:'物理模擬錄製',mode:{hist:'ten',bow2:'bow',mag2:'mag'}[key]||key,case:key,clock:C.clock,title:C.clock?'1945 年 4 月 7 日　坊之岬沖':''});if(done)done(P)});return true}

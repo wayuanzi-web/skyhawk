@@ -21,7 +21,7 @@ if(on('game')||on('viewer')){const {open}=require('../lib');const boot=async()=>
   if(on('game'))for(const k of Object.keys(SET)){const {b,p,errs}=await boot();
     const r=await p.evaluate(async src=>{const G=__G,C=G.SINKCIN,S=G.YM.bb,T=G.THREE.Vector3;G.start('yamato');G.M.paused=true;G.run(1);eval(src);let i=0;for(;i<6000&&!C.active;i++)G.run(.1);
       if(!C.active)return {err:'沒進過場',roll:S.roll*57.3,fl:window.SPH.live&&window.SPH.live.flood(),pend:!!window.SPH.pend};const P=C.P,rec=P.rec;C.playing=false;
-      const o={i,mode:P.mode,dur:+P.dur.toFixed(1),bodies:rec.nb,ev:{},cams:C.cams.length,shots:P.shots.length,cuts:P.edit.segs.filter(s=>s.cut).length,how:G.YM.st.how};for(const e of rec.ev)o.ev[e.type]=(o.ev[e.type]||0)+1;
+      const o={i,prep:+(P.prepMs||0).toFixed(1),start:+(P.startMs||0).toFixed(1),mode:P.mode,dur:+P.dur.toFixed(1),bodies:rec.nb,ev:{},cams:C.cams.length,shots:P.shots.length,cuts:P.edit.segs.filter(s=>s.cut).length,how:G.YM.st.how};for(const e of rec.ev)o.ev[e.type]=(o.ev[e.type]||0)+1;
       // 停電：過了 lightsOut 燈要滅；往回拖到之前要恢復
       const lo=rec.ev.find(e=>e.type==='lightsOut');if(lo){const f=P.edit.inv(lo.t);C.seek(Math.min(P.dur,f+1));const off=G.YLAMP.k;C.seek(Math.max(0,f-1.5));const back=G.YLAMP.k;C.seek(Math.min(P.dur,f+1));o.lamp=[off,back,G.YLAMP.k,P.lamp0,f]}
       // 拖時間軸一致（往前跳、往回跳、播放後）
@@ -32,7 +32,7 @@ if(on('game')||on('viewer')){const {open}=require('../lib');const boot=async()=>
       // 跳過 → 結算
       C.skip();G.M.paused=true;G.run(4);o.vis=S.root.visible;o.result=document.getElementById('result').style.display==='flex';return o},SET[k]);
     console.log(k,JSON.stringify(r));ok(!r.err&&r.mode==='phys','遊戲 '+k+'：判定沉沒並播放物理過場',r.err?r:{i:r.i,how:r.how});if(r.err){await b.close();continue}
-    ok(r.dur>=60&&r.dur<=100.01,'遊戲 '+k+'：完整版片長 60–100 s',r.dur);ok(r.cams>=9&&r.shots>=4,'遊戲 '+k+'：導演＋8 種鏡頭',{cams:r.cams,shots:r.shots});ok(!r.camBad.length,'遊戲 '+k+'：鏡頭全程有效',r.camBad);
+    ok(r.dur>=60&&r.dur<=100.01,'遊戲 '+k+'：完整版片長 60–100 s',r.dur);ok(r.start<500,'遊戲 '+k+'：過場開場同步時間 <0.5 s（剪輯＋導演＋第一幀姿態）',{prep:r.prep,start:r.start});ok(r.cams>=9&&r.shots>=4,'遊戲 '+k+'：導演＋8 種鏡頭',{cams:r.cams,shots:r.shots});ok(!r.camBad.length,'遊戲 '+k+'：鏡頭全程有效',r.camBad);
     ok(r.scrub,'遊戲 '+k+'：拖時間軸前跳／回跳／播放一致');if(r.lamp)ok(r.lamp[0]===0&&(r.lamp[1]===r.lamp[3]||r.lamp[4]<1.6)&&r.lamp[2]===0,'遊戲 '+k+'：停電 ymLamp(0)、往回拖恢復',r.lamp);
     ok(!r.vis&&r.result,'遊戲 '+k+'：跳過後結算');ok(!errs.length,'遊戲 '+k+'：頁面錯誤 0',errs.slice(0,3));await b.close()}
   if(on('viewer')){const {b,p,errs}=await boot();await p.evaluate(()=>__G.vwOpen('menu','bb'));await p.waitForFunction(()=>__G.VW.rdy,null,{timeout:120000});
