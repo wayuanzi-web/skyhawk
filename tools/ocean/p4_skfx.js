@@ -57,7 +57,7 @@ function magFx(e){const lp=e.lp?V3(e.lp[0],e.lp[1],e.lp[2]):null,P0=V3(e.p[0],Ma
     for(let i=0;i<5;i++)later(rr(1,6.5),()=>{let q=null;if(lp&&I.shipToWorld(_d.set(lp.x+rs()*14,lp.y+rr(3,12),lp.z+rs()*42),_p)&&_p.y>1)q=_p;else q=_p.set(x+rs()*40,rr(20,90),z+rs()*40);boomFx(q.x,q.y,q.z,rr(9,17));flash(.06,.2)})})}
 // ---------- 命中（魚雷／炸彈／飛彈；水的部分在 OCEAN）----------
 function hitFx(e){const p=e.p,E=e.E||1,w=e.w,lp=e.lp;if(w==='near')return;
-  if(w==='torp'){boomFx(p[0],Math.max(2,p[1]+4),p[2],6*Math.sqrt(E),{n:.7});for(let i=fc(8);i>0;i--)smoke(p[0]+rs()*3,rr(2,10),p[2]+rs()*3,rs()*3,rr(8,20),rs()*3,rr(5,9),4,rr(12,18),rr(.03,.08),rr(.5,.75),.8,-.2);flash(.05,.2);return}
+  if(w==='torp'){boomFx(p[0],Math.max(1.5,p[1]+3),p[2],5*Math.sqrt(E),{n:.4});for(let i=fc(3);i>0;i--)smoke(p[0]+rs()*3,rr(2,8),p[2]+rs()*3,rs()*3,rr(6,14),rs()*3,rr(4,7),4,rr(10,15),rr(.14,.3),rr(.3,.45),.8,-.2);flash(.05,.2);return}   // 魚雷：以白色水柱為主，只帶一點灰煙
   const r=(w==='bomb'?12:w==='hpn'?11:8)*Math.sqrt(E);boomFx(p[0],p[1]+1,p[2],r);flash(.07,.25);if(lp&&p[1]>1.5)fireAt(lp,clamp(r*.16,1,2.4),rr(18,34))}
 // ---------- 斷裂 ----------
 const faces=[],holes=[];
