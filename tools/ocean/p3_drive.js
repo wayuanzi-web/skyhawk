@@ -26,7 +26,7 @@ const EVW={
   crackStart(e,ctx){if(O.old>0)return;const i=nearSt(ctx,e.z);if(i<0)return;const s=ctx.surf,o=i*8;emitter(2.5,(u,dt)=>{for(const k of [0,3]){_e1.set(s[o+k],1,s[o+k+2]);if(_e1.x!==_e1.x)continue;jetStep(_e1,_e2.set(rs()*.4,1,rs()*.4).normalize(),.8*(1-u),dt);foamAdd(_e1.x,_e1.z,7,2*dt,1.5*dt)}})},
   split(e,ctx){const i=nearSt(ctx,e.z);if(O.old>0||i<0)return;const s=ctx.surf,o=i*8,x=(s[o]+s[o+3])/2,z=(s[o+2]+s[o+5])/2;foamAdd(x,z,18,2,1.5);pulse(x,z,16,-1.2,true);debrisRain(x,z,34,7,.2,2.5,1.6);
     for(const k of [0,3])column(s[o+k],s[o+k+2],3.5,rr(14,24),{n:.5})},
-  breakDone(e,ctx){const i=nearSt(ctx,e.z);if(O.old>0||i<0)return;const s=ctx.surf,o=i*8,x=(s[o]+s[o+3])/2,z=(s[o+2]+s[o+5])/2;foamAdd(x,z,24,2.5,2);osc(x,z,20,1.6,5,9,0);debrisRain(x,z,40,6,.1,2,2);wall(s[o],s[o+2],s[o+3],s[o+5],rr(10,16),0,{n:.6})},
+  breakDone(e,ctx){const i=nearSt(ctx,e.z);if(O.old>0||i<0)return;const s=ctx.surf,o=i*8,x=(s[o]+s[o+3])/2,z=(s[o+2]+s[o+5])/2;foamAdd(x,z,24,2.5,2);osc(x,z,34,1.8,5.5,10,0);debrisRain(x,z,40,6,.1,2,2);wall(s[o],s[o+2],s[o+3],s[o+5],rr(10,16),0,{n:.6})},
   mag(e){const p=e.p,Y=e.yield||800,E=clamp(6+Y/90,6,24);if(O.old>0){oilAdd(p[0],p[2],70,.6);return}
     blastWater(p[0],p[2],E,{noCol:p[1]>14,n:1.3,alb:.78});debrisRain(p[0],p[2],330,Math.round(26*K.sprayN*R.C.k+6),2.5,13,3.2);later(1.2,()=>foamAdd(p[0],p[2],90,1.2,.8));oilLeak(p[0],p[2],60,40,.05)},
   bridgeOff(e){if(O.old>0||!e.p)return;crown(e.p[0],e.p[2],7,10)},
@@ -37,7 +37,7 @@ const EVW={
     if(s&&ctx&&ctx.surf&&ctx.stZ){let i0=-1,i1=-1;for(let i=0;i<ctx.NS;i++){if(ctx.stZ[i]<s.z0||ctx.stZ[i]>s.z1||ctx.surf[i*8]!==ctx.surf[i*8])continue;if(i0<0)i0=i;i1=i}
       if(i0>=0&&i1>i0){const S=ctx.surf,a=i0*8,b=i1*8,cx=(S[a]+S[a+3]+S[b]+S[b+3])/4,cz=(S[a+2]+S[a+5]+S[b+2]+S[b+5])/4;
         for(const k of [0,3]){const ax=S[a+k],az=S[a+k+2],bx=S[b+k],bz=S[b+k+2],sd=((bx-ax)*(az-cz)-(bz-az)*(ax-cx))>0?1:-1;wall(ax,az,bx,bz,H,sd,{})}   // 往外側噴
-        osc(cx,cz,clamp(r*1.6,20,60),clamp(H*.11,1,6),6,11,.2);return}}
+        osc(cx,cz,clamp(r*2,24,66),clamp(H*.12,1,6),6.5,12,.2);return}}
     crown(e.p[0],e.p[2],r,v,{n:1.6});osc(e.p[0],e.p[2],clamp(r*1.5,14,50),clamp(H*.1,.8,5),5.5,10,.2)},
   deckEdge(e,ctx){const i=nearSt(ctx,e.z);if(i<0)return;const k=i*2+(e.side>0?1:0);for(let j=-1;j<=1;j++)if(k+j*2>=0)deckWet[k+j*2]=1;if(O.old>0)return;const o=i*8+(e.side>0?3:0),s=ctx.surf;if(s[o]===s[o])foamAdd(s[o],s[o+2],9,1.5,.8)},
   capsize(e,ctx){if(O.old>0||!ctx||!ctx.surf)return;for(let i=0;i<ctx.NS;i+=3){const o=i*8,s=ctx.surf;if(s[o]!==s[o])continue;later(rnd()*3,()=>bubbles((s[o]+s[o+3])/2+rs()*8,(s[o+2]+s[o+5])/2+rs()*8,9,1.5))}},
@@ -88,7 +88,7 @@ function drive(rec,t,dt,opt){begin();O.driven=true;O.scrub=opt&&opt.scrub?1:0;
 function sfPre(ctx){if(!needPre)return;needPre=false;const rec=ctx&&ctx.rec,tp=Math.max(0,(ctx.t||0)-(ctx.dt||0));cur=rec||null;evI=0;if(recOK(rec))recBase(rec,ctx);
   if(recOK(rec)&&tp>.3){preroll(rec,tp);const E=rec.ev||[];while(evI<E.length&&E[evI].t<=tp)evI++}else{O.T=tp;OU.uTime.value=tp}}
 const SFX={ev(e,ctx){begin();sfPre(ctx);dispatch(e,ctx)},
-  frame(ctx,t,dt){begin();O.driven=true;O.scrub=ctx.scrub?1:0;sfPre(ctx);let h=t-O.T;const rec=ctx.rec;
+  frame(ctx,t,dt){begin();O.driven=true;O.sf=true;O.und=0;O.scrub=ctx.scrub?1:0;sfPre(ctx);let h=t-O.T;const rec=ctx.rec;
     if(h<-.02){reset(rec&&rec.seed);needPre=false;cur=rec||null;if(recOK(rec))recBase(rec,ctx);if(recOK(rec)&&t>.3)preroll(rec,t);else{O.T=t;OU.uTime.value=t}h=0}
     if(h>2.5&&recOK(rec))preroll(rec,t,O.T);else if(h>1e-6)advance(h,ctx);
     for(const f of O.onSf)f(ctx,t,dt)},

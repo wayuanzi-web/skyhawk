@@ -23,8 +23,8 @@ const OCW=OCW_make();
 const OCEAN=(()=>{
 const TIERS=[{n:0,size:0,dx:0,np:1200,nf:500,nd:160,k:.4},{n:128,size:1024,dx:8,np:2600,nf:1000,nd:110,k:.68},{n:256,size:1152,dx:4.5,np:4096,nf:1600,nd:110,k:1}];
 // 旋鈕：sprayN 水花數量、splashScale 水花尺寸、srcGain 排水波源倍率（>1＝電影化加強）、farBoost 遠處（>300 m）波紋斜率加強、c1/c2 兩頻帶波速、d1/d2 阻尼（1/s）
-const K={sprayN:.7,splashScale:1.4,srcGain:3.4,foamGain:1,farBoost:2.5,farBoostH:2.5,c1:14,c2:6.5,d1:.012,d2:.045,visc:2.5,fdif:1.2,sideGain:14,preWin:45,preH:1/6};
-const O={on:false,T:0,tier:-1,cx:0,cz:0,K,TIERS,pre:false,scrub:false,driven:false,idle:0,force:-1,stat:{steps:0,splats:0,spr:0,fxp:0,dec:0,ms:0,js:0,frames:0},sync:false};
+const K={sprayN:.7,splashScale:1.4,srcGain:3.4,foamGain:1,farBoost:3,farBoostH:3,c1:14,c2:6.5,d1:.012,d2:.045,visc:2.5,fdif:1.2,sideGain:14,preWin:45,preH:1/6};
+const O={on:false,T:0,tier:-1,cx:0,cz:0,K,TIERS,pre:false,scrub:false,driven:false,sf:false,und:0,idle:0,force:-1,stat:{steps:0,splats:0,spr:0,fxp:0,dec:0,ms:0,js:0,frames:0},sync:false};
 let R=null,_s=7,hPrev=0,shiftX=0,shiftZ=0,subN=0,fT=1/60;
 const rnd=()=>{_s=_s+0x6D2B79F5|0;let t=Math.imul(_s^_s>>>15,1|_s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},rs=()=>rnd()*2-1,rr=(a,b)=>a+(b-a)*rnd();
 const _m=new THREE.Matrix4(),_m2=new THREE.Matrix4(),_a=V3(),_b=V3(),_c=V3(),_d=V3(),_cc=new THREE.Color();

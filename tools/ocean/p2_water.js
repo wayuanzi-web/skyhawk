@@ -41,7 +41,7 @@ function bubbles(x,z,r,pw){for(let i=cnt(3+6*pw);i>0;i--){const a=rnd()*TAU,rad=
 // 局部吸入：水面往下陷 dur 秒、周圍泡沫往中心捲（漩渦貼花），結束後回彈湧起
 function suction(x,z,r,dur,str){R.dec.add(4,x,z,r*1.6,r*.9,dur+4,.4,1.5);
   emitter(dur,(u,dt)=>{const k=Math.sin(Math.PI*Math.min(1,u));pulse(x,z,r,-str*dt/dur*1.6*k);for(let i=0;i<2;i++){const a=rnd()*TAU,rad=r*(1.7-u);foamAdd(x+Math.cos(a)*rad,z+Math.sin(a)*rad,r*.45,.5*dt*4,.3*dt*4)}});
-  later(dur,()=>{const T=2.5*Math.sqrt(r/G0);osc(x,z,r*1.1,str*.55,T*1.6,T*2.2,0);foamAdd(x,z,r*1.2,1.6,1.4);for(let i=0;i<5;i++)later(i*.35,()=>bubbles(x,z,r,1.2))})}
+  later(dur,()=>{const T=2.5*Math.sqrt(r/G0);osc(x,z,r*1.6,str*.6,T*1.7,T*2.4,0);foamAdd(x,z,r*1.2,1.6,1.4);for(let i=0;i<5;i++)later(i*.35,()=>bubbles(x,z,r,1.2))})}
 // 噴氣：被困空氣從開口衝出，帶著水霧（dir＝方向，pw 約 0.5–3）
 function airJet(p,dir,pw,dur){const P0=p.clone(),D=dir.clone().normalize();
   emitter(dur,(u,dt)=>{const k=(1-u*u)*pw;let n=cnt(70*dt*k+rnd());for(;n>0;n--){const V=rr(12,26)*Math.sqrt(Math.min(2,pw));
@@ -52,7 +52,7 @@ function blastWater(x,z,E,o){o=o||{};const s=Math.pow(E,1/3),r=clamp(6.5*s,4,34)
   R.dec.add(3,x,z,r*.8,clamp(70*s,40,420),.32+.1*s,.6,1);foamAdd(x,z,clamp(26*s,16,150),.16,0);
   pulse(x,z,r*1.6,clamp(1.6*s,.6,7));for(let i=cnt(12+10*s);i>0;i--){const a=rnd()*TAU,rad=r*1.3*Math.sqrt(rnd());spray(x+Math.cos(a)*rad,.2,z+Math.sin(a)*rad,Math.cos(a)*rr(1,5),rr(6,14)*s,Math.sin(a)*rr(1,5),rr(.9,1.6),r*.3,r*.9,.5,1,rr(.5,.8))}
   if(!o.noCol)column(x,z,r,H,{delay:.12,alb:o.alb,n:o.n});
-  const T=clamp(3.2*Math.sqrt(s),2.6,7.5);osc(x,z,clamp(r*2.3,14,75),clamp(1.5*s,.8,7.5),T,T*2.2,.25);if(!R.s)R.dec.add(0,x,z,r*2,r*11,5+s*2,.5,1.4);later(.5,()=>foamAdd(x,z,r*2.5,1.3,1.2))}
+  const T=clamp(3.2*Math.sqrt(s),2.6,7.5);osc(x,z,clamp(r*3.4,16,75),clamp(1.5*s,.8,7.5),T,T*2.2,.25);if(!R.s)R.dec.add(0,x,z,r*2,r*11,5+s*2,.5,1.4);later(.5,()=>foamAdd(x,z,r*2.5,1.3,1.2))}
 // 一段時間的漏油（負的泡沫通道，俯視是深色油膜）
 function oilLeak(x,z,r,dur,rate){emitter(dur,(u,dt)=>{oilAdd(x+rs()*r*.4,z+rs()*r*.4,r*(.5+.9*u),rate*dt*(1-.6*u))})}
 
@@ -114,14 +114,14 @@ function advance(dt,ctx){if(!O.on||dt<=0)return;const n=Math.max(1,Math.ceil(dt/
 // ---------- 開關 ----------
 function ensure(){const t=tierNow();if(!R||R.tier!==t){build(t);return true}if(R.pm&&R.pm.defines.SEAQ!==Math.max(1,LOOK.q)){R.pm.defines.SEAQ=Math.max(1,LOOK.q);R.pm.needsUpdate=true}return false}
 function begin(o){ensure();if(!O.on){O.on=true;O.idle=0;if(o&&o.x!==undefined){O.cx=o.x;O.cz=o.z}if(R.s){OU.uOcC.value.set(O.cx,O.cz,1/R.C.size,1);clearSim()}if(!O.fol){O.fol=1;for(const q of SPL)follow(q.fo)}}return O}
-function end(){O.on=false;OU.uOcC.value.w=0;if(!R)return;R.spr.mesh.visible=R.fxp.mesh.visible=R.dec.mesh.visible=false;if(R.patch)R.patch.visible=false;const sm=window.__SEA;if(sm)sm.stencilWrite=false;for(const f of O.onEnd)try{f()}catch(e){}}
+function end(){O.on=false;O.sf=false;O.und=0;OU.uOcC.value.w=0;if(!R)return;R.spr.mesh.visible=R.fxp.mesh.visible=R.dec.mesh.visible=false;if(R.patch)R.patch.visible=false;const sm=window.__SEA;if(sm)sm.stencilWrite=false;for(const f of O.onEnd)try{f()}catch(e){}}
 // 清空全部狀態（往回拖、重播、結束）；keepOn＝保留啟用
 function reset(seed){_s=seed||7;O.T=0;OU.uTime.value=0;jobs.length=emits.length=0;BS.clear();deckWet.fill(0);for(const b of GB.values())for(const s of b.st)s.A=-1;OCW.reset();O.idle=0;O.pre=false;O.scrub=0;
   if(R){R.spr.clear();R.fxp.clear();R.dec.clear();clearSim()}fired.clear();evI=0;for(const f of O.onReset)try{f()}catch(e){console.warn(e)}}
 O.onReset=[];O.onFrame=[];O.onEnd=[];
 // 主迴圈每幀呼叫一次：沒被 drive／SINK_FX.frame 推進的那一幀自己依畫面時間推進（通用剛體、一般爆炸）
 function frame(rdt){if(!O.on)return;if(ensure()){O.on=false;begin()}
-  if(!O.driven){const dt=SINKCIN.active?SINKCIN.cdt:(M.paused&&!VW.on?0:Math.min(rdt,.1));if(dt>0)advance(dt,null);if(O.idle>90&&!GB.size){end();return}}O.driven=false;
+  if(!O.driven){const dt=SINKCIN.active?SINKCIN.cdt:(M.paused&&!VW.on?0:Math.min(rdt,.1));if(dt>0)advance(dt,null);if((O.idle>90&&!GB.size)||(O.sf&&!SINKCIN.active&&++O.und>20)){end();return}}else O.und=0;O.driven=false;   // 由 SINK_FX 驅動的過場結束（或被跳過／重設）後自動關閉
   for(const f of O.onFrame)f(rdt);
   R.spr.flush();R.fxp.flush();R.dec.flush();O.stat.spr=R.spr.hi;O.stat.fxp=R.fxp.hi;O.stat.dec=R.dec.hi;O.stat.frames++;
   const sm=window.__SEA;if(R.patch){R.patch.visible=true;R.patch.position.set(O.cx,0,O.cz);R.patch.updateMatrix();R.patch.updateMatrixWorld(true);
