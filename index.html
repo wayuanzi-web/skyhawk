@@ -4271,7 +4271,7 @@ const dummy=new THREE.DataTexture(new Uint8Array([0,0,0,0]),1,1);dummy.needsUpda
 const OU={tOcS:{value:dummy},tOcD:{value:dummy},uOcC:{value:new THREE.Vector4(0,0,1,0)},uOcB:{value:new THREE.Vector2(0,1)},uTime:{value:0},uWind:{value:V3(-2,0,1.2)},uSunW:{value:SUND},uAmb:{value:V3(.4,.44,.5)},uSun:{value:V3(.6,.6,.55)},uSunY:{value:SUND.y}};
 CINE.hooks.push(L=>{const s=L.sunI/Math.PI;OU.uAmb.value.set(L.up[0]*.78+L.dn[0]*.22,L.up[1]*.78+L.dn[1]*.22,L.up[2]*.78+L.dn[2]*.22);OU.uSun.value.set(s*L.sun[0],s*L.sun[1],s*L.sun[2])});CINE.hooks[CINE.hooks.length-1](CINE.cur);
 const GL_H=`uniform sampler2D tOcS;uniform vec4 uOcC;
-float ocnH(vec2 wp){vec2 u=(wp-uOcC.xy)*uOcC.z+.5,b=min(u,1.-u);float f=smoothstep(0.,.09,min(b.x,b.y))*uOcC.w;if(f<=0.)return 0.;vec4 s=texture2D(tOcS,u);return (s.r+s.g)*f;}
+float ocnH(vec2 wp){vec2 u=(wp-uOcC.xy)*uOcC.z+.5,b=min(u,1.-u);float f=smoothstep(0.,.09,min(b.x,b.y))*uOcC.w;if(f<=0.)return 0.;vec4 s=texture2D(tOcS,u);float h=s.r+s.g,a=abs(h),k=max(a-3.,0.);return sign(h)*(min(a,3.)+k/(1.+k*.3333))*f;}
 `;
 const floatOK=()=>renderer.capabilities.isWebGL2&&(renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float'));
 const tierNow=()=>O.force>=0?O.force:(floatOK()?clamp(LOOK.q|0,0,2):0);
@@ -4404,7 +4404,7 @@ function build(tier){dispose();const C=TIERS[tier];R={tier,C};O.tier=tier;
       vec2 fa=vec2(0.);float H(vec2 o,float k){vec4 t=texture2D(tC,vUv+o*uPx);fa+=t.ba*k;return t.r+t.g;}
       void main(){vec4 c=texture2D(tC,vUv);float e=H(vec2(1.,0.),.125),w=H(vec2(-1.,0.),.125),n=H(vec2(0.,1.),.125),s=H(vec2(0.,-1.),.125),ne=H(vec2(1.,1.),.0625),nw=H(vec2(-1.,1.),.0625),se=H(vec2(1.,-1.),.0625),sw=H(vec2(-1.,-1.),.0625);
         c.ba=c.ba*.25+fa;   // 泡沫／氣泡取 3×3 平滑（去掉格點花紋）
-        vec2 g=vec2(2.*(e-w)+ne-nw+se-sw,2.*(n-s)+ne+nw-se-sw)*(uP.x*.25),b=min(vUv,1.-vUv);float fd=smoothstep(0.,.09,min(b.x,b.y)),r=length(vUv-.5)*uP.z;
+        vec2 g=vec2(2.*(e-w)+ne-nw+se-sw,2.*(n-s)+ne+nw-se-sw)*(uP.x*.25),b=min(vUv,1.-vUv);float fd=smoothstep(0.,.09,min(b.x,b.y)),r=length(vUv-.5)*uP.z,lk=max(abs(c.r+c.g)-3.,0.);g/=(1.+lk*.3333)*(1.+lk*.3333);
         gl_FragColor=vec4(g*fd*(1.+uP.y*smoothstep(70.,360.,r)),c.b*fd,c.a*fd);}`},NB));
   // 波源：instanced 方片畫進 q 貼圖（加法）。iA＝中心 xz、半徑 ru rv；iB＝角度、形狀（0 高斯 1 墨西哥帽：淨體積 0）；iC＝這一幀的量（長波位移、短波位移、氣泡、泡沫／油），畫的時候乘 1/dt 變成速率
   {const NS=720,base=new THREE.PlaneGeometry(2,2),g=new THREE.InstancedBufferGeometry();g.index=base.index;g.setAttribute('position',base.attributes.position);
@@ -4421,7 +4421,8 @@ function build(tier){dispose();const C=TIERS[tier];R={tier,C};O.tier=tier;
   pm.defines={SEAQ:Math.max(1,LOOK.q),OCN:tier};pm.customProgramCacheKey=()=>'ocn'+pm.defines.SEAQ+'_'+pm.defines.OCN;
   pm.onBeforeCompile=sh=>{sm.onBeforeCompile(sh);sh.uniforms.tOcS=OU.tOcS;sh.uniforms.tOcD=OU.tOcD;sh.uniforms.uOcC=OU.uOcC;sh.uniforms.uOcB=OU.uOcB;
     const v0=sh.vertexShader,f0=sh.fragmentShader;
-    sh.vertexShader='uniform sampler2D tOcS;uniform vec4 uOcC;uniform vec2 uOcB;varying vec2 vOu;\n'+v0.replace('#include <project_vertex>',`{vec2 owp=(modelMatrix*vec4(position,1.)).xz;vOu=(owp-uOcC.xy)*uOcC.z+.5;vec2 ob=min(vOu,1.-vOu);vec4 os=texture2D(tOcS,vOu);transformed.y+=(os.r+os.g)*smoothstep(0.,.09,min(ob.x,ob.y))*(1.+uOcB.x*smoothstep(70.,360.,length(vOu-.5)*uOcB.y));}
+    sh.vertexShader='uniform sampler2D tOcS;uniform vec4 uOcC;uniform vec2 uOcB;varying vec2 vOu;\n'+v0.replace('#include <project_vertex>',`{vec2 owp=(modelMatrix*vec4(position,1.)).xz;vOu=(owp-uOcC.xy)*uOcC.z+.5;vec2 ob=min(vOu,1.-vOu);vec4 os=texture2D(tOcS,vOu);float oh=os.r+os.g,oa=abs(oh),ok=max(oa-3.,0.);oh=sign(oh)*(min(oa,3.)+ok/(1.+ok*.3333));   // 柔性限幅：超過 3 m 的部分壓縮，極限約 6 m（事件疊加時不出現尖塔）
+      transformed.y+=oh*smoothstep(0.,.09,min(ob.x,ob.y))*(1.+uOcB.x*smoothstep(70.,360.,length(vOu-.5)*uOcB.y));}
 #include <project_vertex>`);
     sh.fragmentShader='uniform sampler2D tOcD;varying vec2 vOu;\n'+f0.replace('vec3 nW=normalize(vec3(gw.x,1.,gw.y))',`{vec4 od=texture2D(tOcD,vOu);gw-=od.xy;float fo=max(od.a,0.),oi=clamp(-od.a,0.,1.),ae=od.b;
       if(fo+oi+ae>.004){vec2 wq=w+(tp.xy-.5)*34.;   // 泡沫花紋：三層不同尺度、不同旋轉角的噪聲（互不整除），取樣位置再用大尺度貼圖與上一層扭曲 → 俯視看不出重複的小捲圈
@@ -4517,8 +4518,8 @@ function wall(ax,az,bx,bz,H,side,o){o=o||{};const dx=bx-ax,dz=bz-az,len=Math.hyp
   for(let i=0;i<n;i++){const t=rnd(),sd=side||(rnd()<.5?1:-1),vo=V*rr(.3,.8),vu=V*rr(.55,1.15),s=clamp(H*rr(.12,.3),1.5,14),j=rs()*2;
     spray(ax+dx*t+nx*sd*rr(0,2),rr(-.3,1),az+dz*t+nz*sd*rr(0,2),nx*sd*vo+dx/len*j,vu,nz*sd*vo+dz/len*j,rr(.85,1.2)*(vu/G0*1.1+1),s*.6,s*1.8,rr(.25,.42),rnd()<.65?2:1,rr(.6,.92))}
   for(let i=cnt(n*.25);i>0;i--){const t=rnd(),sd=side||(rnd()<.5?1:-1);mist(ax+dx*t+nx*sd*rr(0,H*.3),rr(1,H*.6),az+dz*t+nz*sd*rr(0,H*.3),nx*sd*rr(2,8),rr(0,4),nz*sd*rr(2,8),rr(3,7),H*rr(.15,.3),H*rr(.4,.8),rr(.25,.5))}
-  const m=Math.max(1,Math.round(len/20));for(let i=0;i<=m;i++){const t=i/m,x=ax+dx*t,z=az+dz*t,r=clamp(H*.5,7,22),T=2.5*Math.sqrt(r/G0);
-    pulse(x,z,r,-clamp(H*.07,.3,4),true);osc(x,z,r*1.2,clamp(H*.1,.3,5),T*1.8,T*2.4,T*.4);foamAdd(x,z,r*1.6,1.1,.8)}}
+  const m=Math.max(1,Math.round(len/26));for(let i=0;i<=m;i++){const t=i/m,x=ax+dx*t,z=az+dz*t,r=clamp(H*.5,7,22),T=2.5*Math.sqrt(r/G0);
+    pulse(x,z,r,-clamp(H*.05,.3,2.5),true);osc(x,z,r*1.2,clamp(H*.06,.3,3),T*1.8,T*2.4,T*.4);foamAdd(x,z,r*1.6,1.1,.8)}}
 // 氣泡湧出（沉沒點、吸入後）：水面小水花＋泡沫＋乳青色氣泡區
 function bubbles(x,z,r,pw){for(let i=cnt(3+6*pw);i>0;i--){const a=rnd()*TAU,rad=r*Math.sqrt(rnd());spray(x+Math.cos(a)*rad,.1,z+Math.sin(a)*rad,rs()*1.5,rr(2,5.5)*(.6+.5*pw),rs()*1.5,rr(.7,1.4),rr(.6,1.2),rr(1.6,3.2),.5,1,rr(.45,.8))}
   foamAdd(x+rs()*r*.4,z+rs()*r*.4,r*rr(.5,.9),.3*pw,.8*pw);pulse(x+rs()*r*.5,z+rs()*r*.5,Math.max(5,r*.4),rr(.05,.3)*pw)}
@@ -4534,9 +4535,9 @@ function airJet(p,dir,pw,dur){const P0=p.clone(),D=dir.clone().normalize();
 // 爆炸的水面序列：閃白環（衝擊波掠過，水面瞬間泛白）→ 水丘 → 水柱 → 基浪 → 巨浪環。E＝相對能量（魚雷約 1、殉爆約 8–20）
 function blastWater(x,z,E,o){o=o||{};const s=Math.pow(E,1/3),r=clamp(6.5*s,4,34),H=clamp(52*Math.pow(E,.3),14,190);
   R.dec.add(3,x,z,r*.8,clamp(70*s,40,420),.32+.1*s,.6,1);foamAdd(x,z,clamp(26*s,16,150),.16,0);
-  pulse(x,z,r*1.6,clamp(1.6*s,.6,7));for(let i=cnt(12+10*s);i>0;i--){const a=rnd()*TAU,rad=r*1.3*Math.sqrt(rnd());spray(x+Math.cos(a)*rad,.2,z+Math.sin(a)*rad,Math.cos(a)*rr(1,5),rr(6,14)*s,Math.sin(a)*rr(1,5),rr(.9,1.6),r*.3,r*.9,.5,1,rr(.5,.8))}
+  pulse(x,z,r*1.6,clamp(1.6*s,.6,3.5));for(let i=cnt(12+10*s);i>0;i--){const a=rnd()*TAU,rad=r*1.3*Math.sqrt(rnd());spray(x+Math.cos(a)*rad,.2,z+Math.sin(a)*rad,Math.cos(a)*rr(1,5),rr(6,14)*s,Math.sin(a)*rr(1,5),rr(.9,1.6),r*.3,r*.9,.5,1,rr(.5,.8))}
   if(!o.noCol)column(x,z,r,H,{delay:.12,alb:o.alb,n:o.n});
-  const T=clamp(3.2*Math.sqrt(s),2.6,7.5);osc(x,z,clamp(r*3.4,16,75),clamp(1.5*s,.8,7.5),T,T*2.2,.25);if(!R.s)R.dec.add(0,x,z,r*2,r*11,5+s*2,.5,1.4);later(.5,()=>foamAdd(x,z,r*2.5,1.3,1.2))}
+  const T=clamp(3.2*Math.sqrt(s),2.6,7.5);osc(x,z,clamp(r*3.4,16,75),clamp(1.5*s,.8,3.8),T,T*2.2,.25);if(!R.s)R.dec.add(0,x,z,r*2,r*11,5+s*2,.5,1.4);later(.5,()=>foamAdd(x,z,r*2.5,1.3,1.2))}
 // 一段時間的漏油（負的泡沫通道，俯視是深色油膜）
 function oilLeak(x,z,r,dur,rate){emitter(dur,(u,dt)=>{oilAdd(x+rs()*r*.4,z+rs()*r*.4,r*(.5+.9*u),rate*dt*(1-.6*u))})}
 
@@ -4552,7 +4553,7 @@ function velAt(s,p,dt,out){_d.copy(p).applyMatrix4(s.inv).applyMatrix4(s.Mp);ret
 // 水線上一點（px,pz）、朝外單位向量（ox,oz）、船殼在該點的速度：泡沫、舷側噴霧（船殼壓進水裡）、出水瀉水（船殼往上離水）
 function wlSide(px,pz,ox,oz,v,dz,dt,wet){const sp=v.length(),vo=v.x*ox+v.z*oz,vin=Math.max(-v.y,0)*.8+Math.max(vo,0);
   if(!R.s){if(sp>.2&&!O.pre&&rnd()<dt*clamp(sp*.45,.05,1.2))R.dec.add(1,px+ox*2,pz+oz*2,dz*.9,dz*2.4,rr(6,11),clamp(.35+sp*.15,.35,.85),2)}else   // 省電：沒有模擬網格，水線泡沫用貼花
-  if(sp>.06){const e=Math.max(0,sp-.25),Rq=Math.max(11,R.C.dx*1.15),q=clamp((vo-.8*v.y)*dz*K.sideGain*K.srcGain*.5/(Math.PI*Rq*Rq),-3,3)*dt,Rf=Math.max(dz*.9,R.C.dx*1.15);   // 船殼側向／上下運動推開或吸回的水（橫搖時兩舷一正一負）
+  if(sp>.06){const e=Math.max(0,sp-.25),Rq=Math.max(11,R.C.dx*1.15),q=clamp((vo-.8*v.y)*dz*K.sideGain*K.srcGain*.5/(Math.PI*Rq*Rq),-1,1)*dt,Rf=Math.max(dz*.9,R.C.dx*1.15);   // 船殼側向／上下運動推開或吸回的水（橫搖時兩舷一正一負）
     splat(px+ox*Rq*.6,pz+oz*Rq*.6,Rq,Rq,0,0,q*.65,q*.35,0,0);splat(px+ox*2,pz+oz*2,Rf,Rf,0,0,0,0,.12*Math.min(1,sp*.3)*dt,K.foamGain*clamp(.03+.22*e*e,0,1.6)*(wet?1.8:1)*dt)}
   if(O.pre)return;
   if(vin>1){let n=cnt(clamp((vin-1)*7,0,36)*dz/4.4*dt*(wet?1.5:1)+0);for(;n>0;n--){const j=rs()*dz*.5,V=vin*rr(.9,1.8)+2,s=clamp(rr(.9,1.9)+vin*.18,.8,5);
@@ -4564,7 +4565,7 @@ function wlSide(px,pz,ox,oz,v,dz,dt,wet){const sp=v.length(),vo=v.x*ox+v.z*oz,vi
 // 每站水線資料（R1 的 surf 布局：[xa,ya,za,xb,yb,zb,A,dAdt]×NS）→ 排水波源＋水線特效
 function surfSources(surf,NS,stZ,stDz,dt){for(let i=0;i<NS;i++){const o=i*8,xa=surf[o];if(xa!==xa)continue;const za=surf[o+2],xb=surf[o+3],zb=surf[o+5],dz=stDz?stDz[i]:4.4,s=bodyAtZ(stZ[i]);
     let ox=xa-xb,oz=za-zb;const w=Math.hypot(ox,oz);if(w<.05)continue;ox/=w;oz/=w;
-    const Q=surf[o+7]*dz*K.srcGain;if(Q>.5||Q<-.5){const Rq=clamp(w*.36,Math.max(dz*1.3,R.C.dx*1.15),15),q=clamp(Q*.5/(Math.PI*Rq*Rq),-4,4)*dt;splat(xa+ox*Rq*.5,za+oz*Rq*.5,Rq,Rq,0,0,q*.65,q*.35,0,0);splat(xb-ox*Rq*.5,zb-oz*Rq*.5,Rq,Rq,0,0,q*.65,q*.35,0,0)}   // 半徑取約半個船寬：能量落在傳得遠的長波
+    const Q=surf[o+7]*dz*K.srcGain;if(Q>.5||Q<-.5){const Rq=clamp(w*.36,Math.max(dz*1.3,R.C.dx*1.15),15),q=clamp(Q*.5/(Math.PI*Rq*Rq),-1.5,1.5)*dt;splat(xa+ox*Rq*.5,za+oz*Rq*.5,Rq,Rq,0,0,q*.65,q*.35,0,0);splat(xb-ox*Rq*.5,zb-oz*Rq*.5,Rq,Rq,0,0,q*.65,q*.35,0,0)}   // 半徑取約半個船寬：能量落在傳得遠的長波
     if(s&&dt>0){velAt(s,_a.set(xa,surf[o+1],za),dt,_b);wlSide(xa,za,ox,oz,_b,dz,dt,deckWet[i*2]);velAt(s,_a.set(xb,surf[o+4],zb),dt,_b);wlSide(xb,zb,-ox,-oz,_b,dz,dt,deckWet[i*2+1])}}}
 // 通用剛體（非 R1 路徑：其他艦、測試）：addBody(id,{dk,T,z0,z1[,n]}) 以甲板表建剖面多邊形，setBody(id,Matrix4) 後由這裡自己算每站水線
 const GB=new Map();
@@ -4656,13 +4657,13 @@ const EVW={
     if(s&&ctx&&ctx.surf&&ctx.stZ){let i0=-1,i1=-1;for(let i=0;i<ctx.NS;i++){if(ctx.stZ[i]<s.z0||ctx.stZ[i]>s.z1||ctx.surf[i*8]!==ctx.surf[i*8])continue;if(i0<0)i0=i;i1=i}
       if(i0>=0&&i1>i0){const S=ctx.surf,a=i0*8,b=i1*8,cx=(S[a]+S[a+3]+S[b]+S[b+3])/4,cz=(S[a+2]+S[a+5]+S[b+2]+S[b+5])/4;
         for(const k of [0,3]){const ax=S[a+k],az=S[a+k+2],bx=S[b+k],bz=S[b+k+2],sd=((bx-ax)*(az-cz)-(bz-az)*(ax-cx))>0?1:-1;wall(ax,az,bx,bz,H,sd,{})}   // 往外側噴
-        osc(cx,cz,clamp(r*2,24,66),clamp(H*.12,1,6),6.5,12,.2);return}}
+        osc(cx,cz,clamp(r*2,24,66),clamp(H*.1,1,4.5),6.5,12,.2);return}}
     crown(e.p[0],e.p[2],r,v,{n:1.6});osc(e.p[0],e.p[2],clamp(r*1.5,14,50),clamp(H*.1,.8,5),5.5,10,.2)},
   deckEdge(e,ctx){const i=nearSt(ctx,e.z);if(i<0)return;const k=i*2+(e.side>0?1:0);for(let j=-1;j<=1;j++)if(k+j*2>=0)deckWet[k+j*2]=1;if(O.old>0)return;const o=i*8+(e.side>0?3:0),s=ctx.surf;if(s[o]===s[o])foamAdd(s[o],s[o+2],9,1.5,.8)},
   capsize(e,ctx){if(O.old>0||!ctx||!ctx.surf)return;for(let i=0;i<ctx.NS;i+=3){const o=i*8,s=ctx.surf;if(s[o]!==s[o])continue;later(rnd()*3,()=>bubbles((s[o]+s[o+3])/2+rs()*8,(s[o+2]+s[o+5])/2+rs()*8,9,1.5))}},
   // 完全沒入：吸入漩渦 → 回湧 → 斷續冒泡 → 油膜
   submerged(e){if(!e.p)return;const x=e.p[0],z=e.p[2],r=clamp(e.r||18,8,45);if(O.old>0){oilAdd(x,z,r*(1.5+Math.min(O.old,80)*.03),clamp(O.old*.02,.2,1.1));return}
-    suction(x,z,r,3.2,clamp(r*.16,1.5,6));emitter(26,(u,dt)=>{if(rnd()<dt*(3.5-3*u))bubbles(x+rs()*r,z+rs()*r,r*rr(.25,.5),1.6*(1-.7*u))},3.2);oilLeak(x,z,r*1.2,70,.035)},
+    suction(x,z,r,3.2,clamp(r*.12,1.2,3.2));emitter(26,(u,dt)=>{if(rnd()<dt*(3.5-3*u))bubbles(x+rs()*r,z+rs()*r,r*rr(.25,.5),1.6*(1-.7*u))},3.2);oilLeak(x,z,r*1.2,70,.035)},
   bottom(e){if(O.old>0||!e.p)return;const x=e.p[0],z=e.p[2];later(9,()=>{foamAdd(x,z,26,1.2,2.2);pulse(x,z,24,.8);for(let i=0;i<8;i++)later(i*.5,()=>bubbles(x+rs()*16,z+rs()*16,9,1.8));oilLeak(x,z,34,40,.05)})}};
 function onEvent(e,ctx){if(!e||!e.type)return;begin();const h=EVW[e.type];if(h)h(e,ctx||RCc)}
 O.onEv=[];let RCc=null;const fired=new Set(),evKey=e=>e.type+'|'+e.t+'|'+(e.b==null?'':e.b)+'|'+(e.id==null?'':e.id)+'|'+(e.z==null?'':e.z)+'|'+(e.lp?e.lp.join(','):'');   // R1 每次傳進來的是事件的副本 → 用內容當鍵去重
@@ -4753,8 +4754,8 @@ function steamVent(lp,pw,dur){const L=lp.clone?lp.clone():V3(lp[0],lp[1],lp[2]);
 // 裂縫閃光（0–0.45 s）→ 起爆閃白＋火球（白熱核心、橘色外焰、黑煙球）→ 蕈狀雲（柱＋帽，約 40 秒升到數百公尺）→ 海面衝擊波環 → 帶煙尾的碎片、二次爆炸 → 火雨落海（水花在 OCEAN 的 mag 事件）
 function magFx(e){const lp=e.lp?V3(e.lp[0],e.lp[1],e.lp[2]):null,P0=V3(e.p[0],Math.max(4,e.p[1]),e.p[2]),s=Math.cbrt((e.yield||800)/600),Rf=52*s,t0=.45;
   for(let i=0;i<9;i++)later(i*.05+rnd()*.03,()=>{const q=_q.copy(P0);if(lp&&I.shipToWorld(_d.set(lp.x+rs()*12,lp.y+rr(2,9),lp.z+rs()*26),_p))q.copy(_p);q.y=Math.max(q.y,1.5);
-    fire(q.x,q.y,q.z,rs()*4,rr(6,16),rs()*4,rr(.25,.5),rr(4,8),rr(10,18),rr(1.5,2),5,.05,1.5,-1);for(let j=fc(5);j>0;j--)spark(q.x,q.y,q.z,rs()*18,rr(14,40),rs()*18,rr(.6,1.4),rr(.4,.8),1.4,.8);flash(.06+i*.012,.12)});
-  later(t0,()=>{const x=P0.x,y=P0.y,z=P0.z;flash(1.05,.55);
+    fire(q.x,q.y,q.z,rs()*4,rr(6,16),rs()*4,rr(.25,.5),rr(4,8),rr(10,18),rr(1.5,2),5,.05,1.5,-1);for(let j=fc(5);j>0;j--)spark(q.x,q.y,q.z,rs()*18,rr(14,40),rs()*18,rr(.6,1.4),rr(.4,.8),1.4,.8);flash(.03+i*.008,.1)});
+  later(t0,()=>{const x=P0.x,y=P0.y,z=P0.z;flash(.62,.32);
     for(let i=fc(3);i>0;i--)fire(x,y+Rf*.2,z,0,6,0,.45,Rf*1.6,Rf*3.4,2.2,4.5,.3,1,0);
     for(let i=fc(58);i>0;i--){_d.set(rs(),rs()*.7+.45,rs()).normalize();const v=rr(22,64)*s;fire(x+_d.x*Rf*.25,y+Math.abs(_d.y)*Rf*.25,z+_d.z*Rf*.25,_d.x*v,_d.y*v,_d.z*v,rr(10,15),Rf*.5,Rf*rr(1.1,1.6),rr(1.6,2.2),rr(.5,.9),.04,1.2,-1.3)}
     for(let i=fc(40);i>0;i--){_d.set(rs(),rs()*.6+.35,rs()).normalize();const v=rr(60,115)*s;fire(x,y,z,_d.x*v,_d.y*v,_d.z*v,rr(1.8,3),Rf*.3,Rf*rr(.7,1.1),rr(1.2,1.5),1.4,.03,2.2,-.6)}
@@ -4770,7 +4771,7 @@ function magFx(e){const lp=e.lp?V3(e.lp[0],e.lp[1],e.lp[2]):null,P0=V3(e.p[0],Ma
       else smoke(x+rs()*Rf*.25,rr(4,30),z+rs()*Rf*.25,rs()*4,rr(22,38)*s,rs()*4,rr(18,30),Rf*.35,Rf*rr(.9,1.4),rr(.03,.09),rr(.6,.85),.5,-.5)}},.3);
     later(.9,()=>{for(let i=fc(64);i>0;i--){const a=rnd()*TAU,q=Math.sqrt(rnd()),vr=rr(5,17)*s*q;fire(x+Math.cos(a)*Rf*.4*q,y+Rf*rr(.3,.9),z+Math.sin(a)*Rf*.4*q,Math.cos(a)*vr,rr(52,82)*s,Math.sin(a)*vr,rr(30,46),Rf*.7,Rf*rr(1.9,2.7),rr(.7,1.3),.45,rr(.05,.13),.42,-.85)}});
     // 二次爆炸：彈藥陸續誘爆
-    for(let i=0;i<5;i++)later(rr(1,6.5),()=>{let q=null;if(lp&&I.shipToWorld(_d.set(lp.x+rs()*14,lp.y+rr(3,12),lp.z+rs()*42),_p)&&_p.y>1)q=_p;else q=_p.set(x+rs()*40,rr(20,90),z+rs()*40);boomFx(q.x,q.y,q.z,rr(9,17));flash(.1,.25)})})}
+    for(let i=0;i<5;i++)later(rr(1,6.5),()=>{let q=null;if(lp&&I.shipToWorld(_d.set(lp.x+rs()*14,lp.y+rr(3,12),lp.z+rs()*42),_p)&&_p.y>1)q=_p;else q=_p.set(x+rs()*40,rr(20,90),z+rs()*40);boomFx(q.x,q.y,q.z,rr(9,17));flash(.06,.2)})})}
 // ---------- 命中（魚雷／炸彈／飛彈；水的部分在 OCEAN）----------
 function hitFx(e){const p=e.p,E=e.E||1,w=e.w,lp=e.lp;if(w==='near')return;
   if(w==='torp'){boomFx(p[0],Math.max(2,p[1]+4),p[2],6*Math.sqrt(E),{n:.7});for(let i=fc(8);i>0;i--)smoke(p[0]+rs()*3,rr(2,10),p[2]+rs()*3,rs()*3,rr(8,20),rs()*3,rr(5,9),4,rr(12,18),rr(.03,.08),rr(.5,.75),.8,-.2);flash(.05,.2);return}
