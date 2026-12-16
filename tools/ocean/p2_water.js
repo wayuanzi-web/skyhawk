@@ -33,8 +33,8 @@ function wall(ax,az,bx,bz,H,side,o){o=o||{};const dx=bx-ax,dz=bz-az,len=Math.hyp
   for(let i=0;i<n;i++){const t=rnd(),sd=side||(rnd()<.5?1:-1),vo=V*rr(.3,.8),vu=V*rr(.55,1.15),s=clamp(H*rr(.12,.3),1.5,14),j=rs()*2;
     spray(ax+dx*t+nx*sd*rr(0,2),rr(-.3,1),az+dz*t+nz*sd*rr(0,2),nx*sd*vo+dx/len*j,vu,nz*sd*vo+dz/len*j,rr(.85,1.2)*(vu/G0*1.1+1),s*.6,s*1.8,rr(.25,.42),rnd()<.65?2:1,rr(.6,.92))}
   for(let i=cnt(n*.25);i>0;i--){const t=rnd(),sd=side||(rnd()<.5?1:-1);mist(ax+dx*t+nx*sd*rr(0,H*.3),rr(1,H*.6),az+dz*t+nz*sd*rr(0,H*.3),nx*sd*rr(2,8),rr(0,4),nz*sd*rr(2,8),rr(3,7),H*rr(.15,.3),H*rr(.4,.8),rr(.25,.5))}
-  const m=Math.max(1,Math.round(len/20));for(let i=0;i<=m;i++){const t=i/m,x=ax+dx*t,z=az+dz*t,r=clamp(H*.5,7,22),T=2.5*Math.sqrt(r/G0);
-    pulse(x,z,r,-clamp(H*.07,.3,4),true);osc(x,z,r*1.2,clamp(H*.1,.3,5),T*1.8,T*2.4,T*.4);foamAdd(x,z,r*1.6,1.1,.8)}}
+  const m=Math.max(1,Math.round(len/26));for(let i=0;i<=m;i++){const t=i/m,x=ax+dx*t,z=az+dz*t,r=clamp(H*.5,7,22),T=2.5*Math.sqrt(r/G0);
+    pulse(x,z,r,-clamp(H*.05,.3,2.5),true);osc(x,z,r*1.2,clamp(H*.06,.3,3),T*1.8,T*2.4,T*.4);foamAdd(x,z,r*1.6,1.1,.8)}}
 // 氣泡湧出（沉沒點、吸入後）：水面小水花＋泡沫＋乳青色氣泡區
 function bubbles(x,z,r,pw){for(let i=cnt(3+6*pw);i>0;i--){const a=rnd()*TAU,rad=r*Math.sqrt(rnd());spray(x+Math.cos(a)*rad,.1,z+Math.sin(a)*rad,rs()*1.5,rr(2,5.5)*(.6+.5*pw),rs()*1.5,rr(.7,1.4),rr(.6,1.2),rr(1.6,3.2),.5,1,rr(.45,.8))}
   foamAdd(x+rs()*r*.4,z+rs()*r*.4,r*rr(.5,.9),.3*pw,.8*pw);pulse(x+rs()*r*.5,z+rs()*r*.5,Math.max(5,r*.4),rr(.05,.3)*pw)}
@@ -50,9 +50,9 @@ function airJet(p,dir,pw,dur){const P0=p.clone(),D=dir.clone().normalize();
 // 爆炸的水面序列：閃白環（衝擊波掠過，水面瞬間泛白）→ 水丘 → 水柱 → 基浪 → 巨浪環。E＝相對能量（魚雷約 1、殉爆約 8–20）
 function blastWater(x,z,E,o){o=o||{};const s=Math.pow(E,1/3),r=clamp(6.5*s,4,34),H=clamp(52*Math.pow(E,.3),14,190);
   R.dec.add(3,x,z,r*.8,clamp(70*s,40,420),.32+.1*s,.6,1);foamAdd(x,z,clamp(26*s,16,150),.16,0);
-  pulse(x,z,r*1.6,clamp(1.6*s,.6,7));for(let i=cnt(12+10*s);i>0;i--){const a=rnd()*TAU,rad=r*1.3*Math.sqrt(rnd());spray(x+Math.cos(a)*rad,.2,z+Math.sin(a)*rad,Math.cos(a)*rr(1,5),rr(6,14)*s,Math.sin(a)*rr(1,5),rr(.9,1.6),r*.3,r*.9,.5,1,rr(.5,.8))}
+  pulse(x,z,r*1.6,clamp(1.6*s,.6,3.5));for(let i=cnt(12+10*s);i>0;i--){const a=rnd()*TAU,rad=r*1.3*Math.sqrt(rnd());spray(x+Math.cos(a)*rad,.2,z+Math.sin(a)*rad,Math.cos(a)*rr(1,5),rr(6,14)*s,Math.sin(a)*rr(1,5),rr(.9,1.6),r*.3,r*.9,.5,1,rr(.5,.8))}
   if(!o.noCol)column(x,z,r,H,{delay:.12,alb:o.alb,n:o.n});
-  const T=clamp(3.2*Math.sqrt(s),2.6,7.5);osc(x,z,clamp(r*3.4,16,75),clamp(1.5*s,.8,7.5),T,T*2.2,.25);if(!R.s)R.dec.add(0,x,z,r*2,r*11,5+s*2,.5,1.4);later(.5,()=>foamAdd(x,z,r*2.5,1.3,1.2))}
+  const T=clamp(3.2*Math.sqrt(s),2.6,7.5);osc(x,z,clamp(r*3.4,16,75),clamp(1.5*s,.8,3.8),T,T*2.2,.25);if(!R.s)R.dec.add(0,x,z,r*2,r*11,5+s*2,.5,1.4);later(.5,()=>foamAdd(x,z,r*2.5,1.3,1.2))}
 // 一段時間的漏油（負的泡沫通道，俯視是深色油膜）
 function oilLeak(x,z,r,dur,rate){emitter(dur,(u,dt)=>{oilAdd(x+rs()*r*.4,z+rs()*r*.4,r*(.5+.9*u),rate*dt*(1-.6*u))})}
 
@@ -68,7 +68,7 @@ function velAt(s,p,dt,out){_d.copy(p).applyMatrix4(s.inv).applyMatrix4(s.Mp);ret
 // 水線上一點（px,pz）、朝外單位向量（ox,oz）、船殼在該點的速度：泡沫、舷側噴霧（船殼壓進水裡）、出水瀉水（船殼往上離水）
 function wlSide(px,pz,ox,oz,v,dz,dt,wet){const sp=v.length(),vo=v.x*ox+v.z*oz,vin=Math.max(-v.y,0)*.8+Math.max(vo,0);
   if(!R.s){if(sp>.2&&!O.pre&&rnd()<dt*clamp(sp*.45,.05,1.2))R.dec.add(1,px+ox*2,pz+oz*2,dz*.9,dz*2.4,rr(6,11),clamp(.35+sp*.15,.35,.85),2)}else   // 省電：沒有模擬網格，水線泡沫用貼花
-  if(sp>.06){const e=Math.max(0,sp-.25),Rq=Math.max(11,R.C.dx*1.15),q=clamp((vo-.8*v.y)*dz*K.sideGain*K.srcGain*.5/(Math.PI*Rq*Rq),-3,3)*dt,Rf=Math.max(dz*.9,R.C.dx*1.15);   // 船殼側向／上下運動推開或吸回的水（橫搖時兩舷一正一負）
+  if(sp>.06){const e=Math.max(0,sp-.25),Rq=Math.max(11,R.C.dx*1.15),q=clamp((vo-.8*v.y)*dz*K.sideGain*K.srcGain*.5/(Math.PI*Rq*Rq),-1,1)*dt,Rf=Math.max(dz*.9,R.C.dx*1.15);   // 船殼側向／上下運動推開或吸回的水（橫搖時兩舷一正一負）
     splat(px+ox*Rq*.6,pz+oz*Rq*.6,Rq,Rq,0,0,q*.65,q*.35,0,0);splat(px+ox*2,pz+oz*2,Rf,Rf,0,0,0,0,.12*Math.min(1,sp*.3)*dt,K.foamGain*clamp(.03+.22*e*e,0,1.6)*(wet?1.8:1)*dt)}
   if(O.pre)return;
   if(vin>1){let n=cnt(clamp((vin-1)*7,0,36)*dz/4.4*dt*(wet?1.5:1)+0);for(;n>0;n--){const j=rs()*dz*.5,V=vin*rr(.9,1.8)+2,s=clamp(rr(.9,1.9)+vin*.18,.8,5);
@@ -80,7 +80,7 @@ function wlSide(px,pz,ox,oz,v,dz,dt,wet){const sp=v.length(),vo=v.x*ox+v.z*oz,vi
 // 每站水線資料（R1 的 surf 布局：[xa,ya,za,xb,yb,zb,A,dAdt]×NS）→ 排水波源＋水線特效
 function surfSources(surf,NS,stZ,stDz,dt){for(let i=0;i<NS;i++){const o=i*8,xa=surf[o];if(xa!==xa)continue;const za=surf[o+2],xb=surf[o+3],zb=surf[o+5],dz=stDz?stDz[i]:4.4,s=bodyAtZ(stZ[i]);
     let ox=xa-xb,oz=za-zb;const w=Math.hypot(ox,oz);if(w<.05)continue;ox/=w;oz/=w;
-    const Q=surf[o+7]*dz*K.srcGain;if(Q>.5||Q<-.5){const Rq=clamp(w*.36,Math.max(dz*1.3,R.C.dx*1.15),15),q=clamp(Q*.5/(Math.PI*Rq*Rq),-4,4)*dt;splat(xa+ox*Rq*.5,za+oz*Rq*.5,Rq,Rq,0,0,q*.65,q*.35,0,0);splat(xb-ox*Rq*.5,zb-oz*Rq*.5,Rq,Rq,0,0,q*.65,q*.35,0,0)}   // 半徑取約半個船寬：能量落在傳得遠的長波
+    const Q=surf[o+7]*dz*K.srcGain;if(Q>.5||Q<-.5){const Rq=clamp(w*.36,Math.max(dz*1.3,R.C.dx*1.15),15),q=clamp(Q*.5/(Math.PI*Rq*Rq),-1.5,1.5)*dt;splat(xa+ox*Rq*.5,za+oz*Rq*.5,Rq,Rq,0,0,q*.65,q*.35,0,0);splat(xb-ox*Rq*.5,zb-oz*Rq*.5,Rq,Rq,0,0,q*.65,q*.35,0,0)}   // 半徑取約半個船寬：能量落在傳得遠的長波
     if(s&&dt>0){velAt(s,_a.set(xa,surf[o+1],za),dt,_b);wlSide(xa,za,ox,oz,_b,dz,dt,deckWet[i*2]);velAt(s,_a.set(xb,surf[o+4],zb),dt,_b);wlSide(xb,zb,-ox,-oz,_b,dz,dt,deckWet[i*2+1])}}}
 // 通用剛體（非 R1 路徑：其他艦、測試）：addBody(id,{dk,T,z0,z1[,n]}) 以甲板表建剖面多邊形，setBody(id,Matrix4) 後由這裡自己算每站水線
 const GB=new Map();

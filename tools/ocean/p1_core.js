@@ -32,7 +32,7 @@ const dummy=new THREE.DataTexture(new Uint8Array([0,0,0,0]),1,1);dummy.needsUpda
 const OU={tOcS:{value:dummy},tOcD:{value:dummy},uOcC:{value:new THREE.Vector4(0,0,1,0)},uOcB:{value:new THREE.Vector2(0,1)},uTime:{value:0},uWind:{value:V3(-2,0,1.2)},uSunW:{value:SUND},uAmb:{value:V3(.4,.44,.5)},uSun:{value:V3(.6,.6,.55)},uSunY:{value:SUND.y}};
 CINE.hooks.push(L=>{const s=L.sunI/Math.PI;OU.uAmb.value.set(L.up[0]*.78+L.dn[0]*.22,L.up[1]*.78+L.dn[1]*.22,L.up[2]*.78+L.dn[2]*.22);OU.uSun.value.set(s*L.sun[0],s*L.sun[1],s*L.sun[2])});CINE.hooks[CINE.hooks.length-1](CINE.cur);
 const GL_H=`uniform sampler2D tOcS;uniform vec4 uOcC;
-float ocnH(vec2 wp){vec2 u=(wp-uOcC.xy)*uOcC.z+.5,b=min(u,1.-u);float f=smoothstep(0.,.09,min(b.x,b.y))*uOcC.w;if(f<=0.)return 0.;vec4 s=texture2D(tOcS,u);return (s.r+s.g)*f;}
+float ocnH(vec2 wp){vec2 u=(wp-uOcC.xy)*uOcC.z+.5,b=min(u,1.-u);float f=smoothstep(0.,.09,min(b.x,b.y))*uOcC.w;if(f<=0.)return 0.;vec4 s=texture2D(tOcS,u);float h=s.r+s.g,a=abs(h),k=max(a-3.,0.);return sign(h)*(min(a,3.)+k/(1.+k*.3333))*f;}
 `;
 const floatOK=()=>renderer.capabilities.isWebGL2&&(renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float'));
 const tierNow=()=>O.force>=0?O.force:(floatOK()?clamp(LOOK.q|0,0,2):0);
@@ -165,7 +165,7 @@ function build(tier){dispose();const C=TIERS[tier];R={tier,C};O.tier=tier;
       vec2 fa=vec2(0.);float H(vec2 o,float k){vec4 t=texture2D(tC,vUv+o*uPx);fa+=t.ba*k;return t.r+t.g;}
       void main(){vec4 c=texture2D(tC,vUv);float e=H(vec2(1.,0.),.125),w=H(vec2(-1.,0.),.125),n=H(vec2(0.,1.),.125),s=H(vec2(0.,-1.),.125),ne=H(vec2(1.,1.),.0625),nw=H(vec2(-1.,1.),.0625),se=H(vec2(1.,-1.),.0625),sw=H(vec2(-1.,-1.),.0625);
         c.ba=c.ba*.25+fa;   // 泡沫／氣泡取 3×3 平滑（去掉格點花紋）
-        vec2 g=vec2(2.*(e-w)+ne-nw+se-sw,2.*(n-s)+ne+nw-se-sw)*(uP.x*.25),b=min(vUv,1.-vUv);float fd=smoothstep(0.,.09,min(b.x,b.y)),r=length(vUv-.5)*uP.z;
+        vec2 g=vec2(2.*(e-w)+ne-nw+se-sw,2.*(n-s)+ne+nw-se-sw)*(uP.x*.25),b=min(vUv,1.-vUv);float fd=smoothstep(0.,.09,min(b.x,b.y)),r=length(vUv-.5)*uP.z,lk=max(abs(c.r+c.g)-3.,0.);g/=(1.+lk*.3333)*(1.+lk*.3333);
         gl_FragColor=vec4(g*fd*(1.+uP.y*smoothstep(70.,360.,r)),c.b*fd,c.a*fd);}`},NB));
   // 波源：instanced 方片畫進 q 貼圖（加法）。iA＝中心 xz、半徑 ru rv；iB＝角度、形狀（0 高斯 1 墨西哥帽：淨體積 0）；iC＝這一幀的量（長波位移、短波位移、氣泡、泡沫／油），畫的時候乘 1/dt 變成速率
   {const NS=720,base=new THREE.PlaneGeometry(2,2),g=new THREE.InstancedBufferGeometry();g.index=base.index;g.setAttribute('position',base.attributes.position);
@@ -182,7 +182,8 @@ function build(tier){dispose();const C=TIERS[tier];R={tier,C};O.tier=tier;
   pm.defines={SEAQ:Math.max(1,LOOK.q),OCN:tier};pm.customProgramCacheKey=()=>'ocn'+pm.defines.SEAQ+'_'+pm.defines.OCN;
   pm.onBeforeCompile=sh=>{sm.onBeforeCompile(sh);sh.uniforms.tOcS=OU.tOcS;sh.uniforms.tOcD=OU.tOcD;sh.uniforms.uOcC=OU.uOcC;sh.uniforms.uOcB=OU.uOcB;
     const v0=sh.vertexShader,f0=sh.fragmentShader;
-    sh.vertexShader='uniform sampler2D tOcS;uniform vec4 uOcC;uniform vec2 uOcB;varying vec2 vOu;\n'+v0.replace('#include <project_vertex>',`{vec2 owp=(modelMatrix*vec4(position,1.)).xz;vOu=(owp-uOcC.xy)*uOcC.z+.5;vec2 ob=min(vOu,1.-vOu);vec4 os=texture2D(tOcS,vOu);transformed.y+=(os.r+os.g)*smoothstep(0.,.09,min(ob.x,ob.y))*(1.+uOcB.x*smoothstep(70.,360.,length(vOu-.5)*uOcB.y));}
+    sh.vertexShader='uniform sampler2D tOcS;uniform vec4 uOcC;uniform vec2 uOcB;varying vec2 vOu;\n'+v0.replace('#include <project_vertex>',`{vec2 owp=(modelMatrix*vec4(position,1.)).xz;vOu=(owp-uOcC.xy)*uOcC.z+.5;vec2 ob=min(vOu,1.-vOu);vec4 os=texture2D(tOcS,vOu);float oh=os.r+os.g,oa=abs(oh),ok=max(oa-3.,0.);oh=sign(oh)*(min(oa,3.)+ok/(1.+ok*.3333));   // 柔性限幅：超過 3 m 的部分壓縮，極限約 6 m（事件疊加時不出現尖塔）
+      transformed.y+=oh*smoothstep(0.,.09,min(ob.x,ob.y))*(1.+uOcB.x*smoothstep(70.,360.,length(vOu-.5)*uOcB.y));}
 #include <project_vertex>`);
     sh.fragmentShader='uniform sampler2D tOcD;varying vec2 vOu;\n'+f0.replace('vec3 nW=normalize(vec3(gw.x,1.,gw.y))',`{vec4 od=texture2D(tOcD,vOu);gw-=od.xy;float fo=max(od.a,0.),oi=clamp(-od.a,0.,1.),ae=od.b;
       if(fo+oi+ae>.004){vec2 wq=w+(tp.xy-.5)*34.;   // 泡沫花紋：三層不同尺度、不同旋轉角的噪聲（互不整除），取樣位置再用大尺度貼圖與上一層扭曲 → 俯視看不出重複的小捲圈

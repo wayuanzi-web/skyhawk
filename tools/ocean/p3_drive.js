@@ -37,13 +37,13 @@ const EVW={
     if(s&&ctx&&ctx.surf&&ctx.stZ){let i0=-1,i1=-1;for(let i=0;i<ctx.NS;i++){if(ctx.stZ[i]<s.z0||ctx.stZ[i]>s.z1||ctx.surf[i*8]!==ctx.surf[i*8])continue;if(i0<0)i0=i;i1=i}
       if(i0>=0&&i1>i0){const S=ctx.surf,a=i0*8,b=i1*8,cx=(S[a]+S[a+3]+S[b]+S[b+3])/4,cz=(S[a+2]+S[a+5]+S[b+2]+S[b+5])/4;
         for(const k of [0,3]){const ax=S[a+k],az=S[a+k+2],bx=S[b+k],bz=S[b+k+2],sd=((bx-ax)*(az-cz)-(bz-az)*(ax-cx))>0?1:-1;wall(ax,az,bx,bz,H,sd,{})}   // 往外側噴
-        osc(cx,cz,clamp(r*2,24,66),clamp(H*.12,1,6),6.5,12,.2);return}}
+        osc(cx,cz,clamp(r*2,24,66),clamp(H*.1,1,4.5),6.5,12,.2);return}}
     crown(e.p[0],e.p[2],r,v,{n:1.6});osc(e.p[0],e.p[2],clamp(r*1.5,14,50),clamp(H*.1,.8,5),5.5,10,.2)},
   deckEdge(e,ctx){const i=nearSt(ctx,e.z);if(i<0)return;const k=i*2+(e.side>0?1:0);for(let j=-1;j<=1;j++)if(k+j*2>=0)deckWet[k+j*2]=1;if(O.old>0)return;const o=i*8+(e.side>0?3:0),s=ctx.surf;if(s[o]===s[o])foamAdd(s[o],s[o+2],9,1.5,.8)},
   capsize(e,ctx){if(O.old>0||!ctx||!ctx.surf)return;for(let i=0;i<ctx.NS;i+=3){const o=i*8,s=ctx.surf;if(s[o]!==s[o])continue;later(rnd()*3,()=>bubbles((s[o]+s[o+3])/2+rs()*8,(s[o+2]+s[o+5])/2+rs()*8,9,1.5))}},
   // 完全沒入：吸入漩渦 → 回湧 → 斷續冒泡 → 油膜
   submerged(e){if(!e.p)return;const x=e.p[0],z=e.p[2],r=clamp(e.r||18,8,45);if(O.old>0){oilAdd(x,z,r*(1.5+Math.min(O.old,80)*.03),clamp(O.old*.02,.2,1.1));return}
-    suction(x,z,r,3.2,clamp(r*.16,1.5,6));emitter(26,(u,dt)=>{if(rnd()<dt*(3.5-3*u))bubbles(x+rs()*r,z+rs()*r,r*rr(.25,.5),1.6*(1-.7*u))},3.2);oilLeak(x,z,r*1.2,70,.035)},
+    suction(x,z,r,3.2,clamp(r*.12,1.2,3.2));emitter(26,(u,dt)=>{if(rnd()<dt*(3.5-3*u))bubbles(x+rs()*r,z+rs()*r,r*rr(.25,.5),1.6*(1-.7*u))},3.2);oilLeak(x,z,r*1.2,70,.035)},
   bottom(e){if(O.old>0||!e.p)return;const x=e.p[0],z=e.p[2];later(9,()=>{foamAdd(x,z,26,1.2,2.2);pulse(x,z,24,.8);for(let i=0;i<8;i++)later(i*.5,()=>bubbles(x+rs()*16,z+rs()*16,9,1.8));oilLeak(x,z,34,40,.05)})}};
 function onEvent(e,ctx){if(!e||!e.type)return;begin();const h=EVW[e.type];if(h)h(e,ctx||RCc)}
 O.onEv=[];let RCc=null;const fired=new Set(),evKey=e=>e.type+'|'+e.t+'|'+(e.b==null?'':e.b)+'|'+(e.id==null?'':e.id)+'|'+(e.z==null?'':e.z)+'|'+(e.lp?e.lp.join(','):'');   // R1 每次傳進來的是事件的副本 → 用內容當鍵去重
