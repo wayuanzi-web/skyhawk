@@ -12,7 +12,7 @@ function nearSt(ctx,z){if(!ctx||!ctx.surf||!ctx.stZ)return -1;let b=-1,bd=1e9;fo
 function debrisRain(x,z,r,n,t0,t1,sz){for(let i=0;i<n;i++){const a=rnd()*TAU,d=r*Math.sqrt(rnd()),px=x+Math.cos(a)*d,pz=z+Math.sin(a)*d,s=sz*rr(.5,1.5);later(rr(t0,t1),()=>crown(px,pz,s,rr(25,60),{noJet:s<2.5,n:.7}))}}
 const EVW={
   hit(e){if(O.old>0)return;const p=e.p,E=e.E||1,w=e.w;
-    if(w==='torp'||(e.below&&w!=='bomb'&&w!=='agm'))blastWater(p[0],p[2],E*(w==='torp'?1:.55),{alb:.82});
+    if(w==='torp'||(e.below&&w!=='bomb'&&w!=='agm'))blastWater(p[0],p[2],E*(w==='torp'?1:.55),{alb:.9});
     else if(w==='near')blastWater(p[0],p[2],.5*E,{});
     else if(p[1]<4)crown(p[0],p[2],3+2*E,14,{noJet:1})},
   keelBlast(e){if(O.old>0)return;const p=e.p,E=(e.Q||300)/300*1.5,s=bodyAtZ(e.lp?e.lp[2]:0);let ox=1,oz=0;if(s){const m=s.M.elements,l=Math.hypot(m[0],m[2])||1;ox=m[0]/l;oz=m[2]/l}
@@ -46,40 +46,50 @@ const EVW={
     suction(x,z,r,3.2,clamp(r*.16,1.5,6));emitter(26,(u,dt)=>{if(rnd()<dt*(3.5-3*u))bubbles(x+rs()*r,z+rs()*r,r*rr(.25,.5),1.6*(1-.7*u))},3.2);oilLeak(x,z,r*1.2,70,.035)},
   bottom(e){if(O.old>0||!e.p)return;const x=e.p[0],z=e.p[2];later(9,()=>{foamAdd(x,z,26,1.2,2.2);pulse(x,z,24,.8);for(let i=0;i<8;i++)later(i*.5,()=>bubbles(x+rs()*16,z+rs()*16,9,1.8));oilLeak(x,z,34,40,.05)})}};
 function onEvent(e,ctx){if(!e||!e.type)return;begin();const h=EVW[e.type];if(h)h(e,ctx||RCc)}
-O.onEv=[];let fired=new WeakSet(),RCc=null;
-function dispatch(e,ctx){if(fired.has(e))return;fired.add(e);RCc=ctx;try{onEvent(e,ctx)}catch(er){console.warn('OCEAN ev',e.type,er)}for(const f of O.onEv)try{f(e,ctx)}catch(er){console.warn('SKFX ev',e.type,er)}}
+O.onEv=[];let RCc=null;const fired=new Set(),evKey=e=>e.type+'|'+e.t+'|'+(e.b==null?'':e.b)+'|'+(e.id==null?'':e.id)+'|'+(e.z==null?'':e.z)+'|'+(e.lp?e.lp.join(','):'');   // R1 每次傳進來的是事件的副本 → 用內容當鍵去重
+function dispatch(e,ctx){const k=evKey(e);if(fired.has(k))return;fired.add(k);RCc=ctx;try{onEvent(e,ctx)}catch(er){console.warn('OCEAN ev',e.type,er)}for(const f of O.onEv)try{f(e,ctx)}catch(er){console.warn('SKFX ev',e.type,er)}}
 
 // ---------- R1 錄製（rec v1）取樣與重放 ----------
 const RC={bodies:[],pool:[],surf:null,NS:0,stZ:null,stDz:null,ctr:V3(),rec:null,t:0,dt:0,S:null};let _stz=null,cur=null,evI=0,needPre=false;
 function stzDef(NS){if(!_stz||_stz.length!==NS){_stz=new Float32Array(NS);for(let i=0;i<NS;i++)_stz[i]=-131.5+(i+.5)*263/NS}return _stz}
-function recCtx(rec,t){const C=RC,nb=rec.nb,f=clamp(t/rec.dt,0,rec.n-1.001),i=f|0,u=f-i,M=rec.M;C.rec=rec;C.t=t;C.bodies.length=0;let cx=0,cz=0,cn=0;
-  for(let j=0;j<nb;j++){const B=rec.bodies[j];if(t<(B.t0||0)||(B.t1!=null&&t>=B.t1))continue;const o=C.pool[j]||(C.pool[j]={M:new THREE.Matrix4()});o.id=B.id;o.name=B.name;o.kind=B.kind;o.z0=B.z0;o.z1=B.z1;o.segs=B.segs;o.alive=true;
-    const a=(i*nb+j)*16,b=a+nb*16,e=o.M.elements;for(let k=0;k<16;k++)e[k]=M[a+k]+(M[b+k]-M[a+k])*u;C.bodies.push(o);
+// 錄製裡第 j 個剛體在時刻 t 的矩陣（有 R1 的 YPH.sample 就用它：位置線性＋四元數 slerp；否則矩陣元素線性內插）
+const _f16=new Float32Array(16);
+function recM(rec,j,t,out){if(typeof YPH!=='undefined'&&YPH.sample&&rec.ver&&!rec._sc){YPH.sample(rec,j,t,_f16);return out.fromArray(_f16)}
+  const nb=rec.nb,f=clamp(t/rec.dt,0,rec.n-1.001),i=f|0,u=f-i,M=rec.M,a=(i*nb+j)*16,b=a+nb*16,e=out.elements;for(let k=0;k<16;k++)e[k]=M[a+k]+(M[b+k]-M[a+k])*u;return out}
+// R1 的錄製在「物理座標」（開始沉沒時的船座標系）；世界＝base×錄製。base 由 ctx.bodies（世界）與錄製的同一剛體反推
+function recBase(rec,ctx){rec._ocB=null;if(!ctx||!ctx.bodies||!ctx.bodies.length)return;const b=ctx.bodies[0];recM(rec,b.id,ctx.t,_m2);const B=new THREE.Matrix4().copy(_m2).invert().premultiply(b.M),e=B.elements;
+  let d=0;for(let k=0;k<16;k++)d+=Math.abs(e[k]-(k%5===0?1:0));if(d>1e-4)rec._ocB=B}
+function recCtx(rec,t){const C=RC,nb=rec.nb,f=clamp(t/rec.dt,0,rec.n-1.001),i=f|0,u=f-i,B0=rec._ocB;C.rec=rec;C.t=t;C.bodies.length=0;let cx=0,cz=0,cn=0;
+  for(let j=0;j<nb;j++){const B=rec.bodies[j];if(t<(B.t0||0)||(B.t1!=null&&t>=B.t1))continue;const o=C.pool[j]||(C.pool[j]={M:new THREE.Matrix4()});o.id=B.id==null?j:B.id;o.name=B.name;o.kind=B.kind;o.z0=B.z0;o.z1=B.z1;o.segs=B.segs;o.alive=true;
+    recM(rec,j,t,o.M);if(B0)o.M.premultiply(B0);const e=o.M.elements;C.bodies.push(o);
     if(B.kind!=='turret'){const zc=(B.z0+B.z1)/2,y=e[9]*zc+e[13];if(y>-80){cx+=e[8]*zc+e[12];cz+=e[10]*zc+e[14];cn++}}}
-  const NS=rec.NS,W=rec.W;if(W){const s=C.surf&&C.surf.length===NS*8?C.surf:(C.surf=new Float32Array(NS*8)),a=i*NS*8,b=a+NS*8;for(let k=0;k<NS*8;k++){const x=W[a+k],y=W[b+k];s[k]=x!==x?y:y!==y?x:x+(y-x)*u}}else C.surf=null;
-  C.NS=NS;C.stZ=rec.stZ||(window.SPH&&SPH.stZ)||stzDef(NS);C.stDz=rec.stDz||(window.SPH&&SPH.stDz)||null;if(cn)C.ctr.set(cx/cn,0,cz/cn);return C}
-function fireTo(rec,t,ctx){const E=rec.ev||[];while(evI<E.length&&E[evI].t<=t)dispatch(E[evI++],ctx)}
+  const NS=rec.NS,W=rec.W;if(W){const s=C.surf&&C.surf.length===NS*8?C.surf:(C.surf=new Float32Array(NS*8)),a=i*NS*8,b=a+NS*8;for(let k=0;k<NS*8;k++){const x=W[a+k],y=W[b+k];s[k]=x!==x?y:y!==y?x:x+(y-x)*u}
+    if(B0){const m=B0.elements;for(let q=0;q<NS;q++)for(const k of [q*8,q*8+3]){const x=s[k];if(x!==x)continue;const y=s[k+1],z=s[k+2];s[k]=m[0]*x+m[4]*y+m[8]*z+m[12];s[k+1]=m[1]*x+m[5]*y+m[9]*z+m[13];s[k+2]=m[2]*x+m[6]*y+m[10]*z+m[14]}}}else C.surf=null;
+  C.NS=NS;C.stZ=rec.stZ||(typeof SPH!=='undefined'&&SPH.stZ)||stzDef(NS);C.stDz=rec.stDz||(typeof SPH!=='undefined'&&SPH.stDz)||null;if(cn)C.ctr.set(cx/cn,0,cz/cn);return C}
+// 錄製裡的事件（物理座標）→ 世界座標的副本
+function evW(rec,e){const B0=rec._ocB;if(!B0)return e;const w=Object.assign({},e),m=B0.elements;if(e.p){const x=e.p[0],y=e.p[1],z=e.p[2];w.p=[m[0]*x+m[4]*y+m[8]*z+m[12],m[1]*x+m[5]*y+m[9]*z+m[13],m[2]*x+m[6]*y+m[10]*z+m[14]]}
+  if(e.v&&e.v.length===3){const x=e.v[0],y=e.v[1],z=e.v[2];w.v=[m[0]*x+m[4]*y+m[8]*z,m[1]*x+m[5]*y+m[9]*z,m[2]*x+m[6]*y+m[10]*z]}return w}
+function fireTo(rec,t,ctx){const E=rec.ev||[];while(evI<E.length&&E[evI].t<=t)dispatch(evW(rec,E[evI++]),ctx)}
 // 補算：從 t−preWin 起用粗步長（preH）只跑模擬與持續性狀態（不產生粒子），讓往回拖／跳剪之後的泡沫、油膜、波浪和連續播放到這裡時大致相同
 function preroll(rec,t,from){const t0=from!=null?from:Math.max(0,t-K.preWin),E=rec.ev||[];O.pre=true;if(from==null){O.T=t0;OU.uTime.value=t0;evI=0;
-    const c0=recCtx(rec,t0);while(evI<E.length&&E[evI].t<=t0){O.old=t0-E[evI].t+.01;dispatch(E[evI++],c0)}O.old=0}
+    const c0=recCtx(rec,t0);while(evI<E.length&&E[evI].t<=t0){O.old=t0-E[evI].t+.01;dispatch(evW(rec,E[evI++]),c0)}O.old=0}
   let T=O.T;while(T<t-1e-6){const h=Math.min(K.preH,t-T);T+=h;const c=recCtx(rec,T);fireTo(rec,T,c);stepOnce(h,c)}O.pre=false;O.T=t;OU.uTime.value=t}
 // 自己播 R1 的錄製：t＝錄製時間。時間倒退或大幅跳躍＝清空後補算重放（決定性：同 rec、同 t → 同亂數種子）
 function drive(rec,t,dt,opt){begin();O.driven=true;O.scrub=opt&&opt.scrub?1:0;
   if(rec!==cur||needPre||t<O.T-1e-4||t>O.T+2.5){const jumpF=rec===cur&&!needPre&&t>O.T&&t<O.T+30;
     if(jumpF)preroll(rec,t,O.T);else{reset(rec.seed);cur=rec;needPre=false;if(t>.3)preroll(rec,t);else{evI=0;O.T=0}}}
-  const h=t-O.T;if(h>1e-6){const c=recCtx(rec,t);if(opt&&opt.S)c.S=opt.S;fireTo(rec,t,c);advance(h,c)}return RC}
+  const h=t-O.T;if(h>1e-6){const c=recCtx(rec,t);if(opt&&opt.S)c.S=opt.S;c.dt=h;fireTo(rec,t,c);advance(h,c);for(const f of O.onSf)f(c,t,h)}return RC}
 // R1 介面：window.SINK_FX（R1 每幀：擺剛體 → ev() → frame()；往回拖：reset() 後從目標前 8 秒以 scrub 重放。8 秒之前由這裡用 ctx.rec 自己補算）
-function sfPre(ctx){if(!needPre)return;needPre=false;const rec=ctx&&ctx.rec,tp=Math.max(0,(ctx.t||0)-(ctx.dt||0));cur=rec||null;evI=0;
+function sfPre(ctx){if(!needPre)return;needPre=false;const rec=ctx&&ctx.rec,tp=Math.max(0,(ctx.t||0)-(ctx.dt||0));cur=rec||null;evI=0;if(rec&&rec.M)recBase(rec,ctx);
   if(rec&&rec.M&&tp>.3){preroll(rec,tp);const E=rec.ev||[];while(evI<E.length&&E[evI].t<=tp)evI++}else{O.T=tp;OU.uTime.value=tp}}
 const SFX={ev(e,ctx){begin();sfPre(ctx);dispatch(e,ctx)},
   frame(ctx,t,dt){begin();O.driven=true;O.scrub=ctx.scrub?1:0;sfPre(ctx);let h=t-O.T;const rec=ctx.rec;
-    if(h<-.02){reset(rec&&rec.seed);needPre=false;cur=rec||null;if(rec&&rec.M&&t>.3)preroll(rec,t);else{O.T=t;OU.uTime.value=t}h=0}
+    if(h<-.02){reset(rec&&rec.seed);needPre=false;cur=rec||null;if(rec&&rec.M)recBase(rec,ctx);if(rec&&rec.M&&t>.3)preroll(rec,t);else{O.T=t;OU.uTime.value=t}h=0}
     if(h>2.5&&rec&&rec.M)preroll(rec,t,O.T);else if(h>1e-6)advance(h,ctx);
     for(const f of O.onSf)f(ctx,t,dt)},
   reset(){reset();needPre=true;evI=0},waterH:(x,z,t)=>waterHeight(x,z,t)};
 O.onSf=[];window.SINK_FX=SFX;
-const _reset0=reset;
-return Object.assign(O,{_adv:dt=>advance(dt,null),begin,end,reset(seed){_reset0(seed);fired=new WeakSet();evI=0},frame,drive,onEvent,dispatch,addBody,setBody,removeBody,waterHeight,waterNormal,follow,recCtx,
+return Object.assign(O,{_adv:dt=>advance(dt,null),begin,end,reset,frame,drive,onEvent,dispatch,addBody,setBody,removeBody,waterHeight,waterNormal,follow,recCtx,
   fx:{crown,jet,column,surge,wall,bubbles,suction,airJet,blastWater,oilLeak,foamAdd,oilAdd,pulse,osc,spray,mist,jetStep,drainStep,debrisRain},
   _:{get R(){return R},rnd,rs,rr,cnt,later,emitter,shipToWorld,bodyAtZ,outDir,nearSt,BS,GB,OU,splat,velAt,sectClip,get needPre(){return needPre}}})})();
 window.__OCEAN=OCEAN;window.__OCW=OCW;

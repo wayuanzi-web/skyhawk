@@ -40,7 +40,8 @@ const tierNow=()=>O.force>=0?O.force:(floatOK()?clamp(LOOK.q|0,0,2):0);
 // ---------- 粒子（水花／火煙共用）----------
 // 每顆 16 個浮點：a0＝起點＋出生時刻、a1＝初速＋壽命、a2＝起始／最終大小、阻力 k、重力倍率（負＝浮升）、a3＝種類＋反照率（小數）、透明度（小數；整數部分×0.5＝降溫率）、亂數、溫度
 // 種類：0 霧（柔邊、自轉）1 水花團（沿速度略拉長）2 水幕／水柱片（沿速度拉長、直紋）3 煙／火／蒸汽（溫度決定發光或遮蔽）4 火星（細長拖線）
-function mkParts(N,ro){const base=new THREE.PlaneGeometry(1,1),g=new THREE.InstancedBufferGeometry();g.index=base.index;g.setAttribute('position',base.attributes.position);
+function mkParts(N,ro,lf,ll){const NL=Math.floor(N*lf);   // 前 NL 格留給長壽粒子（壽命 ≥ ll 秒：霧、蕈狀雲），不會被大量短命粒子（水花、碎片煙尾）在環狀緩衝裡蓋掉
+ const base=new THREE.PlaneGeometry(1,1),g=new THREE.InstancedBufferGeometry();g.index=base.index;g.setAttribute('position',base.attributes.position);
   const buf=new Float32Array(N*16),ib=new THREE.InstancedInterleavedBuffer(buf,16,1);ib.setUsage(THREE.DynamicDrawUsage);
   for(let i=0;i<4;i++)g.setAttribute('a'+i,new THREE.InterleavedBufferAttribute(ib,4,i*4));g.instanceCount=0;
   const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,
@@ -83,13 +84,13 @@ function mkParts(N,ro){const base=new THREE.PlaneGeometry(1,1),g=new THREE.Insta
         gl_FragColor=vec4(gl_FragColor.rgb*a,a*(1.-.88*ek));}`});
   {const u=mat.uniforms;u.tSea=SEAU.tSea;u.uTime=OU.uTime;u.uWind=OU.uWind;u.uSunW=OU.uSunW;u.uAmb=OU.uAmb;u.uSun=OU.uSun}
   const mesh=new THREE.Mesh(g,mat);mesh.frustumCulled=false;mesh.renderOrder=ro;mesh.visible=false;mesh.layers.enableAll();scene.add(mesh);
-  const P={mesh,N,buf,ib,g,cur:0,hi:0,lo:1e9,up:-1,tMax:-1e9,n:0,
+  const P={mesh,N,NL,buf,ib,g,cL:0,cS:0,hi:0,lo:1e9,up:-1,tMax:-1e9,n:0,
     // 加一顆：位置、速度、壽命、大小 s0→s1、阻力、重力倍率、種類、反照率、透明度、溫度、降溫率（1/s，0.5 的倍數）
-    add(x,y,z,vx,vy,vz,life,s0,s1,k,g,kind,alb,al,heat,cool){if(O.pre)return;const i=this.cur,o=i*16,b=this.buf;this.cur=(i+1)%this.N;if(i+1>this.hi)this.hi=i+1;
+    add(x,y,z,vx,vy,vz,life,s0,s1,k,g,kind,alb,al,heat,cool){if(O.pre)return;let i;if(life>=ll){i=this.cL;this.cL=(i+1)%NL}else{i=NL+this.cS;this.cS=(this.cS+1)%(this.N-NL)}const o=i*16,b=this.buf;if(i+1>this.hi)this.hi=i+1;
       b[o]=x;b[o+1]=y;b[o+2]=z;b[o+3]=O.T;b[o+4]=vx;b[o+5]=vy;b[o+6]=vz;b[o+7]=life;b[o+8]=s0;b[o+9]=s1;b[o+10]=k;b[o+11]=g;b[o+12]=kind+Math.min(.98,Math.max(0,alb));b[o+13]=Math.min(.97,al)+Math.round((cool||0)*2);b[o+14]=rnd();b[o+15]=heat||0;
       if(i<this.lo)this.lo=i;if(i>this.up)this.up=i;if(O.T+life>this.tMax)this.tMax=O.T+life;this.n++},
     flush(){if(this.up>=this.lo){this.ib.addUpdateRange(this.lo*16,(this.up-this.lo+1)*16);this.ib.needsUpdate=true;this.lo=1e9;this.up=-1}this.g.instanceCount=this.hi;this.mesh.visible=this.hi>0&&O.T<this.tMax+.1},
-    clear(){this.buf.fill(0);this.cur=0;this.hi=0;this.lo=1e9;this.up=-1;this.tMax=-1e9;this.g.instanceCount=0;this.mesh.visible=false;this.ib.clearUpdateRanges();this.ib.needsUpdate=true},
+    clear(){this.buf.fill(0);this.cL=this.cS=0;this.hi=0;this.lo=1e9;this.up=-1;this.tMax=-1e9;this.g.instanceCount=0;this.mesh.visible=false;this.ib.clearUpdateRanges();this.ib.needsUpdate=true},
     dispose(){scene.remove(mesh);g.dispose();mat.dispose()}};
   return P}
 
@@ -140,7 +141,7 @@ function mkDecals(N){const base=new THREE.PlaneGeometry(2,2,10,10);base.rotateX(
 function dispose(){if(!R)return;for(const k of ['spr','fxp','dec'])if(R[k])R[k].dispose();if(R.s){for(const t of [...R.s,...R.q,R.d])t.dispose();scene.remove(R.patch);R.patch.geometry.dispose();R.pm.dispose();for(const m of [R.stepM,R.dispM,R.splM])m.dispose();R.splG.dispose()}
   const sm=window.__SEA;if(sm)sm.stencilWrite=false;R=null}
 function build(tier){dispose();const C=TIERS[tier];R={tier,C};O.tier=tier;
-  R.spr=mkParts(C.np,3);R.fxp=mkParts(C.nf,4);R.dec=mkDecals(C.nd);
+  R.spr=mkParts(C.np,3,.22,3.8);R.fxp=mkParts(C.nf,4,.48,10);R.dec=mkDecals(C.nd);
   if(!C.n){OU.tOcS.value=dummy;OU.tOcD.value=dummy;OU.uOcC.value.set(0,0,1,0);return}
   const mk=()=>new THREE.WebGLRenderTarget(C.n,C.n,{type:THREE.HalfFloatType,format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false,stencilBuffer:false,generateMipmaps:false});
   R.s=[mk(),mk(),mk()];R.q=[mk(),mk()];R.d=mk();
