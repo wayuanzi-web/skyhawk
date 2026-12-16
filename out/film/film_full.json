@@ -52,5 +52,330 @@
   "cams": 9,
   "segs": 22,
   "cuts": 4
+ },
+ "bow2": {
+  "dur": 100,
+  "label": "艦艏兩舷魚雷（鐵達尼式：艦艏先沉、斷裂、艉段翹起）",
+  "ev": [
+   {
+    "type": "crackStart",
+    "f": 20.56
+   },
+   {
+    "type": "split",
+    "f": 24.48
+   },
+   {
+    "type": "submerged",
+    "f": 24.56
+   },
+   {
+    "type": "breakDone",
+    "f": 32.65
+   },
+   {
+    "type": "lightsOut",
+    "f": 34.28
+   },
+   {
+    "type": "vertical",
+    "f": 38.92
+   },
+   {
+    "type": "capsize",
+    "f": 53.82
+   },
+   {
+    "type": "vertical",
+    "f": 95.85
+   },
+   {
+    "type": "submerged",
+    "f": 100
+   }
+  ],
+  "shots": 14,
+  "cams": 9,
+  "segs": 10,
+  "cuts": 1
+ },
+ "stern2": {
+  "dur": 100,
+  "label": "艦艉兩舷魚雷（艉沉後側翻）",
+  "ev": [
+   {
+    "type": "lightsOut",
+    "f": 21.37
+   },
+   {
+    "type": "capsize",
+    "f": 27.63
+   },
+   {
+    "type": "mag",
+    "f": 40.1
+   },
+   {
+    "type": "submerged",
+    "f": 40.18
+   },
+   {
+    "type": "submerged",
+    "f": 40.18
+   },
+   {
+    "type": "mag",
+    "f": 43.66
+   },
+   {
+    "type": "vertical",
+    "f": 45.96
+   },
+   {
+    "type": "vertical",
+    "f": 47.07
+   },
+   {
+    "type": "submerged",
+    "f": 49.53
+   },
+   {
+    "type": "submerged",
+    "f": 53.66
+   },
+   {
+    "type": "vertical",
+    "f": 96.66
+   },
+   {
+    "type": "submerged",
+    "f": 100
+   }
+  ],
+  "shots": 14,
+  "cams": 9,
+  "segs": 8,
+  "cuts": 1
+ },
+ "one": {
+  "dur": 100,
+  "label": "單舷 9 雷（快速翻覆）",
+  "ev": [
+   {
+    "type": "lightsOut",
+    "f": 28.23
+   },
+   {
+    "type": "capsize",
+    "f": 36.26
+   },
+   {
+    "type": "mag",
+    "f": 48.14
+   },
+   {
+    "type": "mag",
+    "f": 51.69
+   },
+   {
+    "type": "mag",
+    "f": 55.25
+   },
+   {
+    "type": "vertical",
+    "f": 55.32
+   },
+   {
+    "type": "vertical",
+    "f": 58.8
+   },
+   {
+    "type": "submerged",
+    "f": 61.32
+   },
+   {
+    "type": "submerged",
+    "f": 62.08
+   },
+   {
+    "type": "submerged",
+    "f": 62.95
+   },
+   {
+    "type": "vertical",
+    "f": 81.55
+   },
+   {
+    "type": "vertical",
+    "f": 83.05
+   },
+   {
+    "type": "submerged",
+    "f": 85.58
+   },
+   {
+    "type": "submerged",
+    "f": 100
+   }
+  ],
+  "shots": 13,
+  "cams": 9,
+  "segs": 10,
+  "cuts": 1
+ },
+ "keel1": {
+  "dur": 63.6777779661579,
+  "label": "龍骨下水中爆炸 1 發（只裂）",
+  "ev": [
+   {
+    "type": "keelBlast",
+    "f": 2.67
+   },
+   {
+    "type": "crackStart",
+    "f": 2.71
+   },
+   {
+    "type": "lightsOut",
+    "f": 18.14
+   }
+  ],
+  "shots": 8,
+  "cams": 9,
+  "segs": 8,
+  "cuts": 0
+ },
+ "keel2": {
+  "dur": 100,
+  "label": "龍骨下水中爆炸 2 發（V 字斷背）",
+  "ev": [
+   {
+    "type": "keelBlast",
+    "f": 2.25
+   },
+   {
+    "type": "crackStart",
+    "f": 2.28
+   },
+   {
+    "type": "keelBlast",
+    "f": 10.37
+   },
+   {
+    "type": "lightsOut",
+    "f": 10.92
+   },
+   {
+    "type": "crackStart",
+    "f": 12.33
+   },
+   {
+    "type": "split",
+    "f": 18.98
+   },
+   {
+    "type": "breakDone",
+    "f": 25.7
+   },
+   {
+    "type": "vertical",
+    "f": 43.93
+   },
+   {
+    "type": "submerged",
+    "f": 51.6
+   },
+   {
+    "type": "vertical",
+    "f": 66.73
+   },
+   {
+    "type": "capsize",
+    "f": 83.89
+   }
+  ],
+  "shots": 13,
+  "cams": 9,
+  "segs": 16,
+  "cuts": 1
+ },
+ "light": {
+  "dur": 64.03333333333333,
+  "label": "輕傷（2 雷 2 彈，反注水扶正、不沉）",
+  "ev": [],
+  "shots": 7,
+  "cams": 9,
+  "segs": 4,
+  "cuts": 0
+ },
+ "mag2": {
+  "dur": 100,
+  "label": "二番主砲彈藥庫直擊（瞬間斷成兩段）",
+  "ev": [
+   {
+    "type": "mag",
+    "f": 2.18
+   },
+   {
+    "type": "lightsOut",
+    "f": 2.18
+   },
+   {
+    "type": "mag",
+    "f": 7.41
+   },
+   {
+    "type": "vertical",
+    "f": 12.74
+   },
+   {
+    "type": "submerged",
+    "f": 13.47
+   },
+   {
+    "type": "submerged",
+    "f": 14.14
+   },
+   {
+    "type": "capsize",
+    "f": 14.4
+   },
+   {
+    "type": "capsize",
+    "f": 17.6
+   },
+   {
+    "type": "submerged",
+    "f": 18.54
+   },
+   {
+    "type": "vertical",
+    "f": 19.24
+   },
+   {
+    "type": "capsize",
+    "f": 22.1
+   },
+   {
+    "type": "vertical",
+    "f": 23.37
+   },
+   {
+    "type": "submerged",
+    "f": 28.7
+   },
+   {
+    "type": "vertical",
+    "f": 38.64
+   },
+   {
+    "type": "capsize",
+    "f": 67.27
+   }
+  ],
+  "shots": 15,
+  "cams": 9,
+  "segs": 5,
+  "cuts": 0
  }
 }
