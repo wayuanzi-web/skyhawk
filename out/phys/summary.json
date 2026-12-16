@@ -1,15 +1,54 @@
 {
- "light": {
-  "dur": 75,
-  "us": 48.5,
-  "mr": -7,
-  "mt": 0.1,
-  "flood": 9675,
-  "r90": null,
+ "hist": {
+  "dur": 198.8,
+  "us": 58.8,
+  "mr": -179.9,
+  "mt": 85.2,
+  "flood": 84904,
+  "r90": 140.4,
   "ev": {
-   "hit": 4,
-   "airJet": 12
+   "hit": 13,
+   "airJet": 28,
+   "deckEdge": 2,
+   "lightsOut": 1,
+   "drain": 23,
+   "funnelOff": 2,
+   "bridgeOff": 2,
+   "bulkhead": 22,
+   "capsize": 1,
+   "mag": 2,
+   "turretOff": 5,
+   "submerged": 5,
+   "impact": 5,
+   "splash": 7,
+   "vertical": 3,
+   "bottom": 5
   },
-  "nb": 1
+  "nb": 14
+ },
+ "mag2": {
+  "dur": 200,
+  "us": 22.5,
+  "mr": -180,
+  "mt": 89.8,
+  "flood": 76477,
+  "r90": 37.800000000000004,
+  "ev": {
+   "mag": 2,
+   "lightsOut": 1,
+   "turretOff": 3,
+   "airJet": 18,
+   "vertical": 5,
+   "drain": 4,
+   "capsize": 4,
+   "impact": 7,
+   "submerged": 4,
+   "bulkhead": 24,
+   "splash": 2,
+   "bridgeOff": 1,
+   "funnelOff": 1,
+   "bottom": 7
+  },
+  "nb": 12
  }
 }
