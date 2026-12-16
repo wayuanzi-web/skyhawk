@@ -1,4 +1,6 @@
 // 大和沉沒過場（子代理 Y）：三種沉法、拖曳時間軸一致性、跳過、結算時機（等所有過場結束）、重播、效能、截圖 test/sinkY/
+// R1（物理沉沒）改寫的通過條件：沉法改由物理錄製（P.mode＝'phys'，不再是寫死腳本的 ten／bow／mag）；觸發迴圈上限 600→6000 步（物理判定沉沒＋錄製需要較長遊戲時間）；
+//   拖曳一致性改比對 SPH.bodies() 各剛體矩陣＋燈＋可見；截圖機位改用物理導演的鏡頭名；ten＝單舷魚叉、bow＝艦艏兩舷、mag＝彈藥庫直擊（ymMag）。
 // 用法：node test/sinkY.js [ten|bow|mag|flow|perf]...（不給＝全部）
 const {open}=require('./lib');const fs=require('fs');const OUT='test/sinkY';fs.mkdirSync(OUT,{recursive:true});
 const want=process.argv.slice(2);const on=k=>!want.length||want.includes(k);
@@ -6,23 +8,22 @@ const raf=p=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnim
 async function boot(){const o=await open({viewport:{width:844,height:390},hasTouch:true,isMobile:true});await o.p.waitForFunction(()=>window.__G&&__G.PARTS&&__G.YM.bb.lods,null,{timeout:120000});return o}
 // 依沉法造命中紀錄並觸發沉沒（走真正的 ymHit／updYM 流程）
 const SETUP={
- ten:()=>{const G=__G,S=G.YM.bb,T=G.THREE.Vector3;for(const z of [-40,-5,30,60,10])G.ymHit(S,'hpn',new T(-18.5,1.6,z));G.ymHit(S,'hpn',new T(18.5,1.6,0));S.flL=80},
- bow:()=>{const G=__G,S=G.YM.bb,T=G.THREE.Vector3;for(const z of [-100,-108,-95,-112])G.ymHit(S,'hpn',new T(z%2?-9:9,1.4,z));S.flL=48;S.flR=50;},
- mag:()=>{const G=__G,S=G.YM.bb,T=G.THREE.Vector3;for(let i=0;i<6&&!S.magd;i++)G.ymHit(S,'bomb',new T(0,16,-33.5))}};
+ ten:()=>{const G=__G,S=G.YM.bb,T=G.THREE.Vector3;for(const z of [-40,-5,30,60,10,-60])G.ymHit(S,'hpn',new T(-18.5,1.6,z))},
+ bow:()=>{const G=__G,S=G.YM.bb,T=G.THREE.Vector3;for(const z of [-108,-96,-84,-72])for(const x of [-9,9])G.ymHit(S,'hpn',new T(x,1.4,z))},
+ mag:()=>{const G=__G,S=G.YM.bb,T=G.THREE.Vector3;G.ymHit(S,'bomb',new T(0,16,-27));G.ymMag(S)}};
 async function trigger(p,mode){return p.evaluate(([m,src])=>{const G=__G,C=__SINK.SINKCIN;G.start('yamato');G.M.paused=true;G.run(1);C.playing=false;eval('('+src+')')();
-  let i=0;for(;i<600&&!C.active;i++)G.run(.1);if(!C.active)return {err:'沒有進入過場'};const P=C.P;
-  return {mode:P.mode,label:P.label,dur:P.dur,tx:P.tx<1e8?P.tx:null,events:C.ev.length,cams:C.cams.map(c=>c.name),shots:P.shots.length,hits:(G.YM.bb.hits||[]).length,goneF:P.goneF,goneA:P.goneA,steamT:P.steamT,turrets:P.tur.map(u=>u.id),chunks:P.ch.length,people:P.ppl.length,floats:P.fl.length,how:G.YM.st.how,resultShown:document.getElementById('result').style.display==='flex',paused:G.M.paused}},[mode,SETUP[mode].toString()])}
-async function shot(p,t,cam,name){await p.evaluate(([t,c])=>{const C=__SINK.SINKCIN;C.cam=C.cams.findIndex(x=>x.name===c);C.seek(t)},[t,cam]);await raf(p);await p.evaluate(t=>__SINK.SINKCIN.seek(t),t);await raf(p);await p.screenshot({path:`${OUT}/${name}.png`})}
-const SHOTS={
- ten:[[2,'空中盤旋','01_開場'],[14,'低角水面','02_左傾'],[24,'艦橋特寫','03_艦橋'],[36,'美軍機視角','04_加速翻覆'],[44,'艦橋特寫','05_主甲板垂直'],[50.25,'美軍機視角','06_殉爆閃光'],[51.5,'低角水面','07_火球衝擊波'],[56,'低角水面','08_斷成兩截'],[62,'艦艉','09_後段翻覆'],[57,'艦橋特寫','10_斷面'],[80,'空中盤旋','11_漩渦油污'],[96,'蕈狀雲遠景','12_蕈狀雲遠景16km'],[108,'美軍機視角','13_最後煙雲']],
- bow:[[2,'空中盤旋','01_開場'],[20,'低角水面','02_艦艏下沉'],[34,'艦艉','03_螺旋槳露出'],[44,'低角水面','04_艦艉抬高'],[48,'美軍機視角','05_史實角度'],[52,'艦艉','06_舵與螺旋槳'],[58,'空中盤旋','07_滑入'],[66,'空中盤旋','08_漩渦'],[76,'美軍機視角','09_結束']],
- mag:[[.8,'艦橋特寫','01_直擊前'],[1.7,'美軍機視角','02_閃光'],[2.6,'美軍機視角','03_火球'],[4,'低角水面','04_衝擊波'],[8,'低角水面','05_V字斷裂'],[12,'空中盤旋','06_兩截下沉'],[18,'艦艉','07_後段'],[26,'空中盤旋','08_漩渦'],[34,'蕈狀雲遠景','09_遠景'],[50,'美軍機視角','10_最後']]};
+  let i=0;for(;i<6000&&!C.active;i++)G.run(.1);if(!C.active)return {err:'沒有進入過場'};const P=C.P;
+  return {mode:P.mode,label:P.label,dur:P.dur,events:C.ev.length,cams:C.cams.map(c=>c.name),shots:P.shots.length,hits:(G.YM.bb.hits||[]).length,bodies:P.rec.nb,how:G.YM.st.how,resultShown:document.getElementById('result').style.display==='flex',paused:G.M.paused}},[mode,SETUP[mode].toString()])}
+async function shot(p,t,cam,name){await p.evaluate(([t,c])=>{const C=__SINK.SINKCIN;t*=C.P.dur;C.cam=Math.max(0,C.cams.findIndex(x=>x.name===c));C.seek(t)},[t,cam]);await raf(p);await p.evaluate(t=>__SINK.SINKCIN.seek(t*__SINK.SINKCIN.P.dur),t);await raf(p);await p.screenshot({path:`${OUT}/${name}.png`})}
+const SHOTS={ten:[[.02,'遠景全景','01_開場'],[.3,'低角海面長焦','02_傾斜'],[.5,'艦底翻起','03_翻覆'],[.6,'甲板垂直','04_甲板垂直'],[.7,'殉爆遠景','05_殉爆'],[.85,'低角海面長焦','06_斷段'],[.97,'海面油污','07_結束']],
+ bow:[[.02,'遠景全景','01_開場'],[.4,'低角海面長焦','02_艦艏下沉'],[.6,'艉段仰拍','03_艉段'],[.8,'遠景全景','04_沉沒'],[.97,'海面油污','05_結束']],
+ mag:[[.02,'殉爆遠景','01_殉爆'],[.1,'低角海面長焦','02_斷段'],[.3,'斷口特寫','03_斷口'],[.6,'遠景全景','04_下沉'],[.97,'海面油污','05_結束']]};
 (async()=>{let fail=0;const ok=(c,m)=>{console.log((c?'通過 ':'失敗 ')+m);if(!c)fail++};
 for(const mode of ['ten','bow','mag']){if(!on(mode))continue;const {b,p,errs}=await boot();
-  const r=await trigger(p,mode);await p.evaluate(()=>new Promise(r=>{let n=0;const f=()=>{if(++n>45)r();else requestAnimationFrame(f)};f()}));console.log(mode,JSON.stringify(r));ok(r.mode===mode,`${mode}：沉法由命中紀錄選出 ${r.mode}`);ok(!r.resultShown,`${mode}：過場中沒有結算`);ok(r.cams&&r.cams.length>=7,`${mode}：機位 ${r.cams&&r.cams.length} 個`);
+  const r=await trigger(p,mode);await p.evaluate(()=>new Promise(r=>{let n=0;const f=()=>{if(++n>45)r();else requestAnimationFrame(f)};f()}));console.log(mode,JSON.stringify(r));ok(r.mode==='phys',`${mode}：命中紀錄交給物理錄製 ${r.mode}`);ok(!r.resultShown,`${mode}：過場中沒有結算`);ok(r.cams&&r.cams.length>=7,`${mode}：機位 ${r.cams&&r.cams.length} 個`);
   // 拖曳時間軸：往前跳、往回跳到同一時刻，姿態與特效要一致
-  const sc=await p.evaluate(()=>{const C=__SINK.SINKCIN,S=__G.YM.bb,P=C.P,Y=__YSK,O=Y.O;const sig=()=>[S.roll.toFixed(4),S.pitch.toFixed(4),S.sinkY.toFixed(3),S.root.position.x.toFixed(2),S.ysk.aft?S.ysk.aft.position.toArray().map(v=>v.toFixed(2)).join():'-',O.bb.n,O.ad.n,O.ppl.count,O.chunk.count,O.flot.count,O.bb.st[0].toFixed(2),O.bb.st[1].toFixed(2)].join('|');
-    const tm=P.tx<1e8?P.tx+10:P.dur*.6;C.seek(tm);const a=sig();C.seek(P.dur-1);C.seek(3);C.seek(tm);const b=sig();for(let t=tm-3;t<tm;t+=.05)C.step(.05);C.seek(tm);const c=sig();return {a,b,c,tm}});
+  const sc=await p.evaluate(()=>{const C=__SINK.SINKCIN,S=__G.YM.bb,P=C.P;const sig=()=>window.SPH.bodies().map(b=>b.name+':'+Array.from(b.M.elements).map(v=>v.toFixed(2)).join(',')).join('|')+'#'+__G.YLAMP.k+'#'+S.root.visible;
+    const tm=P.dur*.6;C.seek(tm);const a=sig();C.seek(P.dur-1);C.seek(3);C.seek(tm);const b=sig();for(let t=tm-3;t<tm;t+=.05)C.step(.05);C.seek(tm);const c=sig();return {a,b,c,tm}});
   ok(sc.a===sc.b&&sc.a===sc.c,`${mode}：拖曳時間軸 t=${sc.tm.toFixed(1)} 前跳／回跳／播放後狀態一致`);if(sc.a!==sc.b)console.log(' ',sc.a,'\n ',sc.b);
   for(const [t,c,n] of SHOTS[mode])await shot(p,t,c,`${mode}_${n}`);
   // 導演機位：每個鏡頭切換時刻都能算出合理位置（不在水下、不是 NaN）
@@ -39,7 +40,7 @@ for(const mode of ['ten','bow','mag']){if(!on(mode))continue;const {b,p,errs}=aw
   const rp=await p.evaluate(async()=>{const G=__G,C=__SINK.SINKCIN,cl=G.ST.m.yamato.clears;document.getElementById('rReplay').click();const a=!!C.active,hid=document.getElementById('result').style.display==='none';C.playing=true;await new Promise(r=>setTimeout(r,1500));C.skip();await new Promise(r=>setTimeout(r,300));return {a,hid,back:document.getElementById('result').style.display==='flex',same:G.ST.m.yamato.clears===cl}});
   ok(rp.a&&rp.hid&&rp.back&&rp.same,`${mode}：重播沉沒 ${JSON.stringify(rp)}`);
   ok(!errs.length,`${mode}：無錯誤 ${errs.slice(0,3).join('|')}`);await b.close()}
-if(on('perf')){const {b,p,errs}=await boot();await trigger(p,'ten');
+if(on('perf')){const {b,p,errs}=await boot();await trigger(p,'ten');await p.evaluate(()=>{const C=__SINK.SINKCIN;for(const c of C.cams){if(c.name==='美軍機視角')c.name='_'}const al={'低角水面':'低角海面長焦','艦橋特寫':'斷口特寫','美軍機視角':'遠景全景','蕈狀雲遠景':'殉爆遠景'};for(const [a,b] of Object.entries(al)){const c=C.cams.find(x=>x.name===b);if(c)C.cams.push({name:a,fn:c.fn})}});
   const pf=await p.evaluate(async()=>{const G=__G,C=__SINK.SINKCIN,R=G.renderer,out={};
     const meas=async(t,cam)=>{C.cam=C.cams.findIndex(x=>x.name===cam);C.seek(t);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const T=[];let calls=0,tri=0;for(let i=0;i<12;i++){const t0=performance.now();C.seek(t);R.render(G.scene,G.cam);T.push(performance.now()-t0);calls=Math.max(calls,R.info.render.calls);tri=Math.max(tri,R.info.render.triangles)}T.sort((a,b)=>a-b);return {calls,tri,ms:+T[6].toFixed(1)}};
     out.before=await meas(5,'低角水面');out.boom=await meas(51,'低角水面');out.halves=await meas(58,'艦橋特寫');out.photo=await meas(56,'美軍機視角');out.far=await meas(95,'蕈狀雲遠景');
