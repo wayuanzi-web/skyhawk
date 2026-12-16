@@ -1,39 +1,39 @@
 {
  "hist": {
-  "dur": 34.5,
+  "dur": 34.500000000000014,
   "label": "史實　坊之岬 1945/4/7（左舷魚雷為主）",
   "ev": [
    {
     "type": "lightsOut",
-    "f": 1.6
+    "f": 2.8
    },
    {
     "type": "capsize",
-    "f": 4.5
+    "f": 5.7
    },
    {
     "type": "mag",
-    "f": 16.39
+    "f": 17.59
    },
    {
     "type": "submerged",
-    "f": 16.46
+    "f": 17.66
    },
    {
     "type": "submerged",
-    "f": 16.46
+    "f": 17.66
    },
    {
     "type": "mag",
-    "f": 23.5
+    "f": 24.7
    },
    {
     "type": "submerged",
-    "f": 30.79
+    "f": 31.99
    },
    {
     "type": "submerged",
-    "f": 33.03
+    "f": 34.23
    },
    {
     "type": "vertical",
@@ -52,5 +52,330 @@
   "cams": 9,
   "segs": 8,
   "cuts": 2
+ },
+ "bow2": {
+  "dur": 34.49999999999999,
+  "label": "艦艏兩舷魚雷（鐵達尼式：艦艏先沉、斷裂、艉段翹起）",
+  "ev": [
+   {
+    "type": "crackStart",
+    "f": 5.42
+   },
+   {
+    "type": "split",
+    "f": 9.35
+   },
+   {
+    "type": "submerged",
+    "f": 9.42
+   },
+   {
+    "type": "breakDone",
+    "f": 17.52
+   },
+   {
+    "type": "lightsOut",
+    "f": 19.15
+   },
+   {
+    "type": "vertical",
+    "f": 23.79
+   },
+   {
+    "type": "capsize",
+    "f": 34.5
+   },
+   {
+    "type": "vertical",
+    "f": 34.5
+   },
+   {
+    "type": "submerged",
+    "f": 34.5
+   }
+  ],
+  "shots": 7,
+  "cams": 9,
+  "segs": 6,
+  "cuts": 1
+ },
+ "stern2": {
+  "dur": 34.5,
+  "label": "艦艉兩舷魚雷（艉沉後側翻）",
+  "ev": [
+   {
+    "type": "lightsOut",
+    "f": 2.8
+   },
+   {
+    "type": "capsize",
+    "f": 5.8
+   },
+   {
+    "type": "mag",
+    "f": 18.27
+   },
+   {
+    "type": "submerged",
+    "f": 18.34
+   },
+   {
+    "type": "submerged",
+    "f": 18.34
+   },
+   {
+    "type": "mag",
+    "f": 21.82
+   },
+   {
+    "type": "vertical",
+    "f": 24.12
+   },
+   {
+    "type": "vertical",
+    "f": 25.23
+   },
+   {
+    "type": "submerged",
+    "f": 27.7
+   },
+   {
+    "type": "submerged",
+    "f": 31.83
+   },
+   {
+    "type": "vertical",
+    "f": 34.5
+   },
+   {
+    "type": "submerged",
+    "f": 34.5
+   }
+  ],
+  "shots": 7,
+  "cams": 9,
+  "segs": 7,
+  "cuts": 2
+ },
+ "one": {
+  "dur": 34.5,
+  "label": "單舷 9 雷（快速翻覆）",
+  "ev": [
+   {
+    "type": "lightsOut",
+    "f": 2.8
+   },
+   {
+    "type": "capsize",
+    "f": 5.57
+   },
+   {
+    "type": "mag",
+    "f": 17.44
+   },
+   {
+    "type": "mag",
+    "f": 21
+   },
+   {
+    "type": "mag",
+    "f": 24.55
+   },
+   {
+    "type": "vertical",
+    "f": 24.63
+   },
+   {
+    "type": "vertical",
+    "f": 28.11
+   },
+   {
+    "type": "submerged",
+    "f": 30.62
+   },
+   {
+    "type": "submerged",
+    "f": 31.39
+   },
+   {
+    "type": "submerged",
+    "f": 32.26
+   },
+   {
+    "type": "vertical",
+    "f": 34.5
+   },
+   {
+    "type": "vertical",
+    "f": 34.5
+   },
+   {
+    "type": "submerged",
+    "f": 34.5
+   },
+   {
+    "type": "submerged",
+    "f": 34.5
+   }
+  ],
+  "shots": 6,
+  "cams": 9,
+  "segs": 7,
+  "cuts": 2
+ },
+ "keel1": {
+  "dur": 25.5,
+  "label": "龍骨下水中爆炸 1 發（只裂）",
+  "ev": [
+   {
+    "type": "keelBlast",
+    "f": 2.73
+   },
+   {
+    "type": "crackStart",
+    "f": 2.73
+   },
+   {
+    "type": "lightsOut",
+    "f": 13.15
+   }
+  ],
+  "shots": 4,
+  "cams": 9,
+  "segs": 8,
+  "cuts": 1
+ },
+ "keel2": {
+  "dur": 29.82653361396084,
+  "label": "龍骨下水中爆炸 2 發（V 字斷背）",
+  "ev": [
+   {
+    "type": "keelBlast",
+    "f": 2.73
+   },
+   {
+    "type": "crackStart",
+    "f": 2.73
+   },
+   {
+    "type": "keelBlast",
+    "f": 3.07
+   },
+   {
+    "type": "lightsOut",
+    "f": 3.62
+   },
+   {
+    "type": "crackStart",
+    "f": 5.02
+   },
+   {
+    "type": "split",
+    "f": 6.28
+   },
+   {
+    "type": "breakDone",
+    "f": 11.1
+   },
+   {
+    "type": "vertical",
+    "f": 29.33
+   },
+   {
+    "type": "submerged",
+    "f": 29.83
+   },
+   {
+    "type": "vertical",
+    "f": 29.83
+   },
+   {
+    "type": "capsize",
+    "f": 29.83
+   }
+  ],
+  "shots": 7,
+  "cams": 9,
+  "segs": 8,
+  "cuts": 2
+ },
+ "light": {
+  "dur": 34.7,
+  "label": "輕傷（2 雷 2 彈，反注水扶正、不沉）",
+  "ev": [],
+  "shots": 4,
+  "cams": 9,
+  "segs": 2,
+  "cuts": 1
+ },
+ "mag2": {
+  "dur": 25.5,
+  "label": "二番主砲彈藥庫直擊（瞬間斷成兩段）",
+  "ev": [
+   {
+    "type": "mag",
+    "f": 2.27
+   },
+   {
+    "type": "lightsOut",
+    "f": 2.27
+   },
+   {
+    "type": "mag",
+    "f": 6.38
+   },
+   {
+    "type": "vertical",
+    "f": 11.71
+   },
+   {
+    "type": "submerged",
+    "f": 12.44
+   },
+   {
+    "type": "submerged",
+    "f": 13.11
+   },
+   {
+    "type": "capsize",
+    "f": 13.38
+   },
+   {
+    "type": "capsize",
+    "f": 16.58
+   },
+   {
+    "type": "submerged",
+    "f": 17.51
+   },
+   {
+    "type": "vertical",
+    "f": 18.21
+   },
+   {
+    "type": "capsize",
+    "f": 21.08
+   },
+   {
+    "type": "vertical",
+    "f": 22.34
+   },
+   {
+    "type": "submerged",
+    "f": 25.5
+   },
+   {
+    "type": "vertical",
+    "f": 25.5
+   },
+   {
+    "type": "capsize",
+    "f": 25.5
+   }
+  ],
+  "shots": 7,
+  "cams": 9,
+  "segs": 5,
+  "cuts": 1
  }
 }
