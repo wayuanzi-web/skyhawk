@@ -57,7 +57,7 @@ L.SC={
    return {name:'titanic',dur:84,seed:21,bodies:[{id:0,name:'ABC',kind:'seg',segs:['A','B1','B2','B3','C'],z0:-131.5,z1:46,nodes:FORE,pose:fore},{id:1,name:'D',kind:'seg',segs:['D'],z0:46,z1:131.5,nodes:AFT,pose:aft}],
     ev:[{t:1,type:'hit',w:'torp',b:0,lp:[-17,-4,-100],side:-1,below:1,r:6,E:1},{t:3.2,type:'hit',w:'torp',b:0,lp:[-16,-4,-78],side:-1,below:1,r:6,E:1},{t:5,type:'hit',w:'bomb',b:0,lp:[3,9,-60],side:0,below:0,r:3,E:.8},
      {t:9,type:'deckEdge',b:0,side:-1,z:-120},{t:10,type:'deckEdge',b:0,side:1,z:-120},{t:16,type:'deckEdge',b:0,side:-1,z:-95},{t:17,type:'deckEdge',b:0,side:1,z:-95},{t:24,type:'deckEdge',b:0,side:-1,z:-70},{t:25,type:'deckEdge',b:0,side:1,z:-70},
-     {t:20,type:'airJet',b:0,lp:[14,9,-70],rate:300,comp:'B3S',dur:3},{t:27,type:'airJet',b:0,lp:[-15,9,-40],rate:400,comp:'VFP',dur:3.5},{t:30,type:'lightsOut',cause:'flood'},
+     {t:20,type:'airJet',b:0,lp:[14,9,-70],rate:300,comp:'B3S',dur:3},{t:27,type:'airJet',b:0,lp:[-15,9,-40],rate:400,comp:'VFP',dur:3.5},{t:30,type:'lightsOut',cause:'flood'},{t:26,type:'steam',b:0,lp:[0,33,27],pw:1.2,dur:9},
      {t:33.5,type:'crackStart',z:46,ratio:1.02},{t:36,type:'split',z:46,cut:'C|D',a:0,b:1},{t:37.4,type:'breakDone',z:46,a:0,b:1},
      {t:39.45,type:'impact',b:1,lp:[0,0,90],r:30,v:15,m:9000,big:1},{t:44,type:'drain',b:1,lp:[17,2,100],rate:200,comp:'A1S'},
      {t:60,type:'submerged',b:0,lp:[0,10,30],r:32},{t:60.5,type:'vertical',b:1,pitch:78},{t:74,type:'submerged',b:1,lp:[0,8,125],r:24}]}},
@@ -66,11 +66,11 @@ L.SC={
    const hull=t=>({zp:0,roll:roll(t),bow:1.5*ss(0,30,t)+7*ss(48,66,t),dy:-2.5*ss(0,28,t)-3.5*ss(28,46,t)-60*Math.pow(ss(50,72,t),1.5),dx:-6*ss(28,46,t)});
    const h46=hull(46.2),tur=t=>{const u=Math.max(0,t-46.2);return {zp:-33,roll:h46.roll+u*95,bow:h46.bow+u*60,dy:h46.dy+34*u-4.905*u*u,dx:h46.dx-26*u,dz:-9*u,yaw:u*40}};
    const tl=46.2+(34+Math.sqrt(34*34+4*4.905*(h46.dy+6)))/9.81;
-   return {name:'capsize',dur:74,seed:33,bodies:[{id:0,name:'hull',kind:'hull',segs:['A','B1','B2','B3','C','D'],z0:-131.5,z1:131.5,nodes:ALL.filter(n=>n!=='T2'),pose:hull},{id:5,name:'T2',kind:'turret',segs:[],z0:-40,z1:-26,t0:0,nodes:['T2'],pose:t=>t<46.2?hull(t):tur(t),hideAfter:tl+.3}],
+   return {name:'capsize',dur:74,seed:33,bodies:[{id:0,name:'hull',kind:'hull',segs:['A','B1','B2','B3','C','D'],z0:-131.5,z1:131.5,nodes:ALL.filter(n=>n!=='T2'),pose:hull},{id:1,name:'T2',kind:'turret',segs:[],z0:-40,z1:-26,t0:0,nodes:['T2'],pose:t=>t<46.2?hull(t):tur(t),hideAfter:tl+.3}],
     ev:[{t:1,type:'hit',w:'torp',b:0,lp:[-19,-4,-40],side:-1,below:1,r:6,E:1},{t:3,type:'hit',w:'torp',b:0,lp:[-19,-4,10],side:-1,below:1,r:6,E:1},{t:5,type:'hit',w:'torp',b:0,lp:[-19,-4,55],side:-1,below:1,r:6,E:1.2},{t:7,type:'hit',w:'near',b:0,lp:[-34,0,-10],side:-1,below:1,r:2,E:.8},{t:8.5,type:'hit',w:'hpn',b:0,lp:[19,3,30],side:1,below:0,r:3,E:1},
      {t:21,type:'deckEdge',b:0,side:-1,z:0},{t:21,type:'deckEdge',b:0,side:-1,z:40},{t:21,type:'deckEdge',b:0,side:-1,z:-40},{t:21.5,type:'deckEdge',b:0,side:-1,z:80},{t:21.5,type:'deckEdge',b:0,side:-1,z:-80},
-     {t:30,type:'airJet',b:0,lp:[-16,9,20],rate:500,comp:'UP',dur:4},{t:33,type:'lightsOut',cause:'tilt'},{t:34,type:'funnelOff',b:0,lp:[-8,30,27],v:[-6,0,0]},{t:36.5,type:'bridgeOff',b:0,lp:[-10,36,-12],v:[-6,0,0]},
+     {t:30,type:'airJet',b:0,lp:[-16,9,20],rate:500,comp:'UP',dur:4},{t:33,type:'lightsOut',cause:'tilt'},{t:24,type:'steam',b:0,lp:[0,33,27],pw:1.3,dur:10},{t:34,type:'funnelOff',b:0,lp:[-8,30,27],v:[-6,0,0]},{t:36.5,type:'bridgeOff',b:0,lp:[-10,36,-12],v:[-6,0,0]},
      {t:38.3,type:'capsize',b:0,roll:-90},{t:40,type:'drain',b:0,lp:[19,-6,10],rate:300,comp:'VAS',dur:6},{t:42,type:'drain',b:0,lp:[19,-6,-40],rate:300,comp:'VFS',dur:6},
-     {t:46,type:'mag',b:0,lp:[0,2,-33],id:'M2',yield:900,cause:'tilt'},{t:46.2,type:'turretOff',b:5,id:'T2',lp:[0,8,-33],v:[-26,34,-9]},{t:tl,type:'splash',b:5,lp:[0,0,-33],r:8,v:32,m:2500},
+     {t:46,type:'mag',b:0,lp:[0,2,-33],id:'M2',yield:900,cause:'tilt'},{t:46.2,type:'turretOff',b:1,id:'T2',lp:[0,8,-33],v:[-26,34,-9]},{t:tl,type:'splash',b:1,lp:[0,0,-33],r:8,v:32,m:2500},
      {t:47.5,type:'mag',b:0,lp:[0,2,-52],id:'M1',yield:500,cause:'tilt'},{t:66,type:'submerged',b:0,lp:[0,-8,0],r:40}]}}};
 })();

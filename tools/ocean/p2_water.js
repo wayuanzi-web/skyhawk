@@ -113,11 +113,11 @@ function advance(dt,ctx){if(!O.on||dt<=0)return;const n=Math.max(1,Math.ceil(dt/
 // ---------- 開關 ----------
 function ensure(){const t=tierNow();if(!R||R.tier!==t){build(t);return true}if(R.pm&&R.pm.defines.SEAQ!==Math.max(1,LOOK.q)){R.pm.defines.SEAQ=Math.max(1,LOOK.q);R.pm.needsUpdate=true}return false}
 function begin(o){ensure();if(!O.on){O.on=true;O.idle=0;if(o&&o.x!==undefined){O.cx=o.x;O.cz=o.z}if(R.s){OU.uOcC.value.set(O.cx,O.cz,1/R.C.size,1);clearSim()}}return O}
-function end(){O.on=false;if(!R)return;R.spr.mesh.visible=R.fxp.mesh.visible=R.dec.mesh.visible=false;if(R.patch)R.patch.visible=false;const sm=window.__SEA;if(sm)sm.stencilWrite=false}
+function end(){O.on=false;if(!R)return;R.spr.mesh.visible=R.fxp.mesh.visible=R.dec.mesh.visible=false;if(R.patch)R.patch.visible=false;const sm=window.__SEA;if(sm)sm.stencilWrite=false;for(const f of O.onEnd)try{f()}catch(e){}}
 // 清空全部狀態（往回拖、重播、結束）；keepOn＝保留啟用
 function reset(seed){_s=seed||7;O.T=0;OU.uTime.value=0;jobs.length=emits.length=0;BS.clear();deckWet.fill(0);for(const b of GB.values())for(const s of b.st)s.A=-1;OCW.reset();O.idle=0;O.pre=false;O.scrub=0;
-  if(R){R.spr.clear();R.fxp.clear();R.dec.clear();clearSim()}fired=new WeakSet();evI=0;for(const f of O.onReset)try{f()}catch(e){console.warn(e)}}
-O.onReset=[];O.onFrame=[];
+  if(R){R.spr.clear();R.fxp.clear();R.dec.clear();clearSim()}fired.clear();evI=0;for(const f of O.onReset)try{f()}catch(e){console.warn(e)}}
+O.onReset=[];O.onFrame=[];O.onEnd=[];
 // 主迴圈每幀呼叫一次：沒被 drive／SINK_FX.frame 推進的那一幀自己依畫面時間推進（通用剛體、一般爆炸）
 function frame(rdt){if(!O.on)return;if(ensure()){O.on=false;begin()}
   if(!O.driven){const dt=SINKCIN.active?SINKCIN.cdt:(M.paused&&!VW.on?0:Math.min(rdt,.1));if(dt>0)advance(dt,null);if(O.idle>90&&!GB.size){end();return}}O.driven=false;
