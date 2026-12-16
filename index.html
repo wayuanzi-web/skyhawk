@@ -3681,7 +3681,7 @@ function sphCaption(P,t){if(!SPHCAP){SPHCAP=document.createElement('div');SPHCAP
 const SPHCAPN={crackStart:'船體開始斷裂',split:'艦體分段',breakDone:'艦體撕裂分離',mag:'彈藥庫殉爆',capsize:'翻覆',lightsOut:'全艦停電',vertical:'艦體直立',submerged:'沒入海中',keelBlast:'龍骨下水中爆炸'};
 function sphCaps(rec,E,clock){const caps=[];const fmt=tf=>{if(!clock)return '';const m=clock[0]*60+clock[1]+tf/60;return Math.floor(m/60)+':'+String(Math.floor(m%60)).padStart(2,'0')+'　'};
   for(const s of E.segs)if(s.cap)caps.push([s.f0,s.cap,2.6]);const seen={};
-  for(const e of rec.ev){const n=SPHCAPN[e.type];if(!n||seen[e.type]&&e.type!=='mag')continue;seen[e.type]=1;const t=E.inv(e.t);if(caps.some(c=>Math.abs(c[0]-t)<2.4))continue;caps.push([t+.2,fmt(e.tf)+n+(e.type==='mag'?'（'+e.id.replace('M','')+'番）':''),3])}
+  for(const e of rec.ev){const n=SPHCAPN[e.type];if(!n||seen[e.type]&&e.type!=='mag')continue;const B=rec.bodies[e.b];if(B&&B.z1-B.z0<40&&/capsize|vertical|submerged/.test(e.type))continue;seen[e.type]=1;const t=E.inv(e.t);if(caps.some(c=>Math.abs(c[0]-t)<2.4))continue;caps.push([t+.2,fmt(e.tf)+n+(e.type==='mag'?'（'+e.id.replace('M','')+'番）':''),3])}
   return caps.sort((a,b)=>a[0]-b[0])}
 // ---------- 6) 導演鏡頭 ----------
 function sphCams(S,P){const rec=P.rec,E=P.edit,o={p:V3(),l:V3(),fov:40},D=P.dur;
@@ -3694,7 +3694,9 @@ function sphCams(S,P){const rec=P.rec,E=P.edit,o={p:V3(),l:V3(),fov:40},D=P.dur;
     '低角海面長焦':t=>{const l=foc(t);o.p.copy(l).addScaledVector(Sd,side*1500).addScaledVector(F,-300);o.p.y=3.2;l.y=Math.max(l.y,12);o.fov=15;return o},
     '斷口特寫':t=>{const z=P.cutZ??-11,q=pt(t,[0,2,z]);const l=q?o.l.copy(q):foc(t);l.y=Math.max(l.y,2);o.p.copy(l).addScaledVector(Sd,side*190).addScaledVector(F,-60);o.p.y=Math.max(6,l.y+22);o.fov=38;return o},
     '艉段仰拍':t=>{const q=pt(t,[0,-4,118])||foc(t);o.l.copy(q);o.l.y=Math.max(o.l.y,2);o.p.copy(o.l).addScaledVector(Sd,side*260).addScaledVector(F,-180);o.p.y=4;o.l.y+=10;o.fov=42;return o},
-    '殉爆遠景':t=>{const X=P.magW||foc(t),k=clamp((t-(P.magF??0)+.6)/6,0,1);o.p.set(X.x+Math.sin(P.farA)*2600,110,X.z+Math.cos(P.farA)*2600);o.l.set(X.x,lerp(40,1400,k),X.z);o.fov=lerp(10,34,k);return o},
+    '殉爆遠景':t=>{const X=P.magW||foc(t),k=clamp((t-(P.magF??0)+.6)/6,0,1),D=2600,FX=window.__SKFX||window.SKFX;let ct=0,cx=X.x,cz=X.z;   // R2 SKFX.cloudTop()：跟拍蕈狀雲雲頂（錄製時間），沒有時用固定時間表
+      if(FX&&FX.cloudTop){try{ct=FX.cloudTop(E.map(t))||0;if(ct>0&&isFinite(FX.cloudTop.x)){cx=FX.cloudTop.x;cz=FX.cloudTop.z}}catch(e){ct=0}}
+      o.p.set(cx+Math.sin(P.farA)*D,110,cz+Math.cos(P.farA)*D);if(ct>0){o.l.set(cx,Math.max(40,ct*.55),cz);o.fov=clamp(2*Math.atan2(ct*.6+80,D)*57.3,12,55)}else{o.l.set(X.x,lerp(30,520,k),X.z);o.fov=lerp(12,36,k)}return o},
     '甲板垂直':t=>{const l=foc(t);o.p.copy(l).addScaledVector(Sd,-side*90).addScaledVector(F,-150);o.p.y=Math.max(60,l.y+150);o.fov=46;return o},
     '艦底翻起':t=>{const l=foc(t);o.p.copy(l).addScaledVector(Sd,side*420).addScaledVector(F,-90);o.p.y=7;l.y=Math.max(l.y,10);o.fov=36;return o},
     '海面油污':t=>{const l=foc(t);l.y=0;o.p.copy(l).addScaledVector(F,-180).addScaledVector(Sd,side*120);o.p.y=520;o.fov=44;return o}};
@@ -3702,11 +3704,11 @@ function sphCams(S,P){const rec=P.rec,E=P.edit,o={p:V3(),l:V3(),fov:40},D=P.dur;
   return [dir].concat(SPHN.map(n=>({name:n,fn:(S,P,t)=>{const r=T[n](t);if(r.p.y<1.9)r.p.y=1.9;return r}})))}
 function sphShots(rec,E){const D=E.dur,sh=[],add=(t,n,force)=>{t=clamp(t,0,D);const L=sh[sh.length-1];if(L&&L[1]===n)return;if(L&&t-L[0]<2.2){if(force)L[1]=n;return}sh.push([t,n])};
   const ev=t=>rec.ev.filter(e=>e.type===t).map(e=>E.inv(e.t));add(0,'遠景全景');
-  const keys=[];for(const e of rec.ev){const f=E.inv(e.t);if(e.type==='crackStart'||e.type==='split')keys.push([f-.4,'斷口特寫',1]);else if(e.type==='breakDone')keys.push([f+.6,'艉段仰拍',1]);else if(e.type==='mag'&&!keys.some(k=>k[1]==='殉爆遠景'))keys.push([f-.6,'殉爆遠景',1],[f+4.5,'低角海面長焦',0]);
+  const big=e=>{const B=rec.bodies[e.b];return !B||B.z1-B.z0>=40};const keys=[];for(const e of rec.ev){if((e.type==='capsize'||e.type==='vertical'||e.type==='submerged')&&!big(e))continue;const f=E.inv(e.t);if(e.type==='crackStart'||e.type==='split')keys.push([f-.4,'斷口特寫',1]);else if(e.type==='breakDone')keys.push([f+.6,'艉段仰拍',1]);else if(e.type==='mag'&&!keys.some(k=>k[1]==='殉爆遠景'))keys.push([f-.6,'殉爆遠景',1],[f+4.5,'低角海面長焦',0]);
     else if(e.type==='capsize')keys.push([f-3.5,'艦底翻起',0],[f+.3,'甲板垂直',0]);else if(e.type==='vertical')keys.push([f+.3,'艉段仰拍',0]);else if(e.type==='keelBlast')keys.push([f-.3,'低角海面長焦',1])}
   // 翻覆開始（橫傾過 45°）
   for(let f=0;f<rec.n;f++)if(Math.abs(rec.G[f*6])>45){keys.push([E.inv(f*rec.dt),'艦底翻起',0]);break}
-  const sub=rec.ev.filter(e=>e.type==='submerged').map(e=>E.inv(e.t));if(sub.length)keys.push([Math.max(...sub)+1.5,'海面油污',0]);
+  const sub=rec.ev.filter(e=>e.type==='submerged'&&big(e)).map(e=>E.inv(e.t));if(sub.length)keys.push([Math.max(...sub)+1.5,'海面油污',0]);
   keys.sort((a,b)=>a[0]-b[0]);let alt=0;const fill=['低角海面長焦','遠景全景'];
   for(const k of keys){while(sh.length&&k[0]-sh[sh.length-1][0]>12)add(sh[sh.length-1][0]+9,fill[alt++%2]);add(k[0],k[1],k[2])}
   while(D-sh[sh.length-1][0]>12)add(sh[sh.length-1][0]+9,fill[alt++%2]);return sh}
