@@ -1,0 +1,156 @@
+{
+ "name": "capsize",
+ "q": 2,
+ "shots": [
+  {
+   "f": "capsize_02_5.8_portHi.png",
+   "t": 5.8,
+   "cam": "portHi",
+   "runMs": 73,
+   "steps": 348,
+   "tier": 2,
+   "T": 5.8,
+   "on": true,
+   "spr": 501,
+   "fxp": 0,
+   "dec": 3,
+   "sprN": 501,
+   "fxpN": 0,
+   "simMs": 40.9,
+   "probe": {
+    "hmax": 0.994,
+    "foam": 173.3,
+    "oil": 0,
+    "aer": 124.2,
+    "ring": 0,
+    "nan": 0
+   }
+  },
+  {
+   "f": "capsize_04_24_lowP.png",
+   "t": 24,
+   "cam": "lowP",
+   "runMs": 121,
+   "steps": 1440,
+   "tier": 2,
+   "T": 24,
+   "on": true,
+   "spr": 761,
+   "fxp": 0,
+   "dec": 4,
+   "sprN": 761,
+   "fxpN": 0,
+   "simMs": 98.8,
+   "probe": {
+    "hmax": 0.203,
+    "foam": 238.8,
+    "oil": 0,
+    "aer": 159.4,
+    "ring": 0.0009,
+    "nan": 0
+   }
+  },
+  {
+   "f": "capsize_05_32_lowP.png",
+   "t": 32,
+   "cam": "lowP",
+   "runMs": 17,
+   "steps": 1920,
+   "tier": 2,
+   "T": 32,
+   "on": true,
+   "spr": 1331,
+   "fxp": 0,
+   "dec": 4,
+   "sprN": 1331,
+   "fxpN": 0,
+   "simMs": 103.8,
+   "probe": {
+    "hmax": 0.489,
+    "foam": 384.1,
+    "oil": 0,
+    "aer": 184.2,
+    "ring": 0.0043,
+    "nan": 0
+   }
+  },
+  {
+   "f": "capsize_06_37_port.png",
+   "t": 37,
+   "cam": "port",
+   "runMs": 21,
+   "steps": 2220,
+   "tier": 2,
+   "T": 37,
+   "on": true,
+   "spr": 3674,
+   "fxp": 0,
+   "dec": 6,
+   "sprN": 3674,
+   "fxpN": 0,
+   "simMs": 115.5,
+   "probe": {
+    "hmax": 1.3,
+    "foam": 566.1,
+    "oil": 0,
+    "aer": 280.1,
+    "ring": 0.0042,
+    "nan": 0
+   }
+  },
+  {
+   "f": "capsize_07_41_wide.png",
+   "t": 41,
+   "cam": "wide",
+   "runMs": 15,
+   "steps": 2460,
+   "tier": 2,
+   "T": 41,
+   "on": true,
+   "spr": 4096,
+   "fxp": 0,
+   "dec": 6,
+   "sprN": 4870,
+   "fxpN": 0,
+   "simMs": 123.4,
+   "probe": {
+    "hmax": 0.727,
+    "foam": 471,
+    "oil": 0,
+    "aer": 422.7,
+    "ring": 0.0036,
+    "nan": 0
+   }
+  },
+  {
+   "f": "capsize_17_68_top2.png",
+   "t": 68,
+   "cam": "top2",
+   "runMs": 44,
+   "steps": 4080,
+   "tier": 2,
+   "T": 68,
+   "on": true,
+   "spr": 4096,
+   "fxp": 0,
+   "dec": 58,
+   "sprN": 11447,
+   "fxpN": 0,
+   "simMs": 149.9,
+   "probe": {
+    "hmax": 2.183,
+    "foam": 654.2,
+    "oil": 0,
+    "aer": 710.9,
+    "ring": 0.0133,
+    "nan": 0
+   }
+  }
+ ],
+ "rec": {
+  "n": 742,
+  "nb": 2,
+  "ev": 22
+ },
+ "errors": []
+}
