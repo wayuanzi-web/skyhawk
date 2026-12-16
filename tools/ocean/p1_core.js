@@ -24,7 +24,7 @@ const OCEAN=(()=>{
 const TIERS=[{n:0,size:0,dx:0,np:1200,nf:500,nd:160,k:.4},{n:128,size:1024,dx:8,np:2600,nf:1000,nd:110,k:.68},{n:256,size:1152,dx:4.5,np:4096,nf:1600,nd:110,k:1}];
 // 旋鈕：sprayN 水花數量、splashScale 水花尺寸、srcGain 排水波源倍率（>1＝電影化加強）、farBoost 遠處（>300 m）波紋斜率加強、c1/c2 兩頻帶波速、d1/d2 阻尼（1/s）
 const K={sprayN:.7,splashScale:1.4,srcGain:3.4,foamGain:1,farBoost:2.5,farBoostH:2.5,c1:14,c2:6.5,d1:.012,d2:.045,visc:2.5,fdif:1.2,sideGain:14,preWin:45,preH:1/6};
-const O={on:false,T:0,tier:-1,cx:0,cz:0,K,TIERS,pre:false,scrub:false,driven:false,idle:0,force:-1,stat:{steps:0,splats:0,spr:0,fxp:0,dec:0,ms:0,frames:0}};
+const O={on:false,T:0,tier:-1,cx:0,cz:0,K,TIERS,pre:false,scrub:false,driven:false,idle:0,force:-1,stat:{steps:0,splats:0,spr:0,fxp:0,dec:0,ms:0,js:0,frames:0},sync:false};
 let R=null,_s=7,hPrev=0,shiftX=0,shiftZ=0,subN=0,fT=1/60;
 const rnd=()=>{_s=_s+0x6D2B79F5|0;let t=Math.imul(_s^_s>>>15,1|_s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},rs=()=>rnd()*2-1,rr=(a,b)=>a+(b-a)*rnd();
 const _m=new THREE.Matrix4(),_m2=new THREE.Matrix4(),_a=V3(),_b=V3(),_c=V3(),_d=V3(),_cc=new THREE.Color();
@@ -190,7 +190,7 @@ function build(tier){dispose();const C=TIERS[tier];R={tier,C};O.tier=tier;
         vec4 s2=texture2D(tSea,vec2(-.4226*wq.x-.9063*wq.y,.9063*wq.x-.4226*wq.y)*(1./27.3)+w1*.42+uT*vec2(-.004,.006));vec2 w2=s2.xy-.5;float n2=s2.a;
         vec4 s3=texture2D(tSea,vec2(.9744*w.x+.225*w.y,-.225*w.x+.9744*w.y)*vec2(1./11.3,1./7.9)+w2*.55-w1.yx*.3);float n3=s3.a;
         // 蕾絲狀泡沫＝噪聲的等高線（除以斜率 → 線寬一致），兩個尺度；量少時只有細線、量多時線間補滿
-        float l2=1.-smoothstep(0.,.16,abs(n2-.664)/(length(w2)*2.+.03)),l3=1.-smoothstep(0.,.2,abs(n3-.664)/(length(s3.xy-.5)*2.+.03)),lace=max(l2,l3*.85);
+        float l2=1.-smoothstep(0.,.16,abs(n2-.664)/(length(w2)*2.+.03)),l3=1.-smoothstep(0.,.2,abs(n3-.664)/(length(s3.xy-.5)*2.+.03)),lace=max(l2,l3*.85)*smoothstep(40.,190.,sd);   // 近看時等高線會像描邊 → 只在中遠距離用
         float pm=smoothstep(-1.3,1.3,(n1*.3+n2*.38+n3*.32-.664)*14.5);   // 柔邊的濃淡斑（噪聲 A 通道平均 0.664、標準差 0.119 → 三層加權後標準化）
         float cv=clamp(fo*(.06+.95*pm),0.,1.);cv=clamp(cv+fo*.7*lace*(1.-cv)+max(0.,fo-1.7)*1.2,0.,1.);
         float aq=clamp(ae*.55*clamp((n1-.47)*2.6,0.,1.4),0.,.62);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.135,.13),aq);
@@ -214,7 +214,8 @@ function splat(x,z,ru,rv,ang,sh,h1,h2,ae,fo){if(!R||!R.s){return}if(SPn>=R.splN)
 const bandW=r=>clamp((r-9)/22,.12,.9);   // 波源越大越多分到長波帶
 // 一次性的水面位移 dh（公尺；半徑 r）：以一幀的速率脈衝表示
 function pulse(x,z,r,dh,hat){const w=bandW(r);splat(x,z,r,r,0,hat?1:0,dh*w,dh*(1-w),0,0)}
-function foamAdd(x,z,r,amt,ae){if(R&&R.s){if(r>14){for(let i=0;i<4;i++){const a=rnd()*6.283,d=r*.45*Math.sqrt(rnd()),rb=r*rr(.5,.75);splat(x+Math.cos(a)*d,z+Math.sin(a)*d,rb,rb*rr(.6,1),rnd()*3.14,0,0,0,(ae||0)*.5,amt*K.foamGain*.55)}}else splat(x,z,r,r,0,0,0,0,ae||0,amt*K.foamGain)}else if(amt>.25&&rnd()<.5)R.dec.add(1,x,z,r*.7,r*1.5,5+amt*4,Math.min(.9,.35+amt*.4),2)}
+let decT=0;
+function foamAdd(x,z,r,amt,ae){if(R&&R.s){if(r>14){for(let i=0;i<4;i++){const a=rnd()*6.283,d=r*.45*Math.sqrt(rnd()),rb=r*rr(.5,.75);splat(x+Math.cos(a)*d,z+Math.sin(a)*d,rb,rb*rr(.6,1),rnd()*3.14,0,0,0,(ae||0)*.5,amt*K.foamGain*.55)}}else splat(x,z,r,r,0,0,0,0,ae||0,amt*K.foamGain)}else if(amt>.2&&O.T>=decT){decT=O.T+.03;R.dec.add(1,x,z,r*.8,r*1.7,12+amt*9,Math.min(.9,.4+amt*.4),2)}}   // 省電：泡沫斑貼花（限速）
 function oilAdd(x,z,r,amt){if(R&&R.s)splat(x,z,r,r*rr(.6,1),rnd()*3.14,0,0,0,0,-amt);else if(R)R.dec.add(2,x,z,r*.6,r*1.6,60,Math.min(.85,amt),1.2)}
 // 排程：jobs＝延後的一次性動作；emit＝一段時間內每步呼叫；osc＝阻尼振盪的波源（空腔閉合後水面上下振盪 → 一圈圈環狀波）
 const jobs=[],emits=[];
@@ -237,7 +238,7 @@ function gpuStep(dt){if(!R||!R.s)return;const C=R.C,n=Math.min(6,Math.max(1,Math
       U.uD.value.set(Math.exp(-K.d1*h),Math.exp(-K.d2*h),h/n,5.5*h/(2*C.dx*C.size));U.uF.value.set(1.3,.034,.0035,.06);U.uV.value.set(K.visc*h/(C.dx*C.dx),K.fdif*h/(C.dx*C.dx));
       renderer.setRenderTarget(R.s[2]);renderer.render(R.sc,R.cam);const a=R.s[0];R.s[0]=R.s[1];R.s[1]=R.s[2];R.s[2]=a;hPrev=h}
     R.quad.material=R.dispM;R.dispM.uniforms.tC.value=R.s[1].texture;R.dispM.uniforms.uP.value.y=K.farBoost;OU.uOcB.value.set(K.farBoostH,C.size);renderer.setRenderTarget(R.d);renderer.render(R.sc,R.cam)});
-  const q=R.q[0];R.q[0]=R.q[1];R.q[1]=q;shiftX=shiftZ=0;SPn=0;OU.tOcS.value=R.s[1].texture;O.stat.steps+=n;O.stat.ms+=performance.now()-t0}
+  const q=R.q[0];R.q[0]=R.q[1];R.q[1]=q;shiftX=shiftZ=0;SPn=0;OU.tOcS.value=R.s[1].texture;O.stat.steps+=n;if(O.sync)renderer.readRenderTargetPixels(R.d,0,0,1,1,O.sync);O.stat.ms+=performance.now()-t0}   // O.sync＝量測用：等 GPU 做完再計時
 // 補片中心跟著關注點（以格為單位吸附；移動時狀態貼圖在下一步取樣時平移）
 function recenter(x,z){if(!R||!R.s)return;const dx=R.C.dx,ix=Math.round((x-O.cx)/dx),iz=Math.round((z-O.cz)/dx);if(Math.abs(ix)<6&&Math.abs(iz)<6)return;
   O.cx+=ix*dx;O.cz+=iz*dx;shiftX+=ix;shiftZ+=iz;OU.uOcC.value.set(O.cx,O.cz,1/R.C.size,1)}

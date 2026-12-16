@@ -4263,7 +4263,7 @@ const OCEAN=(()=>{
 const TIERS=[{n:0,size:0,dx:0,np:1200,nf:500,nd:160,k:.4},{n:128,size:1024,dx:8,np:2600,nf:1000,nd:110,k:.68},{n:256,size:1152,dx:4.5,np:4096,nf:1600,nd:110,k:1}];
 // 旋鈕：sprayN 水花數量、splashScale 水花尺寸、srcGain 排水波源倍率（>1＝電影化加強）、farBoost 遠處（>300 m）波紋斜率加強、c1/c2 兩頻帶波速、d1/d2 阻尼（1/s）
 const K={sprayN:.7,splashScale:1.4,srcGain:3.4,foamGain:1,farBoost:2.5,farBoostH:2.5,c1:14,c2:6.5,d1:.012,d2:.045,visc:2.5,fdif:1.2,sideGain:14,preWin:45,preH:1/6};
-const O={on:false,T:0,tier:-1,cx:0,cz:0,K,TIERS,pre:false,scrub:false,driven:false,idle:0,force:-1,stat:{steps:0,splats:0,spr:0,fxp:0,dec:0,ms:0,frames:0}};
+const O={on:false,T:0,tier:-1,cx:0,cz:0,K,TIERS,pre:false,scrub:false,driven:false,idle:0,force:-1,stat:{steps:0,splats:0,spr:0,fxp:0,dec:0,ms:0,js:0,frames:0},sync:false};
 let R=null,_s=7,hPrev=0,shiftX=0,shiftZ=0,subN=0,fT=1/60;
 const rnd=()=>{_s=_s+0x6D2B79F5|0;let t=Math.imul(_s^_s>>>15,1|_s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},rs=()=>rnd()*2-1,rr=(a,b)=>a+(b-a)*rnd();
 const _m=new THREE.Matrix4(),_m2=new THREE.Matrix4(),_a=V3(),_b=V3(),_c=V3(),_d=V3(),_cc=new THREE.Color();
@@ -4429,7 +4429,7 @@ function build(tier){dispose();const C=TIERS[tier];R={tier,C};O.tier=tier;
         vec4 s2=texture2D(tSea,vec2(-.4226*wq.x-.9063*wq.y,.9063*wq.x-.4226*wq.y)*(1./27.3)+w1*.42+uT*vec2(-.004,.006));vec2 w2=s2.xy-.5;float n2=s2.a;
         vec4 s3=texture2D(tSea,vec2(.9744*w.x+.225*w.y,-.225*w.x+.9744*w.y)*vec2(1./11.3,1./7.9)+w2*.55-w1.yx*.3);float n3=s3.a;
         // 蕾絲狀泡沫＝噪聲的等高線（除以斜率 → 線寬一致），兩個尺度；量少時只有細線、量多時線間補滿
-        float l2=1.-smoothstep(0.,.16,abs(n2-.664)/(length(w2)*2.+.03)),l3=1.-smoothstep(0.,.2,abs(n3-.664)/(length(s3.xy-.5)*2.+.03)),lace=max(l2,l3*.85);
+        float l2=1.-smoothstep(0.,.16,abs(n2-.664)/(length(w2)*2.+.03)),l3=1.-smoothstep(0.,.2,abs(n3-.664)/(length(s3.xy-.5)*2.+.03)),lace=max(l2,l3*.85)*smoothstep(40.,190.,sd);   // 近看時等高線會像描邊 → 只在中遠距離用
         float pm=smoothstep(-1.3,1.3,(n1*.3+n2*.38+n3*.32-.664)*14.5);   // 柔邊的濃淡斑（噪聲 A 通道平均 0.664、標準差 0.119 → 三層加權後標準化）
         float cv=clamp(fo*(.06+.95*pm),0.,1.);cv=clamp(cv+fo*.7*lace*(1.-cv)+max(0.,fo-1.7)*1.2,0.,1.);
         float aq=clamp(ae*.55*clamp((n1-.47)*2.6,0.,1.4),0.,.62);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.135,.13),aq);
@@ -4453,7 +4453,8 @@ function splat(x,z,ru,rv,ang,sh,h1,h2,ae,fo){if(!R||!R.s){return}if(SPn>=R.splN)
 const bandW=r=>clamp((r-9)/22,.12,.9);   // 波源越大越多分到長波帶
 // 一次性的水面位移 dh（公尺；半徑 r）：以一幀的速率脈衝表示
 function pulse(x,z,r,dh,hat){const w=bandW(r);splat(x,z,r,r,0,hat?1:0,dh*w,dh*(1-w),0,0)}
-function foamAdd(x,z,r,amt,ae){if(R&&R.s){if(r>14){for(let i=0;i<4;i++){const a=rnd()*6.283,d=r*.45*Math.sqrt(rnd()),rb=r*rr(.5,.75);splat(x+Math.cos(a)*d,z+Math.sin(a)*d,rb,rb*rr(.6,1),rnd()*3.14,0,0,0,(ae||0)*.5,amt*K.foamGain*.55)}}else splat(x,z,r,r,0,0,0,0,ae||0,amt*K.foamGain)}else if(amt>.25&&rnd()<.5)R.dec.add(1,x,z,r*.7,r*1.5,5+amt*4,Math.min(.9,.35+amt*.4),2)}
+let decT=0;
+function foamAdd(x,z,r,amt,ae){if(R&&R.s){if(r>14){for(let i=0;i<4;i++){const a=rnd()*6.283,d=r*.45*Math.sqrt(rnd()),rb=r*rr(.5,.75);splat(x+Math.cos(a)*d,z+Math.sin(a)*d,rb,rb*rr(.6,1),rnd()*3.14,0,0,0,(ae||0)*.5,amt*K.foamGain*.55)}}else splat(x,z,r,r,0,0,0,0,ae||0,amt*K.foamGain)}else if(amt>.2&&O.T>=decT){decT=O.T+.03;R.dec.add(1,x,z,r*.8,r*1.7,12+amt*9,Math.min(.9,.4+amt*.4),2)}}   // 省電：泡沫斑貼花（限速）
 function oilAdd(x,z,r,amt){if(R&&R.s)splat(x,z,r,r*rr(.6,1),rnd()*3.14,0,0,0,0,-amt);else if(R)R.dec.add(2,x,z,r*.6,r*1.6,60,Math.min(.85,amt),1.2)}
 // 排程：jobs＝延後的一次性動作；emit＝一段時間內每步呼叫；osc＝阻尼振盪的波源（空腔閉合後水面上下振盪 → 一圈圈環狀波）
 const jobs=[],emits=[];
@@ -4476,7 +4477,7 @@ function gpuStep(dt){if(!R||!R.s)return;const C=R.C,n=Math.min(6,Math.max(1,Math
       U.uD.value.set(Math.exp(-K.d1*h),Math.exp(-K.d2*h),h/n,5.5*h/(2*C.dx*C.size));U.uF.value.set(1.3,.034,.0035,.06);U.uV.value.set(K.visc*h/(C.dx*C.dx),K.fdif*h/(C.dx*C.dx));
       renderer.setRenderTarget(R.s[2]);renderer.render(R.sc,R.cam);const a=R.s[0];R.s[0]=R.s[1];R.s[1]=R.s[2];R.s[2]=a;hPrev=h}
     R.quad.material=R.dispM;R.dispM.uniforms.tC.value=R.s[1].texture;R.dispM.uniforms.uP.value.y=K.farBoost;OU.uOcB.value.set(K.farBoostH,C.size);renderer.setRenderTarget(R.d);renderer.render(R.sc,R.cam)});
-  const q=R.q[0];R.q[0]=R.q[1];R.q[1]=q;shiftX=shiftZ=0;SPn=0;OU.tOcS.value=R.s[1].texture;O.stat.steps+=n;O.stat.ms+=performance.now()-t0}
+  const q=R.q[0];R.q[0]=R.q[1];R.q[1]=q;shiftX=shiftZ=0;SPn=0;OU.tOcS.value=R.s[1].texture;O.stat.steps+=n;if(O.sync)renderer.readRenderTargetPixels(R.d,0,0,1,1,O.sync);O.stat.ms+=performance.now()-t0}   // O.sync＝量測用：等 GPU 做完再計時
 // 補片中心跟著關注點（以格為單位吸附；移動時狀態貼圖在下一步取樣時平移）
 function recenter(x,z){if(!R||!R.s)return;const dx=R.C.dx,ix=Math.round((x-O.cx)/dx),iz=Math.round((z-O.cz)/dx);if(Math.abs(ix)<6&&Math.abs(iz)<6)return;
   O.cx+=ix*dx;O.cz+=iz*dx;shiftX+=ix;shiftZ+=iz;OU.uOcC.value.set(O.cx,O.cz,1/R.C.size,1)}
@@ -4535,7 +4536,7 @@ function blastWater(x,z,E,o){o=o||{};const s=Math.pow(E,1/3),r=clamp(6.5*s,4,34)
   R.dec.add(3,x,z,r*.8,clamp(70*s,40,420),.32+.1*s,.6,1);foamAdd(x,z,clamp(26*s,16,150),.16,0);
   pulse(x,z,r*1.6,clamp(1.6*s,.6,7));for(let i=cnt(12+10*s);i>0;i--){const a=rnd()*TAU,rad=r*1.3*Math.sqrt(rnd());spray(x+Math.cos(a)*rad,.2,z+Math.sin(a)*rad,Math.cos(a)*rr(1,5),rr(6,14)*s,Math.sin(a)*rr(1,5),rr(.9,1.6),r*.3,r*.9,.5,1,rr(.5,.8))}
   if(!o.noCol)column(x,z,r,H,{delay:.12,alb:o.alb,n:o.n});
-  const T=clamp(3.2*Math.sqrt(s),2.6,7.5);osc(x,z,clamp(r*2.3,14,75),clamp(1.5*s,.8,7.5),T,T*2.2,.25);later(.5,()=>foamAdd(x,z,r*2.5,1.3,1.2))}
+  const T=clamp(3.2*Math.sqrt(s),2.6,7.5);osc(x,z,clamp(r*2.3,14,75),clamp(1.5*s,.8,7.5),T,T*2.2,.25);if(!R.s)R.dec.add(0,x,z,r*2,r*11,5+s*2,.5,1.4);later(.5,()=>foamAdd(x,z,r*2.5,1.3,1.2))}
 // 一段時間的漏油（負的泡沫通道，俯視是深色油膜）
 function oilLeak(x,z,r,dur,rate){emitter(dur,(u,dt)=>{oilAdd(x+rs()*r*.4,z+rs()*r*.4,r*(.5+.9*u),rate*dt*(1-.6*u))})}
 
@@ -4550,6 +4551,7 @@ function shipToWorld(lp,out){const s=bodyAtZ(lp.z!==undefined?lp.z:lp[2]);if(!s)
 function velAt(s,p,dt,out){_d.copy(p).applyMatrix4(s.inv).applyMatrix4(s.Mp);return out.copy(p).sub(_d).multiplyScalar(1/Math.max(dt,1e-4))}
 // 水線上一點（px,pz）、朝外單位向量（ox,oz）、船殼在該點的速度：泡沫、舷側噴霧（船殼壓進水裡）、出水瀉水（船殼往上離水）
 function wlSide(px,pz,ox,oz,v,dz,dt,wet){const sp=v.length(),vo=v.x*ox+v.z*oz,vin=Math.max(-v.y,0)*.8+Math.max(vo,0);
+  if(!R.s){if(sp>.2&&!O.pre&&rnd()<dt*clamp(sp*.45,.05,1.2))R.dec.add(1,px+ox*2,pz+oz*2,dz*.9,dz*2.4,rr(6,11),clamp(.35+sp*.15,.35,.85),2)}else   // 省電：沒有模擬網格，水線泡沫用貼花
   if(sp>.06){const e=Math.max(0,sp-.25),Rq=Math.max(11,R.C.dx*1.15),q=clamp((vo-.8*v.y)*dz*K.sideGain*K.srcGain*.5/(Math.PI*Rq*Rq),-3,3)*dt,Rf=Math.max(dz*.9,R.C.dx*1.15);   // 船殼側向／上下運動推開或吸回的水（橫搖時兩舷一正一負）
     splat(px+ox*Rq*.6,pz+oz*Rq*.6,Rq,Rq,0,0,q*.65,q*.35,0,0);splat(px+ox*2,pz+oz*2,Rf,Rf,0,0,0,0,.12*Math.min(1,sp*.3)*dt,K.foamGain*clamp(.03+.22*e*e,0,1.6)*(wet?1.8:1)*dt)}
   if(O.pre)return;
@@ -4585,18 +4587,18 @@ function bodySurf(b,dt){const e=b.M.elements,S=b.surf;for(let i=0;i<b.st.length;
 
 // ---------- 推進 ----------
 // ctx＝R1 的每幀資料（bodies、surf、NS、stZ、stDz、ctr）；沒有時只跑通用剛體與排程
-function stepOnce(dt,ctx){fT=dt;O.T+=dt;OU.uTime.value=O.T;
+function stepOnce(dt,ctx){const tj=performance.now();fT=dt;O.T+=dt;OU.uTime.value=O.T;
   if(ctx&&ctx.ctr)recenter(ctx.ctr.x,ctx.ctr.z);else if(GB.size){let x=0,z=0,n=0;for(const b of GB.values()){const e=b.M.elements,zc=(b.z0+b.z1)/2;x+=e[8]*zc+e[12];z+=e[10]*zc+e[14];n++}recenter(x/n,z/n)}
   runSched(dt);
   if(ctx&&ctx.bodies){bodySync(ctx.bodies);if(ctx.surf)surfSources(ctx.surf,ctx.NS,ctx.stZ,ctx.stDz,dt)}
   else if(GB.size){bodySync(GB.values());for(const b of GB.values()){bodySurf(b,dt);surfSources(b.surf,b.st.length,b.stZ,b.stDz,dt)}}
-  gpuStep(dt);O.idle=emits.length||jobs.length?0:O.idle+dt}
+  O.stat.js+=performance.now()-tj;gpuStep(dt);O.idle=emits.length||jobs.length?0:O.idle+dt}
 function advance(dt,ctx){if(!O.on||dt<=0)return;const n=Math.max(1,Math.ceil(dt/.1001));for(let i=0;i<n;i++)stepOnce(dt/n,ctx)}
 
 // ---------- 開關 ----------
 function ensure(){const t=tierNow();if(!R||R.tier!==t){build(t);return true}if(R.pm&&R.pm.defines.SEAQ!==Math.max(1,LOOK.q)){R.pm.defines.SEAQ=Math.max(1,LOOK.q);R.pm.needsUpdate=true}return false}
-function begin(o){ensure();if(!O.on){O.on=true;O.idle=0;if(o&&o.x!==undefined){O.cx=o.x;O.cz=o.z}if(R.s){OU.uOcC.value.set(O.cx,O.cz,1/R.C.size,1);clearSim()}}return O}
-function end(){O.on=false;if(!R)return;R.spr.mesh.visible=R.fxp.mesh.visible=R.dec.mesh.visible=false;if(R.patch)R.patch.visible=false;const sm=window.__SEA;if(sm)sm.stencilWrite=false;for(const f of O.onEnd)try{f()}catch(e){}}
+function begin(o){ensure();if(!O.on){O.on=true;O.idle=0;if(o&&o.x!==undefined){O.cx=o.x;O.cz=o.z}if(R.s){OU.uOcC.value.set(O.cx,O.cz,1/R.C.size,1);clearSim()}if(!O.fol){O.fol=1;for(const q of SPL)follow(q.fo)}}return O}
+function end(){O.on=false;OU.uOcC.value.w=0;if(!R)return;R.spr.mesh.visible=R.fxp.mesh.visible=R.dec.mesh.visible=false;if(R.patch)R.patch.visible=false;const sm=window.__SEA;if(sm)sm.stencilWrite=false;for(const f of O.onEnd)try{f()}catch(e){}}
 // 清空全部狀態（往回拖、重播、結束）；keepOn＝保留啟用
 function reset(seed){_s=seed||7;O.T=0;OU.uTime.value=0;jobs.length=emits.length=0;BS.clear();deckWet.fill(0);for(const b of GB.values())for(const s of b.st)s.A=-1;OCW.reset();O.idle=0;O.pre=false;O.scrub=0;
   if(R){R.spr.clear();R.fxp.clear();R.dec.clear();clearSim()}fired.clear();evI=0;for(const f of O.onReset)try{f()}catch(e){console.warn(e)}}
@@ -4669,15 +4671,20 @@ function dispatch(e,ctx){const k=evKey(e);if(fired.has(k))return;fired.add(k);RC
 // ---------- R1 錄製（rec v1）取樣與重放 ----------
 const RC={bodies:[],pool:[],surf:null,NS:0,stZ:null,stDz:null,ctr:V3(),rec:null,t:0,dt:0,S:null};let _stz=null,cur=null,evI=0,needPre=false;
 function stzDef(NS){if(!_stz||_stz.length!==NS){_stz=new Float32Array(NS);for(let i=0;i<NS;i++)_stz[i]=-131.5+(i+.5)*263/NS}return _stz}
-// 錄製裡第 j 個剛體在時刻 t 的矩陣（有 R1 的 YPH.sample 就用它：位置線性＋四元數 slerp；否則矩陣元素線性內插）
-const _f16=new Float32Array(16);
-function recM(rec,j,t,out){if(typeof YPH!=='undefined'&&YPH.sample&&rec.ver&&!rec._sc){YPH.sample(rec,j,t,_f16);return out.fromArray(_f16)}
-  const nb=rec.nb,f=clamp(t/rec.dt,0,rec.n-1.001),i=f|0,u=f-i,M=rec.M,a=(i*nb+j)*16,b=a+nb*16,e=out.elements;for(let k=0;k<16;k++)e[k]=M[a+k]+(M[b+k]-M[a+k])*u;return out}
+// 錄製裡第 j 個剛體在時刻 t 的矩陣（船座標→錄製的座標系）。R1 v2：rec.P＝[重心 xyz＋四元數]（跨距 nbMax×7）→ 有 YPH.sample 就用它，否則自己組（位置線性＋四元數 nlerp）；舊格式／測試：rec.M 逐元素線性內插
+const _f16=new Float32Array(16),_rq=new THREE.Quaternion(),_rq2=new THREE.Quaternion(),_rv=V3();
+function recM(rec,j,t,out){const f=clamp(t/rec.dt,0,rec.n-1.001),i=f|0,u=f-i;
+  if(rec.P){if(typeof YPH!=='undefined'&&YPH.sample){YPH.sample(rec,j,t,_f16);return out.fromArray(_f16)}
+    const st=rec.nbMax||rec.nb,P=rec.P,a=(i*st+j)*7,b=a+st*7,gc=rec.bodies[j].gc||[0,0,0];_rq.set(P[a+3],P[a+4],P[a+5],P[a+6]);_rq2.set(P[b+3],P[b+4],P[b+5],P[b+6]);if(_rq.dot(_rq2)<0)_rq2.set(-_rq2.x,-_rq2.y,-_rq2.z,-_rq2.w);
+    _rq.set(_rq.x+(_rq2.x-_rq.x)*u,_rq.y+(_rq2.y-_rq.y)*u,_rq.z+(_rq2.z-_rq.z)*u,_rq.w+(_rq2.w-_rq.w)*u).normalize();out.makeRotationFromQuaternion(_rq);_rv.set(gc[0],gc[1],gc[2]).applyQuaternion(_rq);
+    return out.setPosition(P[a]+(P[b]-P[a])*u-_rv.x,P[a+1]+(P[b+1]-P[a+1])*u-_rv.y,P[a+2]+(P[b+2]-P[a+2])*u-_rv.z)}
+  const nb=rec.nb,M=rec.M,a=(i*nb+j)*16,b=a+nb*16,e=out.elements;for(let k=0;k<16;k++)e[k]=M[a+k]+(M[b+k]-M[a+k])*u;return out}
+const recOK=rec=>!!(rec&&(rec.M||rec.P)&&rec.bodies);
 // R1 的錄製在「物理座標」（開始沉沒時的船座標系）；世界＝base×錄製。base 由 ctx.bodies（世界）與錄製的同一剛體反推
 function recBase(rec,ctx){rec._ocB=null;if(!ctx||!ctx.bodies||!ctx.bodies.length)return;const b=ctx.bodies[0];recM(rec,b.id,ctx.t,_m2);const B=new THREE.Matrix4().copy(_m2).invert().premultiply(b.M),e=B.elements;
   let d=0;for(let k=0;k<16;k++)d+=Math.abs(e[k]-(k%5===0?1:0));if(d>1e-4)rec._ocB=B}
 function recCtx(rec,t){const C=RC,nb=rec.nb,f=clamp(t/rec.dt,0,rec.n-1.001),i=f|0,u=f-i,B0=rec._ocB;C.rec=rec;C.t=t;C.bodies.length=0;let cx=0,cz=0,cn=0;
-  for(let j=0;j<nb;j++){const B=rec.bodies[j];if(t<(B.t0||0)||(B.t1!=null&&t>=B.t1))continue;const o=C.pool[j]||(C.pool[j]={M:new THREE.Matrix4()});o.id=B.id==null?j:B.id;o.name=B.name;o.kind=B.kind;o.z0=B.z0;o.z1=B.z1;o.segs=B.segs;o.alive=true;
+  for(let j=0;j<nb;j++){const B=rec.bodies[j];if(t<(B.t0||0)||(B.t1!=null&&B.t1>=0&&t>=B.t1))continue;const o=C.pool[j]||(C.pool[j]={M:new THREE.Matrix4()});o.id=B.id==null?j:B.id;o.name=B.name;o.kind=B.kind;o.z0=B.z0;o.z1=B.z1;o.segs=B.segs;o.alive=true;
     recM(rec,j,t,o.M);if(B0)o.M.premultiply(B0);const e=o.M.elements;C.bodies.push(o);
     if(B.kind!=='turret'){const zc=(B.z0+B.z1)/2,y=e[9]*zc+e[13];if(y>-80){cx+=e[8]*zc+e[12];cz+=e[10]*zc+e[14];cn++}}}
   const NS=rec.NS,W=rec.W;if(W){const s=C.surf&&C.surf.length===NS*8?C.surf:(C.surf=new Float32Array(NS*8)),a=i*NS*8,b=a+NS*8;for(let k=0;k<NS*8;k++){const x=W[a+k],y=W[b+k];s[k]=x!==x?y:y!==y?x:x+(y-x)*u}
@@ -4697,12 +4704,12 @@ function drive(rec,t,dt,opt){begin();O.driven=true;O.scrub=opt&&opt.scrub?1:0;
     if(jumpF)preroll(rec,t,O.T);else{reset(rec.seed);cur=rec;needPre=false;if(t>.3)preroll(rec,t);else{evI=0;O.T=0}}}
   const h=t-O.T;if(h>1e-6){const c=recCtx(rec,t);if(opt&&opt.S)c.S=opt.S;c.dt=h;fireTo(rec,t,c);advance(h,c);for(const f of O.onSf)f(c,t,h)}return RC}
 // R1 介面：window.SINK_FX（R1 每幀：擺剛體 → ev() → frame()；往回拖：reset() 後從目標前 8 秒以 scrub 重放。8 秒之前由這裡用 ctx.rec 自己補算）
-function sfPre(ctx){if(!needPre)return;needPre=false;const rec=ctx&&ctx.rec,tp=Math.max(0,(ctx.t||0)-(ctx.dt||0));cur=rec||null;evI=0;if(rec&&rec.M)recBase(rec,ctx);
-  if(rec&&rec.M&&tp>.3){preroll(rec,tp);const E=rec.ev||[];while(evI<E.length&&E[evI].t<=tp)evI++}else{O.T=tp;OU.uTime.value=tp}}
+function sfPre(ctx){if(!needPre)return;needPre=false;const rec=ctx&&ctx.rec,tp=Math.max(0,(ctx.t||0)-(ctx.dt||0));cur=rec||null;evI=0;if(recOK(rec))recBase(rec,ctx);
+  if(recOK(rec)&&tp>.3){preroll(rec,tp);const E=rec.ev||[];while(evI<E.length&&E[evI].t<=tp)evI++}else{O.T=tp;OU.uTime.value=tp}}
 const SFX={ev(e,ctx){begin();sfPre(ctx);dispatch(e,ctx)},
   frame(ctx,t,dt){begin();O.driven=true;O.scrub=ctx.scrub?1:0;sfPre(ctx);let h=t-O.T;const rec=ctx.rec;
-    if(h<-.02){reset(rec&&rec.seed);needPre=false;cur=rec||null;if(rec&&rec.M)recBase(rec,ctx);if(rec&&rec.M&&t>.3)preroll(rec,t);else{O.T=t;OU.uTime.value=t}h=0}
-    if(h>2.5&&rec&&rec.M)preroll(rec,t,O.T);else if(h>1e-6)advance(h,ctx);
+    if(h<-.02){reset(rec&&rec.seed);needPre=false;cur=rec||null;if(recOK(rec))recBase(rec,ctx);if(recOK(rec)&&t>.3)preroll(rec,t);else{O.T=t;OU.uTime.value=t}h=0}
+    if(h>2.5&&recOK(rec))preroll(rec,t,O.T);else if(h>1e-6)advance(h,ctx);
     for(const f of O.onSf)f(ctx,t,dt)},
   reset(){reset();needPre=true;evI=0},waterH:(x,z,t)=>waterHeight(x,z,t)};
 O.onSf=[];window.SINK_FX=SFX;

@@ -52,7 +52,7 @@ function blastWater(x,z,E,o){o=o||{};const s=Math.pow(E,1/3),r=clamp(6.5*s,4,34)
   R.dec.add(3,x,z,r*.8,clamp(70*s,40,420),.32+.1*s,.6,1);foamAdd(x,z,clamp(26*s,16,150),.16,0);
   pulse(x,z,r*1.6,clamp(1.6*s,.6,7));for(let i=cnt(12+10*s);i>0;i--){const a=rnd()*TAU,rad=r*1.3*Math.sqrt(rnd());spray(x+Math.cos(a)*rad,.2,z+Math.sin(a)*rad,Math.cos(a)*rr(1,5),rr(6,14)*s,Math.sin(a)*rr(1,5),rr(.9,1.6),r*.3,r*.9,.5,1,rr(.5,.8))}
   if(!o.noCol)column(x,z,r,H,{delay:.12,alb:o.alb,n:o.n});
-  const T=clamp(3.2*Math.sqrt(s),2.6,7.5);osc(x,z,clamp(r*2.3,14,75),clamp(1.5*s,.8,7.5),T,T*2.2,.25);later(.5,()=>foamAdd(x,z,r*2.5,1.3,1.2))}
+  const T=clamp(3.2*Math.sqrt(s),2.6,7.5);osc(x,z,clamp(r*2.3,14,75),clamp(1.5*s,.8,7.5),T,T*2.2,.25);if(!R.s)R.dec.add(0,x,z,r*2,r*11,5+s*2,.5,1.4);later(.5,()=>foamAdd(x,z,r*2.5,1.3,1.2))}
 // 一段時間的漏油（負的泡沫通道，俯視是深色油膜）
 function oilLeak(x,z,r,dur,rate){emitter(dur,(u,dt)=>{oilAdd(x+rs()*r*.4,z+rs()*r*.4,r*(.5+.9*u),rate*dt*(1-.6*u))})}
 
@@ -67,6 +67,7 @@ function shipToWorld(lp,out){const s=bodyAtZ(lp.z!==undefined?lp.z:lp[2]);if(!s)
 function velAt(s,p,dt,out){_d.copy(p).applyMatrix4(s.inv).applyMatrix4(s.Mp);return out.copy(p).sub(_d).multiplyScalar(1/Math.max(dt,1e-4))}
 // 水線上一點（px,pz）、朝外單位向量（ox,oz）、船殼在該點的速度：泡沫、舷側噴霧（船殼壓進水裡）、出水瀉水（船殼往上離水）
 function wlSide(px,pz,ox,oz,v,dz,dt,wet){const sp=v.length(),vo=v.x*ox+v.z*oz,vin=Math.max(-v.y,0)*.8+Math.max(vo,0);
+  if(!R.s){if(sp>.2&&!O.pre&&rnd()<dt*clamp(sp*.45,.05,1.2))R.dec.add(1,px+ox*2,pz+oz*2,dz*.9,dz*2.4,rr(6,11),clamp(.35+sp*.15,.35,.85),2)}else   // 省電：沒有模擬網格，水線泡沫用貼花
   if(sp>.06){const e=Math.max(0,sp-.25),Rq=Math.max(11,R.C.dx*1.15),q=clamp((vo-.8*v.y)*dz*K.sideGain*K.srcGain*.5/(Math.PI*Rq*Rq),-3,3)*dt,Rf=Math.max(dz*.9,R.C.dx*1.15);   // 船殼側向／上下運動推開或吸回的水（橫搖時兩舷一正一負）
     splat(px+ox*Rq*.6,pz+oz*Rq*.6,Rq,Rq,0,0,q*.65,q*.35,0,0);splat(px+ox*2,pz+oz*2,Rf,Rf,0,0,0,0,.12*Math.min(1,sp*.3)*dt,K.foamGain*clamp(.03+.22*e*e,0,1.6)*(wet?1.8:1)*dt)}
   if(O.pre)return;
@@ -102,18 +103,18 @@ function bodySurf(b,dt){const e=b.M.elements,S=b.surf;for(let i=0;i<b.st.length;
 
 // ---------- 推進 ----------
 // ctx＝R1 的每幀資料（bodies、surf、NS、stZ、stDz、ctr）；沒有時只跑通用剛體與排程
-function stepOnce(dt,ctx){fT=dt;O.T+=dt;OU.uTime.value=O.T;
+function stepOnce(dt,ctx){const tj=performance.now();fT=dt;O.T+=dt;OU.uTime.value=O.T;
   if(ctx&&ctx.ctr)recenter(ctx.ctr.x,ctx.ctr.z);else if(GB.size){let x=0,z=0,n=0;for(const b of GB.values()){const e=b.M.elements,zc=(b.z0+b.z1)/2;x+=e[8]*zc+e[12];z+=e[10]*zc+e[14];n++}recenter(x/n,z/n)}
   runSched(dt);
   if(ctx&&ctx.bodies){bodySync(ctx.bodies);if(ctx.surf)surfSources(ctx.surf,ctx.NS,ctx.stZ,ctx.stDz,dt)}
   else if(GB.size){bodySync(GB.values());for(const b of GB.values()){bodySurf(b,dt);surfSources(b.surf,b.st.length,b.stZ,b.stDz,dt)}}
-  gpuStep(dt);O.idle=emits.length||jobs.length?0:O.idle+dt}
+  O.stat.js+=performance.now()-tj;gpuStep(dt);O.idle=emits.length||jobs.length?0:O.idle+dt}
 function advance(dt,ctx){if(!O.on||dt<=0)return;const n=Math.max(1,Math.ceil(dt/.1001));for(let i=0;i<n;i++)stepOnce(dt/n,ctx)}
 
 // ---------- 開關 ----------
 function ensure(){const t=tierNow();if(!R||R.tier!==t){build(t);return true}if(R.pm&&R.pm.defines.SEAQ!==Math.max(1,LOOK.q)){R.pm.defines.SEAQ=Math.max(1,LOOK.q);R.pm.needsUpdate=true}return false}
-function begin(o){ensure();if(!O.on){O.on=true;O.idle=0;if(o&&o.x!==undefined){O.cx=o.x;O.cz=o.z}if(R.s){OU.uOcC.value.set(O.cx,O.cz,1/R.C.size,1);clearSim()}}return O}
-function end(){O.on=false;if(!R)return;R.spr.mesh.visible=R.fxp.mesh.visible=R.dec.mesh.visible=false;if(R.patch)R.patch.visible=false;const sm=window.__SEA;if(sm)sm.stencilWrite=false;for(const f of O.onEnd)try{f()}catch(e){}}
+function begin(o){ensure();if(!O.on){O.on=true;O.idle=0;if(o&&o.x!==undefined){O.cx=o.x;O.cz=o.z}if(R.s){OU.uOcC.value.set(O.cx,O.cz,1/R.C.size,1);clearSim()}if(!O.fol){O.fol=1;for(const q of SPL)follow(q.fo)}}return O}
+function end(){O.on=false;OU.uOcC.value.w=0;if(!R)return;R.spr.mesh.visible=R.fxp.mesh.visible=R.dec.mesh.visible=false;if(R.patch)R.patch.visible=false;const sm=window.__SEA;if(sm)sm.stencilWrite=false;for(const f of O.onEnd)try{f()}catch(e){}}
 // 清空全部狀態（往回拖、重播、結束）；keepOn＝保留啟用
 function reset(seed){_s=seed||7;O.T=0;OU.uTime.value=0;jobs.length=emits.length=0;BS.clear();deckWet.fill(0);for(const b of GB.values())for(const s of b.st)s.A=-1;OCW.reset();O.idle=0;O.pre=false;O.scrub=0;
   if(R){R.spr.clear();R.fxp.clear();R.dec.clear();clearSim()}fired.clear();evI=0;for(const f of O.onReset)try{f()}catch(e){console.warn(e)}}

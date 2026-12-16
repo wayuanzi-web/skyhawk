@@ -8,9 +8,9 @@ const CAM={wide:{p:[330,48,-110],l:[0,6,0],fov:34},wideP:{p:[-330,48,110],l:[0,6
   top:{p:[0,640,1],l:[0,0,0],fov:56},top2:{p:[0,330,1],l:[0,0,-20],fov:50},aerial:{p:[260,230,-260],l:[0,0,0],fov:40},far:{p:[520,120,420],l:[0,0,0],fov:36},ring:{p:[640,26,300],l:[0,0,0],fov:30},
   stern:{p:[80,22,290],l:[0,26,100],fov:36},sternLow:{p:[120,7,240],l:[0,30,95],fov:34},bow:{p:[60,14,-210],l:[0,4,-90],fov:40},close:{p:[75,8,-50],l:[14,2,-70],fov:42},
   brk:{p:[110,16,70],l:[0,8,46],fov:36},port:{p:[-190,12,-40],l:[0,10,-20],fov:38},portHi:{p:[-240,90,-90],l:[0,8,-20],fov:38},mag:{p:[-480,70,-260],l:[0,60,-33],fov:44},magFar:{p:[-1500,160,-700],l:[0,260,-33],fov:40},
-  tur:{p:[-200,22,-150],l:[-110,10,-50],fov:36}};
+  tur:{p:[-200,22,-150],l:[-110,10,-50],fov:36},cut:{p:[52,11,-8],l:[0,4,50],fov:40}};
 const SHOTS={
- titanic:[[1.8,'bow'],[4.2,'wide'],[12,'close'],[22,'wide'],[30,'low'],[34.5,'brk'],[36.6,'brk'],[38.6,'sternLow'],[40.1,'sternLow'],[41.2,'stern'],[43.5,'aerial'],[47,'top2'],[52,'low'],[58,'stern'],[62,'ring'],[68,'sternLow'],[76,'aerial'],[83,'top']],
+ titanic:[[1.8,'bow'],[4.2,'wide'],[12,'close'],[22,'wide'],[30,'low'],[34.5,'brk'],[36.6,'brk'],[38.6,'sternLow'],[40.1,'sternLow'],[41.2,'stern'],[42.3,'cut'],[43.5,'aerial'],[47,'top2'],[52,'low'],[58,'stern'],[62,'ring'],[68,'sternLow'],[76,'aerial'],[83,'top']],
  capsize:[[1.6,'port'],[5.8,'portHi'],[14,'wideP'],[24,'lowP'],[32,'lowP'],[37,'port'],[41,'wide'],[45.6,'port'],[46.25,'mag'],[46.8,'mag'],[48,'mag'],[49.5,'tur'],[51.5,'mag'],[53.5,'tur'],[57,'magFar'],[62,'aerial'],[68,'top2'],[73,'top']]};
 (async()=>{const t00=Date.now(),{b,p,errs}=await open({viewport:{width:480,height:270},deviceScaleFactor:1});
   await p.waitForFunction(()=>window.__G&&__G.PARTS&&__G.YM.bb.lods,null,{timeout:240000});

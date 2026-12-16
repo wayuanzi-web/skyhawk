@@ -52,15 +52,20 @@ function dispatch(e,ctx){const k=evKey(e);if(fired.has(k))return;fired.add(k);RC
 // ---------- R1 錄製（rec v1）取樣與重放 ----------
 const RC={bodies:[],pool:[],surf:null,NS:0,stZ:null,stDz:null,ctr:V3(),rec:null,t:0,dt:0,S:null};let _stz=null,cur=null,evI=0,needPre=false;
 function stzDef(NS){if(!_stz||_stz.length!==NS){_stz=new Float32Array(NS);for(let i=0;i<NS;i++)_stz[i]=-131.5+(i+.5)*263/NS}return _stz}
-// 錄製裡第 j 個剛體在時刻 t 的矩陣（有 R1 的 YPH.sample 就用它：位置線性＋四元數 slerp；否則矩陣元素線性內插）
-const _f16=new Float32Array(16);
-function recM(rec,j,t,out){if(typeof YPH!=='undefined'&&YPH.sample&&rec.ver&&!rec._sc){YPH.sample(rec,j,t,_f16);return out.fromArray(_f16)}
-  const nb=rec.nb,f=clamp(t/rec.dt,0,rec.n-1.001),i=f|0,u=f-i,M=rec.M,a=(i*nb+j)*16,b=a+nb*16,e=out.elements;for(let k=0;k<16;k++)e[k]=M[a+k]+(M[b+k]-M[a+k])*u;return out}
+// 錄製裡第 j 個剛體在時刻 t 的矩陣（船座標→錄製的座標系）。R1 v2：rec.P＝[重心 xyz＋四元數]（跨距 nbMax×7）→ 有 YPH.sample 就用它，否則自己組（位置線性＋四元數 nlerp）；舊格式／測試：rec.M 逐元素線性內插
+const _f16=new Float32Array(16),_rq=new THREE.Quaternion(),_rq2=new THREE.Quaternion(),_rv=V3();
+function recM(rec,j,t,out){const f=clamp(t/rec.dt,0,rec.n-1.001),i=f|0,u=f-i;
+  if(rec.P){if(typeof YPH!=='undefined'&&YPH.sample){YPH.sample(rec,j,t,_f16);return out.fromArray(_f16)}
+    const st=rec.nbMax||rec.nb,P=rec.P,a=(i*st+j)*7,b=a+st*7,gc=rec.bodies[j].gc||[0,0,0];_rq.set(P[a+3],P[a+4],P[a+5],P[a+6]);_rq2.set(P[b+3],P[b+4],P[b+5],P[b+6]);if(_rq.dot(_rq2)<0)_rq2.set(-_rq2.x,-_rq2.y,-_rq2.z,-_rq2.w);
+    _rq.set(_rq.x+(_rq2.x-_rq.x)*u,_rq.y+(_rq2.y-_rq.y)*u,_rq.z+(_rq2.z-_rq.z)*u,_rq.w+(_rq2.w-_rq.w)*u).normalize();out.makeRotationFromQuaternion(_rq);_rv.set(gc[0],gc[1],gc[2]).applyQuaternion(_rq);
+    return out.setPosition(P[a]+(P[b]-P[a])*u-_rv.x,P[a+1]+(P[b+1]-P[a+1])*u-_rv.y,P[a+2]+(P[b+2]-P[a+2])*u-_rv.z)}
+  const nb=rec.nb,M=rec.M,a=(i*nb+j)*16,b=a+nb*16,e=out.elements;for(let k=0;k<16;k++)e[k]=M[a+k]+(M[b+k]-M[a+k])*u;return out}
+const recOK=rec=>!!(rec&&(rec.M||rec.P)&&rec.bodies);
 // R1 的錄製在「物理座標」（開始沉沒時的船座標系）；世界＝base×錄製。base 由 ctx.bodies（世界）與錄製的同一剛體反推
 function recBase(rec,ctx){rec._ocB=null;if(!ctx||!ctx.bodies||!ctx.bodies.length)return;const b=ctx.bodies[0];recM(rec,b.id,ctx.t,_m2);const B=new THREE.Matrix4().copy(_m2).invert().premultiply(b.M),e=B.elements;
   let d=0;for(let k=0;k<16;k++)d+=Math.abs(e[k]-(k%5===0?1:0));if(d>1e-4)rec._ocB=B}
 function recCtx(rec,t){const C=RC,nb=rec.nb,f=clamp(t/rec.dt,0,rec.n-1.001),i=f|0,u=f-i,B0=rec._ocB;C.rec=rec;C.t=t;C.bodies.length=0;let cx=0,cz=0,cn=0;
-  for(let j=0;j<nb;j++){const B=rec.bodies[j];if(t<(B.t0||0)||(B.t1!=null&&t>=B.t1))continue;const o=C.pool[j]||(C.pool[j]={M:new THREE.Matrix4()});o.id=B.id==null?j:B.id;o.name=B.name;o.kind=B.kind;o.z0=B.z0;o.z1=B.z1;o.segs=B.segs;o.alive=true;
+  for(let j=0;j<nb;j++){const B=rec.bodies[j];if(t<(B.t0||0)||(B.t1!=null&&B.t1>=0&&t>=B.t1))continue;const o=C.pool[j]||(C.pool[j]={M:new THREE.Matrix4()});o.id=B.id==null?j:B.id;o.name=B.name;o.kind=B.kind;o.z0=B.z0;o.z1=B.z1;o.segs=B.segs;o.alive=true;
     recM(rec,j,t,o.M);if(B0)o.M.premultiply(B0);const e=o.M.elements;C.bodies.push(o);
     if(B.kind!=='turret'){const zc=(B.z0+B.z1)/2,y=e[9]*zc+e[13];if(y>-80){cx+=e[8]*zc+e[12];cz+=e[10]*zc+e[14];cn++}}}
   const NS=rec.NS,W=rec.W;if(W){const s=C.surf&&C.surf.length===NS*8?C.surf:(C.surf=new Float32Array(NS*8)),a=i*NS*8,b=a+NS*8;for(let k=0;k<NS*8;k++){const x=W[a+k],y=W[b+k];s[k]=x!==x?y:y!==y?x:x+(y-x)*u}
@@ -80,12 +85,12 @@ function drive(rec,t,dt,opt){begin();O.driven=true;O.scrub=opt&&opt.scrub?1:0;
     if(jumpF)preroll(rec,t,O.T);else{reset(rec.seed);cur=rec;needPre=false;if(t>.3)preroll(rec,t);else{evI=0;O.T=0}}}
   const h=t-O.T;if(h>1e-6){const c=recCtx(rec,t);if(opt&&opt.S)c.S=opt.S;c.dt=h;fireTo(rec,t,c);advance(h,c);for(const f of O.onSf)f(c,t,h)}return RC}
 // R1 介面：window.SINK_FX（R1 每幀：擺剛體 → ev() → frame()；往回拖：reset() 後從目標前 8 秒以 scrub 重放。8 秒之前由這裡用 ctx.rec 自己補算）
-function sfPre(ctx){if(!needPre)return;needPre=false;const rec=ctx&&ctx.rec,tp=Math.max(0,(ctx.t||0)-(ctx.dt||0));cur=rec||null;evI=0;if(rec&&rec.M)recBase(rec,ctx);
-  if(rec&&rec.M&&tp>.3){preroll(rec,tp);const E=rec.ev||[];while(evI<E.length&&E[evI].t<=tp)evI++}else{O.T=tp;OU.uTime.value=tp}}
+function sfPre(ctx){if(!needPre)return;needPre=false;const rec=ctx&&ctx.rec,tp=Math.max(0,(ctx.t||0)-(ctx.dt||0));cur=rec||null;evI=0;if(recOK(rec))recBase(rec,ctx);
+  if(recOK(rec)&&tp>.3){preroll(rec,tp);const E=rec.ev||[];while(evI<E.length&&E[evI].t<=tp)evI++}else{O.T=tp;OU.uTime.value=tp}}
 const SFX={ev(e,ctx){begin();sfPre(ctx);dispatch(e,ctx)},
   frame(ctx,t,dt){begin();O.driven=true;O.scrub=ctx.scrub?1:0;sfPre(ctx);let h=t-O.T;const rec=ctx.rec;
-    if(h<-.02){reset(rec&&rec.seed);needPre=false;cur=rec||null;if(rec&&rec.M)recBase(rec,ctx);if(rec&&rec.M&&t>.3)preroll(rec,t);else{O.T=t;OU.uTime.value=t}h=0}
-    if(h>2.5&&rec&&rec.M)preroll(rec,t,O.T);else if(h>1e-6)advance(h,ctx);
+    if(h<-.02){reset(rec&&rec.seed);needPre=false;cur=rec||null;if(recOK(rec))recBase(rec,ctx);if(recOK(rec)&&t>.3)preroll(rec,t);else{O.T=t;OU.uTime.value=t}h=0}
+    if(h>2.5&&recOK(rec))preroll(rec,t,O.T);else if(h>1e-6)advance(h,ctx);
     for(const f of O.onSf)f(ctx,t,dt)},
   reset(){reset();needPre=true;evI=0},waterH:(x,z,t)=>waterHeight(x,z,t)};
 O.onSf=[];window.SINK_FX=SFX;
