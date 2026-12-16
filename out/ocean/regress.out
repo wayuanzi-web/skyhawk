@@ -1,0 +1,12 @@
+== golden: node test/golden.js
+   exit 0 ; 0 行含 失敗/FAIL/PAGEERR/CONSOLE
+== layout: node test/layout.js
+   exit 0 ; 0 行含 失敗/FAIL/PAGEERR/CONSOLE
+== home: node test/home.js
+   exit 0 ; 0 行含 失敗/FAIL/PAGEERR/CONSOLE
+== yamato: node test/yamato.js
+   exit 0 ; 0 行含 失敗/FAIL/PAGEERR/CONSOLE
+== sinkY_ten: node test/sinkY.js ten
+   exit 0 ; 0 行含 失敗/FAIL/PAGEERR/CONSOLE
+== sinkY_flow: node test/sinkY.js flow
+   exit 0 ; 0 行含 失敗/FAIL/PAGEERR/CONSOLE
