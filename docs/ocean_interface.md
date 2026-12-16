@@ -1,6 +1,8 @@
 # 海水互動＋沉沒特效 介面（R2）
 
 版本 1（2026-12-16）。R2 擁有 index.html 的 `/*==OCEAN_SIM_BEGIN==*/ … /*==OCEAN_SIM_END==*/` 區塊（插在「主迴圈」註解之前）與主迴圈裡的一行 `OCEAN.frame(rdt);`。
+區塊的原始碼在 `tools/ocean/p1_core.js`（OCW、GPU 資源、粒子、貼花、步進）、`p2_water.js`（水面動作、剛體與水線、開關）、`p3_drive.js`（事件、錄製播放、SINK_FX）、`p4_skfx.js`（沉沒特效）；
+**修改方式：改這四個檔後跑 `python3 tools/ocean/inject.py`**（`--check` 檢查 index.html 是否同步；做法同 R1 的 tools/phys/embed.py）。
 區塊只讀遊戲既有的全域（THREE、scene、renderer、cam、LOOK、SEAU、SEAW、CINE、SUND、SPL、SINKCIN、M、VW、ydk、`window.__SEA`），不改任何既有函式。
 對 R1 的介面依 `docs/sink_interface.md` v2；本文件說明 R2 這一側提供什麼、R1 傳進來的資料怎麼被用。
 
@@ -41,7 +43,7 @@ OCEAN.waterNormal(x,z,out)
 OCEAN.follow(mesh[,seg])   // 把既有的 2×2 水平方片貼花（MeshBasicMaterial）改成跟著波面起伏（begin 時已自動套到舊水花的泡沫圈 SPL[i].fo）
 OCEAN.T / on / tier / stat / K / TIERS / force
 ```
-- `OCEAN.K` 旋鈕：`sprayN`（水花數量 0.7）、`splashScale`（水花尺寸 1.4）、`srcGain`（排水波源倍率 3.4；1＝物理量）、`sideGain`（舷側偶極 14）、`farBoost／farBoostH`（遠處斜率／高度顯示加強 3）、`c1/c2`（兩頻帶波速 14／6.5 m/s）、`d1/d2`（阻尼）、`visc`（速度擴散 2.5 m²/s）、`fdif`（泡沫擴散）、`foamGain`、`preWin`（補算視窗 45 s）、`preH`（補算步長 1/6 s）。
+- `OCEAN.K` 旋鈕：`sprayN`（水花數量 0.7）、`splashScale`（水花尺寸 1.4）、`srcGain`（排水波源倍率 3.4；1＝物理量）、`sideGain`（舷側偶極 14）、`farBoost／farBoostH`（遠處斜率／高度顯示加強 3／1.5；加強後超過 2.5 m 的部分柔性限幅、極限約 5 m）、`c1/c2`（兩頻帶波速 14／6.5 m/s）、`d1/d2`（阻尼）、`visc`（速度擴散 2.5 m²/s）、`fdif`（泡沫擴散）、`foamGain`、`preWin`（補算視窗 45 s）、`preH`（補算步長 1/6 s）。
 - `OCEAN.force=0/1/2` 強制分級（測試用；−1＝跟 LOOK.q）。
 - `OCEAN.stat`：`steps`、`splats`、`spr`、`fxp`、`dec`、`js`（JS 毫秒累計）、`ms`（模擬繪製呼叫毫秒累計；`OCEAN.sync=new Uint16Array(4)` 時每步讀回 1 像素等 GPU 做完）。
 
@@ -126,5 +128,6 @@ R2 從 ctx 讀：`rec`、`t`、`dt`、`scrub`、`bodies[]`（`id`、`kind`、`z0
 node test/cine/ocean.js out/ocean [titanic capsize]   # Q=0/1/2、ONLY=格序號；假軌跡＋假事件，不需要 R1
 python3 tools/ocean/sheet.py out/ocean 3              # 拼圖 out/ocean/<情境>_sheet.jpg
 node test/cine/ocean_perf.js                          # out/ocean/perf.json
+node test/cine/ocean_r1.js out/ocean/r1 ten           # 合併 R1 之後：在 R1 的物理錄製與導演鏡頭下取樣截圖（沒有 SINK_PHYS 區塊會自動略過）
 bash tools/ocean/regress.sh                           # golden、layout、home、yamato、sinkY ten、sinkY flow
 ```
