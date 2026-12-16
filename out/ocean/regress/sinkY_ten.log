@@ -1,0 +1,14 @@
+ten {"mode":"ten","label":"天一號　左舷傾斜翻覆・前部彈藥庫殉爆・艦體斷裂","dur":112,"tx":50,"events":18,"cams":["導演","美軍機視角","低角水面","艦橋特寫","蕈狀雲遠景","空中盤旋","艦艉"],"shots":13,"hits":6,"goneF":58.25,"goneA":74.25,"steamT":43.25,"turrets":["T2","T1"],"chunks":70,"people":200,"floats":150,"how":"左舷翻覆・前部彈藥庫殉爆（天一號）","resultShown":false,"paused":true}
+通過 ten：沉法由命中紀錄選出 ten
+通過 ten：過場中沒有結算
+通過 ten：機位 7 個
+通過 ten：拖曳時間軸 t=60.0 前跳／回跳／播放後狀態一致
+通過 ten：所有機位全程有效 
+ten flow {"t1":16.999999999999975,"mid":{"res":0,"shown":false},"after":{"active":false,"vis":false,"paused":false},"blocked":false,"shown":true,"over":true,"how":"左舷翻覆・前部彈藥庫殉爆（天一號）","replay":"block"}
+通過 ten：自動播放推進 t=17.0
+通過 ten：結算等大和過場結束且無其他過場後才出現
+通過 ten：跳過後船隱藏
+通過 ten：結算頁有「重播沉沒」
+通過 ten：重播沉沒 {"a":true,"hid":true,"back":true,"same":true}
+通過 ten：無錯誤 
+全部通過
