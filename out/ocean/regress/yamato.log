@@ -3,8 +3,8 @@ hud 667 {"overlaps":[],"tgt":"flex","hpn":"flex"}
 no errors
 start {"mode":"yamato","on":true,"ships":6,"hpn":6,"bb":[1794,0,22001],"aa":54,"ha":12,"btn":"flex","dist":"19.0"}
 harpoon {"o":["發射 t=0.0 鎖定 大和","發射 t=0.9 鎖定 大和"],"hit":2,"fired":2,"sd":0,"flL":"0.0","flR":"14.2","roll":"0.2","hp":100}
-bomb {"res":["炸彈命中 二號主砲塔、機砲座 ×1！","炸彈命中 二號主砲塔！","炸彈命中 高角砲 ×3、機砲座 ×7！","炸彈命中 二號主砲塔（彈藥庫受損）！"],"bombH":4,"bombF":4,"aaKilled":10,"haKilled":3,"zones":"T1:4.0 T2:0.0 T3:4.0 S1:2.0 S2:2.0 BR:3.0 FN:3.0","fires":14}
+bomb {"res":["炸彈命中 二號主砲塔、機砲座 ×1！","炸彈命中 二號主砲塔！","炸彈命中 高角砲 ×3、機砲座 ×7！","炸彈命中 二號主砲塔（彈藥庫受損）！"],"bombH":4,"bombF":4,"aaKilled":10,"haKilled":3,"zones":"T1:4.0 T2:0.0 T3:4.0 S1:2.0 S2:2.0 BR:3.0 FN:3.0","fires":13}
 agm {"lock":"大和 艦橋","agmH":1,"bridge":"1.6"}
-flak pass (diff 0, 300 m, 1.5 km abeam, 20 s) {"dmg":"21.8","hp":78,"state":"fly"}
-sink {"shots":6,"hits":6,"sd":1,"flL":68,"flR":32,"alive":false,"cap":3,"how":"左舷翻覆・前部彈藥庫殉爆（天一號）","cin":1,"over":true,"magd":1,"score":9658,"clears":1}
+flak pass (diff 0, 300 m, 1.5 km abeam, 20 s) {"dmg":"12.7","hp":87,"state":"fly"}
+sink {"shots":5,"hits":6,"sd":0,"flL":68,"flR":32,"alive":false,"cap":3,"how":"左舷翻覆・前部彈藥庫殉爆（天一號）","cin":1,"over":true,"magd":1,"score":9727,"clears":1}
 no errors
