@@ -65,6 +65,8 @@ OCEAN.T / on / tier / stat / K / TIERS / force
 ### SKFX（火、煙、蒸汽；世界座標）
 `boomFx(x,y,z,r,{n,noSpark})` 一般爆炸、`magFx(e)` 彈藥庫殉爆、`hitFx(e)` 命中、`fireAt(lp,size,dur)` 釘在船座標的持續火災（沒入水中熄滅冒汽）、
 `steamVent(lp,pw,dur)` 蒸汽、`flash(k,dur)` 全螢幕閃光、`fire／smoke／steam／spark(...)` 單顆粒子、`flow(a,b,dir,L,k)` 一道水幕。
+`cloudTop([t])` 蕈狀雲雲頂高度（公尺；沒有殉爆回傳 0；`cloudTop.x／z`＝該雲的位置）——**給導演鏡頭跟拍**：雲在錄製時間 3 秒約 0.8 km、12 秒約 1.4 km、40 秒約 2.6 km，
+慢動作時上升得更慢；鏡頭若照固定時間表往上搖（例如 6 秒內看向 1400 m）會只拍到天空，建議視線高度取 `cloudTop()*0.55`、視角涵蓋海面到雲頂。
 
 ## window.SINK_FX（R1 呼叫）
 ```js

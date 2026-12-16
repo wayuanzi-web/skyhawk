@@ -32,7 +32,10 @@ function steamVent(lp,pw,dur){const L=lp.clone?lp.clone():V3(lp[0],lp[1],lp[2]);
 
 // ---------- 彈藥庫殉爆（分段）----------
 // 裂縫閃光（0–0.45 s）→ 起爆閃白＋火球（白熱核心、橘色外焰、黑煙球）→ 蕈狀雲（柱＋帽，約 40 秒升到數百公尺）→ 海面衝擊波環 → 帶煙尾的碎片、二次爆炸 → 火雨落海（水花在 OCEAN 的 mag 事件）
-function magFx(e){const lp=e.lp?V3(e.lp[0],e.lp[1],e.lp[2]):null,P0=V3(e.p[0],Math.max(4,e.p[1]),e.p[2]),s=Math.cbrt((e.yield||800)/600),Rf=52*s,t0=.45;
+const mags=[];
+// 蕈狀雲雲頂高度（公尺；t＝錄製時間，預設現在）：給導演鏡頭跟拍用。沒有殉爆時回傳 0
+function cloudTop(t){t=t==null?O.T:t;let top=0;for(const m of mags){const a=t-m.t;if(a<0)continue;const tau=a-.7;let h=m.y+m.Rf*Math.min(1,a/.5)*1.2;if(tau>0)h=m.y+m.Rf+(520*m.s-45)/.55*(1-Math.exp(-.55*tau))+45*tau+m.Rf*2.5;if(h>top){top=h;cloudTop.x=m.x;cloudTop.z=m.z}}return top}
+function magFx(e){const lp=e.lp?V3(e.lp[0],e.lp[1],e.lp[2]):null,P0=V3(e.p[0],Math.max(4,e.p[1]),e.p[2]),s=Math.cbrt((e.yield||800)/600),Rf=52*s,t0=.45;mags.push({t:O.T+t0,x:P0.x,y:P0.y,z:P0.z,s,Rf});
   for(let i=0;i<9;i++)later(i*.05+rnd()*.03,()=>{const q=_q.copy(P0);if(lp&&I.shipToWorld(_d.set(lp.x+rs()*12,lp.y+rr(2,9),lp.z+rs()*26),_p))q.copy(_p);q.y=Math.max(q.y,1.5);
     fire(q.x,q.y,q.z,rs()*4,rr(6,16),rs()*4,rr(.25,.5),rr(4,8),rr(10,18),rr(1.5,2),5,.05,1.5,-1);for(let j=fc(5);j>0;j--)spark(q.x,q.y,q.z,rs()*18,rr(14,40),rs()*18,rr(.6,1.4),rr(.4,.8),1.4,.8);flash(.03+i*.008,.1)});
   later(t0,()=>{const x=P0.x,y=P0.y,z=P0.z;flash(.5,.28);
@@ -46,10 +49,10 @@ function magFx(e){const lp=e.lp?V3(e.lp[0],e.lp[1],e.lp[2]):null,P0=V3(e.p[0],Ma
       emitter(Math.min(T,12),(u,dt,t)=>{const px=x+vx*t,py=y+vy*t-4.905*t*t,pz=z+vz*t;if(py<0)return;let n=fc(11*dt+rnd()*.5);for(;n>0;n--){if(hot&&t<T*.6)fire(px,py,pz,rs()*2,rs()*2,rs()*2,rr(2,3.6),rr(3,4.5),rr(8,12),rr(.9,1.3),1.2,.03,1.4,-.15);else smoke(px,py,pz,rs()*2,rs()*2,rs()*2,rr(3.5,6.5),rr(3,4.5),rr(9,14),rr(.02,.06),rr(.5,.8),1.2,-.1)}});
       later(Math.min(T,12),()=>FX.crown(x+vx*T,z+vz*T,rr(3,5.5),vy,{n:.8}))}
     I.R.dec.add(3,x,z,Rf*.8,680*s,1.9,.55,1);
-    // 蕈狀雲：柱（30 秒內從底部往上送煙，20 秒約升到 1 km）＋帽（一批高速、浮力大的大煙團：12 秒約 1.1 km、40 秒約 2.4 km，寬約 700 m）
+    // 蕈狀雲：柱（30 秒內從底部往上送煙，20 秒約升到 1 km）＋帽（一批高速、浮力大的大煙團：3 秒約 0.8 km、12 秒約 1.4 km、40 秒約 2.6 km，寬約 700 m；雲頂高度見 cloudTop）
     emitter(30,(u,dt)=>{let n=fc(9*dt*(1-u*.6)+rnd()*.4);for(;n>0;n--){const hot=u<.12,vu=rr(120,200)*s;if(hot)fire(x+rs()*Rf*.3,rr(8,60),z+rs()*Rf*.3,rs()*8,vu,rs()*8,rr(26,40),Rf*.6,Rf*rr(2.2,3.2),rr(.9,1.4),.6,rr(.03,.07),.45,-1.6);
       else smoke(x+rs()*Rf*.3,rr(8,60),z+rs()*Rf*.3,rs()*8,vu,rs()*8,rr(30,50),Rf*.6,Rf*rr(2.2,3.4),rr(.04,.1),rr(.6,.85),.45,-1.6)}},.3);
-    later(.7,()=>{for(let i=fc(64);i>0;i--){const a=rnd()*TAU,q=Math.sqrt(rnd()),vr=rr(15,48)*s*q;fire(x+Math.cos(a)*Rf*.5*q,y+Rf*rr(.3,1),z+Math.sin(a)*Rf*.5*q,Math.cos(a)*vr,rr(300,420)*s,Math.sin(a)*vr,rr(45,70),Rf*1.2,Rf*rr(5,8),rr(.8,1.4),.3,rr(.07,.17),.5,-2.3)}});
+    later(.7,()=>{for(let i=fc(64);i>0;i--){const a=rnd()*TAU,q=Math.sqrt(rnd()),vr=rr(15,48)*s*q;fire(x+Math.cos(a)*Rf*.5*q,y+Rf*rr(.3,1),z+Math.sin(a)*Rf*.5*q,Math.cos(a)*vr,rr(380,520)*s,Math.sin(a)*vr,rr(45,70),Rf*1.2,Rf*rr(5,8),rr(.8,1.4),.3,rr(.07,.17),.55,-2.5)}});
     // 二次爆炸：彈藥陸續誘爆
     for(let i=0;i<5;i++)later(rr(1,6.5),()=>{let q=null;if(lp&&I.shipToWorld(_d.set(lp.x+rs()*14,lp.y+rr(3,12),lp.z+rs()*42),_p)&&_p.y>1)q=_p;else q=_p.set(x+rs()*40,rr(20,90),z+rs()*40);boomFx(q.x,q.y,q.z,rr(9,17));flash(.06,.2)})})}
 // ---------- 命中（魚雷／炸彈／飛彈；水的部分在 OCEAN）----------
@@ -114,7 +117,7 @@ const EV={hit(e){if(e.lp&&e.w!=='near'&&e.w!=='agm'){const L=V3(e.lp[0],e.lp[1],
   keelBlast(e){if(O.old>0)return;flash(.08,.3)},
   crackStart(e,ctx){if(O.old>0)return;crackFx(e,ctx)},split:splitFx,
   breakDone(e,ctx){if(O.old>0)return;for(let i=0;i<3;i++)if(I.shipToWorld(_d.set(rs()*14,rr(2,9),e.z),_p)&&_p.y>.5)boomFx(_p.x,_p.y,_p.z,rr(3,5),{n:.4})},
-  mag(e){if(O.old>0)return;magFx(e)},
+  mag(e){if(O.old>0){mags.push({t:O.T-O.old+.45,x:e.p[0],y:Math.max(4,e.p[1]),z:e.p[2],s:Math.cbrt((e.yield||800)/600),Rf:52*Math.cbrt((e.yield||800)/600)});return}magFx(e)},
   turretOff(e){if(O.old>0||!e.p)return;const p=e.p;boomFx(p[0],p[1],p[2],9);const id=e.b;if(id==null)return;
     emitter(9,(u,dt)=>{const s=I.BS.get(id);if(!s||!s.alive)return;const L=e.lp||[0,8,(s.z0+s.z1)/2];_p.set(L[0],L[1],L[2]).applyMatrix4(s.M);if(_p.y<1)return;let n=fc(24*dt+rnd()*.5);for(;n>0;n--){if(u<.5&&rnd()<.5)fire(_p.x+rs()*2,_p.y+rs()*2,_p.z+rs()*2,rs()*2,rs()*2,rs()*2,rr(1.2,2.2),3,rr(7,10),rr(1,1.4),1.3,.03,1.3,-.2);else smoke(_p.x+rs()*2,_p.y+rs()*2,_p.z+rs()*2,rs()*2,rs()*2+1,rs()*2,rr(4,8),3.5,rr(10,16),rr(.02,.06),rr(.55,.8),1.1,-.12)}})},
   bridgeOff(e){if(O.old>0||!e.p)return;for(let i=fc(6);i>0;i--)smoke(e.p[0]+rs()*5,rr(2,8),e.p[2]+rs()*5,rs()*3,rr(2,6),rs()*3,rr(5,9),4,rr(12,18),rr(.3,.5),rr(.3,.5),.9,-.15)},
@@ -122,8 +125,9 @@ const EV={hit(e){if(e.lp&&e.w!=='near'&&e.w!=='agm'){const L=V3(e.lp[0],e.lp[1],
   steam(e){if(O.old>0||!e.lp)return;steamVent(V3(e.lp[0],e.lp[1],e.lp[2]),e.pw||1,e.dur||12)}};
 O.onEv.push((e,ctx)=>{const h=EV[e.type];if(h)h(e,ctx)});
 O.onSf.push((ctx,t,dt)=>{boilerCheck(ctx);flowsUpdate(ctx,dt)});
-O.onReset.push(()=>{faces.length=0;holes.length=0;stm=0;flT=-1e9;FL.n=0;FL.g.setDrawRange(0,0);FL.m.visible=false;SCR.visible=false});
+O.onReset.push(()=>{faces.length=0;holes.length=0;mags.length=0;stm=0;flT=-1e9;FL.n=0;FL.g.setDrawRange(0,0);FL.m.visible=false;SCR.visible=false});
+O.onEnd.push(()=>{SCR.visible=false;FL.m.visible=false});
 O.onFrame.push(()=>{const u=(O.T-flT)/flD,k=u>=0&&u<1?flK*(1-u)*(1-u):0;SCR.visible=k>.004&&O.on;SCR.material.uniforms.k.value=k;if(!O.on)FL.m.visible=false});
-return {fire,smoke,steam,spark,flash,boomFx,fireAt,steamVent,magFx,hitFx,flow,flowsUpdate,faces,holes,FL,SCR}})();
+return {fire,smoke,steam,spark,flash,boomFx,fireAt,steamVent,magFx,hitFx,flow,flowsUpdate,cloudTop,mags,faces,holes,FL,SCR}})();
 window.__SKFX=SKFX;
 /*P4_END*/
