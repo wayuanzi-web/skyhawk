@@ -1,0 +1,132 @@
+{
+ "name": "titanic",
+ "q": 1,
+ "shots": [
+  {
+   "f": "titanic_03_12_close.png",
+   "t": 12,
+   "cam": "close",
+   "runMs": 102,
+   "steps": 720,
+   "tier": 1,
+   "T": 12,
+   "on": true,
+   "spr": 894,
+   "fxp": 664,
+   "dec": 2,
+   "sprN": 488,
+   "fxpN": 198,
+   "simMs": 63.9,
+   "probe": {
+    "hmax": 2.377,
+    "foam": 89.3,
+    "oil": 0,
+    "aer": 108.1,
+    "ring": 0,
+    "nan": 0
+   }
+  },
+  {
+   "f": "titanic_09_40.1_sternLow.png",
+   "t": 40.1,
+   "cam": "sternLow",
+   "runMs": 128,
+   "steps": 2406,
+   "tier": 1,
+   "T": 40.1,
+   "on": true,
+   "spr": 2208,
+   "fxp": 1000,
+   "dec": 15,
+   "sprN": 2090,
+   "fxpN": 672,
+   "simMs": 155.7,
+   "probe": {
+    "hmax": 8.672,
+    "foam": 188.4,
+    "oil": 0,
+    "aer": 259.3,
+    "ring": 0.0161,
+    "nan": 0
+   }
+  },
+  {
+   "f": "titanic_12_43.5_aerial.png",
+   "t": 43.5,
+   "cam": "aerial",
+   "runMs": 15,
+   "steps": 2610,
+   "tier": 1,
+   "T": 43.5,
+   "on": true,
+   "spr": 2415,
+   "fxp": 1000,
+   "dec": 15,
+   "sprN": 2302,
+   "fxpN": 681,
+   "simMs": 168.6,
+   "probe": {
+    "hmax": 10.289,
+    "foam": 136.8,
+    "oil": 0,
+    "aer": 216.1,
+    "ring": 0.0161,
+    "nan": 0
+   }
+  },
+  {
+   "f": "titanic_13_47_top2.png",
+   "t": 47,
+   "cam": "top2",
+   "runMs": 10,
+   "steps": 2820,
+   "tier": 1,
+   "T": 47,
+   "on": true,
+   "spr": 2600,
+   "fxp": 1000,
+   "dec": 15,
+   "sprN": 3082,
+   "fxpN": 681,
+   "simMs": 172.6,
+   "probe": {
+    "hmax": 9.143,
+    "foam": 130.6,
+    "oil": 0,
+    "aer": 220.1,
+    "ring": 0.0176,
+    "nan": 0
+   }
+  },
+  {
+   "f": "titanic_18_76_aerial.png",
+   "t": 76,
+   "cam": "aerial",
+   "runMs": 48,
+   "steps": 4560,
+   "tier": 1,
+   "T": 76,
+   "on": true,
+   "spr": 2600,
+   "fxp": 1000,
+   "dec": 17,
+   "sprN": 3700,
+   "fxpN": 681,
+   "simMs": 216.5,
+   "probe": {
+    "hmax": 1.007,
+    "foam": 88.8,
+    "oil": 0,
+    "aer": 190.6,
+    "ring": 0.1321,
+    "nan": 0
+   }
+  }
+ ],
+ "rec": {
+  "n": 842,
+  "nb": 2,
+  "ev": 21
+ },
+ "errors": []
+}
