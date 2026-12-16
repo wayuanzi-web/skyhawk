@@ -28,4 +28,13 @@ const SHOTS={
       res.seek={t:tb,ms:Math.round(k.ms),fwd:a&&a.probe,back:k.probe};console.log(name,'seek back',tb,Math.round(k.ms)+'ms',JSON.stringify(k.probe),'vs',JSON.stringify(a&&a.probe))
       if(a&&a.probe&&k.probe){const rel=(x,y)=>Math.abs(x-y)/Math.max(1e-3,Math.abs(x),Math.abs(y));if(rel(a.probe.foam,k.probe.foam)>.5||rel(a.probe.oil+1,k.probe.oil+1)>.5){console.log('失敗 往回拖後泡沫／油量差太多');fail++}else console.log('通過 往回拖後泡沫／油量與連續播放相近')}}
     res.errors=errs.slice();fs.writeFileSync(path.join(OUT,name+'.json'),JSON.stringify(res,null,1))}
+  // 通用路徑（不靠錄製）：addBody／setBody、onEvent、舊水花泡沫圈跟波面（follow）、執行中切換畫質、end 後自動隱藏
+  if(!want.length||want.includes('generic')){const g=await p.evaluate(async()=>{const G=__G,OC=__OCEAN,L=__OCT,T=G.THREE,C=__CINE,S=L.S,out={};OC.reset();OC.end();G.setLook(2);
+    const id=OC.addBody('g',{dk:S.dk,T:S.T||10.4,z0:-131.5,z1:131.5}),m=new T.Matrix4(),e=new T.Euler();
+    const step=(n,q)=>{for(let i=0;i<n;i++){const t=OC.T;e.set(-.05*Math.sin(t*.7),0,.25*Math.sin(t*.9),'YXZ');m.makeRotationFromEuler(e);m.setPosition(0,-1.5-1.5*Math.sin(t*.6),0);m.premultiply(C.frame);OC.setBody(id,m);OC._adv(1/30)}OC.frame(0);G.renderer.render(G.scene,G.cam);return Object.assign({q,tier:OC.tier},L.probe()||{})};
+    C.setCam({p:[260,60,-160],l:[0,4,0],fov:36});out.a=step(150,2);
+    const w=C.toW([60,0,-40]);OC.onEvent({type:'splash',p:[w.x,0,w.z],r:6,v:22});OC.dispatch({type:'hit',t:OC.T,w:'bomb',p:[w.x,12,w.z+30],E:1},null);G.boom(new T.Vector3(w.x+40,1,w.z),18);out.b=step(60,2);out.sprB=OC._.R.spr.n;out.fxpB=OC._.R.fxp.n;
+    G.setLook(1);out.c=step(40,1);G.setLook(0);out.d=step(40,0);G.setLook(2);out.e=step(40,2);OC.removeBody(id);
+    out.wh=[OC.waterHeight(w.x,w.z),OC.waterNormal(w.x,w.z).y].map(v=>+v.toFixed(3));OC.end();G.renderer.render(G.scene,G.cam);out.off={on:OC.on,patch:OC._.R.patch.visible,stencil:window.__SEA.stencilWrite};return out});
+    console.log('generic',JSON.stringify(g));const ok=g.a.foam>1&&g.a.hmax>.05&&g.sprB>20&&g.fxpB>10&&g.c.tier===1&&g.d.tier===0&&g.e.tier===2&&!g.off.on&&!g.off.patch&&!g.off.stencil;console.log(ok?'通過 通用剛體／事件／切換畫質／關閉':'失敗 通用路徑');if(!ok)fail++}
   console.log(errs.length?'頁面錯誤 '+errs.length+'\n'+errs.slice(0,12).join('\n'):'頁面錯誤 0',((Date.now()-t00)/1000).toFixed(0)+'s');await b.close();process.exit(errs.length||fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});
