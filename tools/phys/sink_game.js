@@ -139,7 +139,7 @@ const SPHDEF={
   fx(S,P,t,dt,scrub){const ctx=sphCtx(S,P,t,dt,scrub);if(dt===0&&scrub){if(window.SINK_FX&&SINK_FX.reset)try{SINK_FX.reset()}catch(e){console.warn(e)}P.lamp=-1;P.lastR=ctx.t}
     if(window.SINK_FX&&SINK_FX.frame)try{SINK_FX.frame(ctx,ctx.t,ctx.dt)}catch(e){console.warn('SINK_FX.frame',e)}sphCaption(P,t)},
   cams(S,P){return sphCams(S,P)},
-  end(S,P){SPH.active=false;sphRenderReset();sphCaption(null);if(typeof ymLamp==='function')ymLamp(P.lamp0);if(window.SINK_FX&&SINK_FX.reset)try{SINK_FX.reset()}catch(e){}S.root.visible=false}};
+  end(S,P){if(S===YM.bb&&YM.st&&!VW.on&&P.how)YM.st.how=P.how;SPH.active=false;sphRenderReset();sphCaption(null);if(typeof ymLamp==='function')ymLamp(P.lamp0);if(window.SINK_FX&&SINK_FX.reset)try{SINK_FX.reset()}catch(e){}S.root.visible=false}};
 // 船（未斷）：把矩陣拆成 ymXf 用的 hd／pitch／roll／sinkY（Euler YXZ），skXf 重建出同一個矩陣
 function sphApplyShip(S,M){_spv.setFromMatrixPosition(M);_spq.setFromRotationMatrix(M);_spe.setFromQuaternion(_spq,'YXZ');S.hd=_spe.y;S.pitch=_spe.x;S.roll=-_spe.z;S.sinkY=-_spv.y;S.sinkZ=0;S.root.position.set(_spv.x,0,_spv.z)}
 const SPHZN=['B1','B2','B3P','B3S','M1','M2','VFP','VFS','BOP','BIP','BIS','BOS','EOP','EIP','EIS','EOS','VAP','VAS','M3','A1P','A1S','A2','UP','US'];
@@ -216,7 +216,10 @@ function sphPlay(S,rec,meta){const tp0=performance.now();meta=meta||{};const sho
   P.caps=sphCaps(rec,E,meta.clock);P.shots=sphShots(rec,E);
   if(meta.title)P.caps.unshift([0,meta.title,3.2]);
   S.sphPlan=P;S.sinkP=P;S.sinkPlan=P;S.cap=3;S.capT=0;S.alive=false;if(S.wake)S.wake.visible=false;
-  if(S===YM.bb&&YM.st&&!VW.on)YM.st.how=P.label;P.prepMs=performance.now()-tp0;SINKCIN.play(S,P);P.startMs=performance.now()-tp0;return P}
+  P.how=sphHow(rec,mr);if(S===YM.bb&&YM.st&&!VW.on)YM.st.how=P.how;P.prepMs=performance.now()-tp0;SINKCIN.play(S,P);P.startMs=performance.now()-tp0;return P}
+// 擊沉方式（結算頁）：依錄製結果
+function sphHow(rec,mr){const has=t=>rec.ev.some(e=>e.type===t),parts=rec.bodies.filter(b=>b&&b.kind!=='turret'&&b.t1<0).length,mg=rec.ev.filter(e=>e.type==='mag').map(e=>e.id.replace('M',''));const o=[];
+  if(has('keelBlast'))o.push('龍骨下爆炸');if(has('capsize'))o.push((mr<0?'左':'右')+'舷翻覆');else if(!mg.length&&!has('split'))o.push('進水沉沒');if(mg.length)o.push(mg[0]+'番彈藥庫殉爆');if(parts>1)o.push('艦體斷成 '+parts+' 段');return o.join('・')+'（物理）'}
 // 遊戲中沉沒：快照 → 錄製 → 播放（sinkStart 的大和分支）
 function sphStart(S,why){if(SPH.pend)return true;let L=SPH.live;if(!L){L=sphLiveFor(S)||YPH.create({tc:SPH.tcGame,lock3:1,v0:0},[]);SPH.live=L;L.acc=0;L.hold=0;for(const h of S.hits||[])sphHitLive(S,h.w,h.lp)}
   let hits=[];if(why==='mag'){const h=(S.hits||[]).slice().reverse().find(h=>h.zone==='turret'||h.zone==='mag');const z=h?h.lp.z:-27;hits=[['t',L.S.t+.4,'mag',0,10,z<-38?-48:z<20?-27:63]]}

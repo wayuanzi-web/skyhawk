@@ -1,5 +1,6 @@
 // 模型庫：主選單「模型庫」與擊沉大和簡報「看模型」進入；逐一切換全部模型截圖（test/view_*.png）、精細度、畫質、爆炸、擊落、大和／驅逐艦沉沒（拖時間軸、跳過）、
-// R1（物理沉沒）改寫：大和沉沒改由物理錄製（點按後等錄製完成才進過場，等待上限 120 s）；機位名改用物理導演（殉爆遠景）；殉爆時刻改用 P.magF。
+// R1（物理沉沒）改寫：大和沉沒改由物理錄製（點按後等錄製完成才進過場，等待上限 120 s）；機位名改用物理導演（殉爆遠景）；殉爆時刻改用 P.magF；
+//   任務中沉沒：6 發魚叉、迴圈上限 600→6000、P.mode＝'phys'（不再用 S.flL=80 的舊進水捷徑）。
 // 手勢（單指旋轉、雙指縮放）、版面（844×390、667×375：按鈕 ≥40 px、在畫面內、點得到、不重疊）、時段切換（重新載入後回到模型庫）；
 // 離開後開「擊沉大和」與「實戰演練」確認狀態乾淨；全程不得有頁面錯誤。用法：node test/viewer.js [notod]
 const {open}=require('./lib');let fail=0;const ok=(n,c,o)=>{if(!c)fail++;console.log((c?'通過':'失敗')+'  '+n+(o!==undefined?'  '+JSON.stringify(o):''))};
@@ -110,7 +111,7 @@ await p.tap('#ybGo');await p.waitForTimeout(2500);
   ok('之後開「擊沉大和」：艦隊、損傷、沉沒、鏡頭、暫停都正常',r.mode==='yamato'&&!r.paused&&r.vis===6&&r.alive&&!r.cap&&!r.sinkP&&!r.fires&&r.bbz>20000&&!r.cin&&!r.view&&r.camD<80&&r.near===3&&r.state==='fly'&&r.gu>5&&r.ui==='none',r)}
 await p.screenshot({path:'test/view_after_yamato.png'});
 // 魚叉打到翻覆→正常沉沒過場（確認沉沒流程沒被模型庫影響）
-{const r=await p.evaluate(()=>{const G=__G,S=G.YM.bb,T=G.THREE.Vector3;G.M.paused=true;for(const z of [-40,-5,30,60,10])G.ymHit(S,'hpn',new T(-18.5,1.6,z));S.flL=80;for(let i=0;i<600&&!G.SINKCIN.active;i++)G.run(.1);const C=G.SINKCIN,o={act:C.active,mode:C.P&&C.P.mode};C.skip();G.M.paused=false;return o});ok('任務中大和沉沒過場正常',r.act&&r.mode==='ten',r)}
+{const r=await p.evaluate(()=>{const G=__G,S=G.YM.bb,T=G.THREE.Vector3;G.M.paused=true;for(const z of [-40,-5,30,60,10,-60])G.ymHit(S,'hpn',new T(-18.5,1.6,z));for(let i=0;i<6000&&!G.SINKCIN.active;i++)G.run(.1);const C=G.SINKCIN,o={act:C.active,mode:C.P&&C.P.mode};C.skip();G.M.paused=false;return o});ok('任務中大和沉沒過場正常',r.act&&r.mode==='phys',r)}
 // 一般空戰
 await fr(p,3);if(await p.evaluate(()=>document.getElementById('result').style.display==='flex'))await p.tap('#rMenu');else{await p.tap('#bPause');await p.waitForTimeout(200);await p.tap('#mHome')}await p.waitForTimeout(300);
 await p.tap('#mCombat');await p.waitForTimeout(2000);
