@@ -60,11 +60,14 @@ function sphEdit(rec,short){const n=rec.n,dt=rec.dt,K=rec.K,nb=rec.nbMax,G=rec.G
     const nseg=[];for(const s of segs)for(const k of keep){const r0=Math.max(s.r0,k[0]),r1=Math.min(s.r1,k[1]);if(r1-r0>.05)nseg.push({r0,r1,sp:Math.min(s.sp,2.5),cut:0,cap:''})}segs=nseg;
     for(let i=1;i<segs.length;i++)if(segs[i].r0>segs[i-1].r1+.2)segs[i].cut=1;
     for(let g=0;g<12&&dur()>hi2;g++){const last=segs[segs.length-1];last.r1=Math.max(last.r0+.5,last.r1-(dur()-hi2+.5)*last.sp)}
-    for(let g=0;g<8&&dur()<lo2;g++){const last=segs[segs.length-1];last.r1=Math.min(rec.dur,last.r1+(lo2-dur()+.5)*last.sp);if(last.r1>=rec.dur)break}}
+    for(let g=0;g<8&&dur()<lo2;g++){const last=segs[segs.length-1];last.r1=Math.min(rec.dur,last.r1+(lo2-dur()+.5)*last.sp);if(last.r1>=rec.dur)break}
+    for(const s of segs)if(dur()<lo2&&s.sp>1)s.sp=1;
+    for(let g=0;g<8&&dur()<lo2;g++){const s1=segs[1]||segs[0];const prev=segs[0]===s1?0:segs[0].r1+.5;const nr=Math.max(prev,s1.r0-(lo2-dur()+.5)*s1.sp);if(nr>=s1.r0-1e-3)break;s1.r0=nr;if(segs[0]!==s1&&s1.r0<=segs[0].r1+.6){segs[0].r1=s1.r0;s1.cut=0}}
+    for(let g=0;g<12&&dur()>hi2;g++){const last=segs[segs.length-1];last.r1=Math.max(last.r0+.5,last.r1-(dur()-hi2+.3)*last.sp)}}
   else{// 完整版：太長 → 最長的快轉段改跳剪（頭尾各留 0.8 s）；太短 → 快轉變慢
     for(let g=0;g<40&&dur()>hi2-4;g++){let bi=-1,bl=0;for(let i=0;i<segs.length;i++){const s=segs[i];if(s.sp>=8&&!s.skip&&s.r1-s.r0>4&&!(lo&&lo.t>=s.r0&&lo.t<=s.r1)&&s.r1-s.r0>bl){bl=s.r1-s.r0;bi=i}}if(bi<0)break;
       const s=segs[bi],a={r0:s.r0,r1:s.r0+.8,sp:s.sp,cut:s.cut,cap:s.cap},c={r0:s.r1-.8,r1:s.r1,sp:s.sp,cut:1,cap:'',skip:1};segs.splice(bi,1,a,c)}
-    for(const s of segs)if(s.sp>=8&&dur()<lo2)s.sp=4;for(const s of segs)if(s.sp>=4&&dur()<lo2)s.sp=2;
+    for(const s of segs)if(s.sp>=8&&dur()<lo2)s.sp=4;for(const s of segs)if(s.sp>=4&&dur()<lo2)s.sp=2;for(const s of segs)if(s.sp>=2&&dur()<lo2)s.sp=1.2;for(const s of segs)if(s.sp>1&&dur()<lo2)s.sp=1;
     for(let g=0;g<20&&dur()>hi2;g++){const last=segs[segs.length-1];if(last.r1-last.r0>1.5)last.r1-=Math.min(last.r1-last.r0-1,(dur()-hi2)*last.sp);else segs.pop()}}
   // 跳剪字幕「約 N 分鐘後」（進水時鐘）
   const tfAt=r=>{YPH.glob(rec,r,_spG);return _spG[4]};for(let i=1;i<segs.length;i++){const s=segs[i];if(!s.cut)continue;const m=(tfAt(s.r0)-tfAt(segs[i-1].r1))/60;s.cap=m>=1.5?'約 '+Math.round(m)+' 分鐘後':m>=.25?'片刻之後':'';}
@@ -178,11 +181,11 @@ function sphCams(S,P){const rec=P.rec,E=P.edit,o={p:V3(),l:V3(),fov:40},D=P.dur;
   const foc=t=>{const c=st(t);o.l.set(c.x,Math.max(4,c.y*.5+6),c.z);return o.l};
   const pt=(t,lp,aft)=>{const r=E.map(t);let best=-1;for(let id=0;id<rec.nb;id++){const B=rec.bodies[id];if(B.kind!=='turret'&&YPH.alive(rec,id,r)&&lp[2]>=B.z0-1&&lp[2]<=B.z1+1){best=id;break}}if(best<0)return null;YPH.sample(rec,best,r,_spF);_spm2.fromArray(_spF).premultiply(P.base);return _spv2.set(lp[0],lp[1],lp[2]).applyMatrix4(_spm2)};
   const T={
-    '遠景全景':t=>{const l=foc(t);o.p.copy(l).addScaledVector(F,-260).addScaledVector(Sd,side*950);o.p.y=170;o.fov=40;return o},
+    '遠景全景':t=>{const l=foc(t);o.p.copy(l).addScaledVector(F,-220).addScaledVector(Sd,side*700);o.p.y=120;o.fov=38;return o},
     '低角海面長焦':t=>{const l=foc(t);o.p.copy(l).addScaledVector(Sd,side*1500).addScaledVector(F,-300);o.p.y=3.2;l.y=Math.max(l.y,12);o.fov=15;return o},
     '斷口特寫':t=>{const z=P.cutZ??-11,q=pt(t,[0,2,z]);const l=q?o.l.copy(q):foc(t);l.y=Math.max(l.y,2);o.p.copy(l).addScaledVector(Sd,side*190).addScaledVector(F,-60);o.p.y=Math.max(6,l.y+22);o.fov=38;return o},
     '艉段仰拍':t=>{const q=pt(t,[0,-4,118])||foc(t);o.l.copy(q);o.l.y=Math.max(o.l.y,2);o.p.copy(o.l).addScaledVector(Sd,side*260).addScaledVector(F,-180);o.p.y=4;o.l.y+=10;o.fov=42;return o},
-    '殉爆遠景':t=>{const X=P.magW||foc(t),k=clamp((t-(P.magF??0)+.6)/6,0,1);o.p.set(X.x+Math.sin(P.farA)*4200,140,X.z+Math.cos(P.farA)*4200);o.l.set(X.x,lerp(40,1400,k),X.z);o.fov=lerp(10,34,k);return o},
+    '殉爆遠景':t=>{const X=P.magW||foc(t),k=clamp((t-(P.magF??0)+.6)/6,0,1);o.p.set(X.x+Math.sin(P.farA)*2600,110,X.z+Math.cos(P.farA)*2600);o.l.set(X.x,lerp(40,1400,k),X.z);o.fov=lerp(10,34,k);return o},
     '甲板垂直':t=>{const l=foc(t);o.p.copy(l).addScaledVector(Sd,-side*90).addScaledVector(F,-150);o.p.y=Math.max(60,l.y+150);o.fov=46;return o},
     '艦底翻起':t=>{const l=foc(t);o.p.copy(l).addScaledVector(Sd,side*420).addScaledVector(F,-90);o.p.y=7;l.y=Math.max(l.y,10);o.fov=36;return o},
     '海面油污':t=>{const l=foc(t);l.y=0;o.p.copy(l).addScaledVector(F,-180).addScaledVector(Sd,side*120);o.p.y=520;o.fov=44;return o}};
@@ -212,10 +215,10 @@ function sphPlay(S,rec,meta){meta=meta||{};const short=SINKCIN.mode==='short';co
   if(S===YM.bb&&YM.st&&!VW.on)YM.st.how=P.label;SINKCIN.play(S,P);return P}
 // 遊戲中沉沒：快照 → 錄製 → 播放（sinkStart 的大和分支）
 function sphStart(S,why){if(SPH.pend)return true;let L=SPH.live;if(!L){L=sphLiveFor(S)||YPH.create({tc:SPH.tcGame,lock3:1,v0:0},[]);SPH.live=L;L.acc=0;L.hold=0;for(const h of S.hits||[])sphHitLive(S,h.w,h.lp)}
-  if(why==='mag'){const h=(S.hits||[]).slice().reverse().find(h=>h.zone==='turret'||h.zone==='mag');const z=h?h.lp.z:-27;L.mag(z<-38?'M1':z<20?'M2':'M3','direct')}
+  let hits=[];if(why==='mag'){const h=(S.hits||[]).slice().reverse().find(h=>h.zone==='turret'||h.zone==='mag');const z=h?h.lp.z:-27;hits=[['t',L.S.t+.4,'mag',0,10,z<-38?-48:z<20?-27:63]]}
   const snap=L.snap();for(const b of snap.B)if(b.kind!=='turret')b.V[2]-=(S.spd||0);
   const o={tc:SPH.tcRec,lock3:0,tMax:200,name:'game',seed:(Math.random()*1e6)|0};const meta={p0:S.root.position.clone(),hd0:S.hd,label:why==='mag'?'彈藥庫殉爆・艦體斷裂（物理）':'進水沉沒（物理模擬）',note:'依命中位置以物理計算',why};
-  sphLoadWreck();sphRecord(o,[],snap,rec=>{if(SINKCIN.active&&SINKCIN.S===S)return;if(!YM.on&&!VW.on)return;S.root.visible=true;sphPlay(S,rec,meta)});S.cap=3;S.alive=false;return true}
+  sphLoadWreck();sphRecord(o,hits,snap,rec=>{if(SINKCIN.active&&SINKCIN.S===S)return;if(!YM.on&&!VW.on)return;S.root.visible=true;sphPlay(S,rec,meta)});S.cap=3;S.alive=false;return true}
 function sphLoadWreck(){if(typeof ymWreckLoad==='function'&&!YWK.st)ymWreckLoad(()=>{})}
 // 模型庫：情境（由物理錄製）
 function sphCase(S,key,done){const C=YPH.cases[key];if(!C)return false;sphLoadWreck();const o=Object.assign({name:key},C.o,{seed:7});

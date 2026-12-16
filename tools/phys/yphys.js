@@ -389,7 +389,7 @@ function stepS(S,SF){var o=S.o,k,b;if(!SFA)SFA=new Float64Array(MD.NS);
   while(S.rings.length&&S.t-S.rings[0][2]>30)S.rings.shift()}
 // ---------- 對外：模擬物件 ----------
 function create(o,hits,snap){build();var S=snap?JSON.parse(JSON.stringify(snap)):init(o,hits);if(snap){var k2;for(k2=0;k2<S.C.length;k2++)S.C[k2]=new Comp(S.C[k2]);for(k2=0;k2<S.L.length;k2++)S.L[k2]=new Link(S.L[k2]);for(k2=0;k2<S.H.length;k2++)S.H[k2]=new Hole(S.H[k2]);
-    for(k2=0;k2<S.B.length;k2++){var B0=S.B[k2],Bn=mkBody({nb:0,B:[],t:0},B0.name,B0.kind);for(var q in Bn)if(q!=='f'&&B0[q]!==undefined)Bn[q]=B0[q];for(var q2 in Bn.f)if(B0.f&&B0.f[q2]!==undefined)Bn.f[q2]=B0.f[q2];Bn.id=B0.id;S.B[k2]=Bn}}if(!S.kick)S.kick=[];if(snap&&o)for(var k in o)S.o[k]=o[k];var SF=new Float64Array(MD.NS*8);for(var i=0;i<MD.NS;i++){SF[i*8]=NaN;SF[i*8+6]=0}
+    for(k2=0;k2<S.B.length;k2++){var B0=S.B[k2],Bn=mkBody({nb:0,B:[],t:0},B0.name,B0.kind);for(var q in Bn)if(q!=='f'&&B0[q]!==undefined)Bn[q]=B0[q];for(var q2 in Bn.f)if(B0.f&&B0.f[q2]!==undefined)Bn.f[q2]=B0.f[q2];Bn.id=B0.id;S.B[k2]=Bn}}if(!S.kick)S.kick=[];if(snap&&o)for(var k in o)S.o[k]=o[k];if(snap&&hits)for(var h=0;h<hits.length;h++)S.sched.push(hits[h].slice());var SF=new Float64Array(MD.NS*8);for(var i=0;i<MD.NS;i++){SF[i*8]=NaN;SF[i*8+6]=0}
   var sim={S:S,SF:SF,M:MD,step:function(n){n=n||1;for(var j=0;j<n;j++)stepS(S,SF)},hit:function(w,x,y,z,ex){hit(S,w,x,y,z,ex)},mag:function(id,cause){for(var m=0;m<MAGS.length;m++)if(MAGS[m][0]===id)magBoom(S,m,cause||'direct')},
     snap:function(){return JSON.parse(JSON.stringify(S))},waterH:function(x,z){return waterH(S,x,z)},main:function(){return mainBody(S)},roll:function(b){return rollOf(b||mainBody(S))},trim:function(b){return trimOf(b||mainBody(S))},
     flood:function(){var t=0;for(var k=0;k<S.C.length;k++)t+=S.C[k].Vw;return t*RHO},side:function(sd){var t=0;for(var k=0;k<S.C.length;k++){var c=S.C[k];if(c.side===sd)t+=c.Vw}return t*RHO},
@@ -399,7 +399,7 @@ function create(o,hits,snap){build();var S=snap?JSON.parse(JSON.stringify(snap))
 // ---------- 錄製（每 0.1 s 一筆；可分段執行）----------
 var REC_DT=.1,KS=8;
 function recorder(o,hits,snap,maxB){var sim=create(o,hits,snap),S=sim.S,NS=MD.NS,nmax=Math.ceil((S.o.tMax||260)/REC_DT)+2,nb=maxB||20;
-  var rec={ver:1,seed:S.o.seed,dt:REC_DT,n:0,dur:0,NS:NS,nb:0,bodies:[],P:new Float32Array(nmax*nb*7),K:new Float32Array(nmax*nb*KS),W:new Float32Array(nmax*NS*8),G:new Float32Array(nmax*6),ev:S.ev,stZ:Array.prototype.slice.call(MD.Z),stDz:Array.prototype.slice.call(MD.DZ),comp:[],fl:null,t0:S.t,tf0:S.tf,nbMax:nb};
+  var rec={ver:1,seed:S.o.seed,dt:REC_DT,n:0,dur:0,NS:NS,nb:0,bodies:[],P:new Float32Array(nmax*nb*7),K:new Float32Array(nmax*nb*KS),W:new Float32Array(nmax*NS*8),G:new Float32Array(nmax*6),ev:S.ev,stZ:Array.prototype.slice.call(MD.Z),stDz:Array.prototype.slice.call(MD.DZ),comp:[],fl:null,t0:S.t,tf0:S.tf,nbMax:nb,ev0:S.ev.length};
   var NC=0,FL=[],hold=0,per=Math.round(REC_DT/DT),R={rec:rec,sim:sim,done:false,steps:0};
   function frame(){var f=rec.n,k;if(f>=nmax-1){R.done=true;return}
     for(k=0;k<S.B.length;k++){var b=S.B[k];if(k>=nb)break;if(!rec.bodies[k])rec.bodies[k]={id:b.id,name:b.name,kind:b.kind,segs:b.segs.slice(),z0:b.z0,z1:b.z1,gc:b.gc.slice(),p0:b.p0?b.p0.slice():null,t0:+(b.t0-rec.t0).toFixed(3),t1:-1};var bd=rec.bodies[k];if(b.t1>=0&&bd.t1<0)bd.t1=+(b.t1-rec.t0).toFixed(3);
@@ -415,7 +415,7 @@ function recorder(o,hits,snap,maxB){var sim=create(o,hits,snap),S=sim.S,NS=MD.NS
     if(R.done)fin();return R.done};
   function fin(){if(rec.fl)return;NC=S.C.length;rec.comp=S.C.map(function(c){return c.id});rec.fl=new Float32Array(rec.n*NC);for(var f=0;f<rec.n;f++)for(var k=0;k<FL[f].length;k++)rec.fl[f*NC+k]=FL[f][k];
     rec.P=rec.P.slice(0,rec.n*nb*7);rec.K=rec.K.slice(0,rec.n*nb*KS);rec.W=rec.W.slice(0,rec.n*NS*8);rec.G=rec.G.slice(0,rec.n*6);rec.nbMax=nb;
-    for(var k=0;k<rec.ev.length;k++)rec.ev[k].t=+(rec.ev[k].t-rec.t0).toFixed(3);rec.case=S.o.name||'';rec.knobs=S.o;rec.final=sim.snap?{t:S.t,tf:S.tf}:null}
+    rec.ev=rec.ev.slice(rec.ev0);for(var k=0;k<rec.ev.length;k++)rec.ev[k].t=+(rec.ev[k].t-rec.t0).toFixed(3);rec.case=S.o.name||'';rec.knobs=S.o;rec.final=sim.snap?{t:S.t,tf:S.tf}:null}
   return R}
 function record(o,hits,snap,maxB){var R=recorder(o,hits,snap,maxB);while(!R.run(6000));return R.rec}
 // 取樣：剛體 id 在時刻 t 的矩陣（船座標→物理世界，column-major 16）
