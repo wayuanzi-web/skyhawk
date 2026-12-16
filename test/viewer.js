@@ -1,4 +1,5 @@
 // 模型庫：主選單「模型庫」與擊沉大和簡報「看模型」進入；逐一切換全部模型截圖（test/view_*.png）、精細度、畫質、爆炸、擊落、大和／驅逐艦沉沒（拖時間軸、跳過）、
+// R1（物理沉沒）改寫：大和沉沒改由物理錄製（點按後等錄製完成才進過場，等待上限 120 s）；機位名改用物理導演（殉爆遠景）；殉爆時刻改用 P.magF。
 // 手勢（單指旋轉、雙指縮放）、版面（844×390、667×375：按鈕 ≥40 px、在畫面內、點得到、不重疊）、時段切換（重新載入後回到模型庫）；
 // 離開後開「擊沉大和」與「實戰演練」確認狀態乾淨；全程不得有頁面錯誤。用法：node test/viewer.js [notod]
 const {open}=require('./lib');let fail=0;const ok=(n,c,o)=>{if(!c)fail++;console.log((c?'通過':'失敗')+'  '+n+(o!==undefined?'  '+JSON.stringify(o):''))};
@@ -59,20 +60,20 @@ await p.tap('#vwBoom');await p.waitForFunction(()=>__G.YM.bb.fires.length>=3,nul
 // ---- 收合面板 ----
 await p.tap('#vwFold');await fr(p,3);ok('收合面板',await p.evaluate(()=>document.getElementById('vwPanel').style.display==='none'&&!(__G.cam.view&&__G.cam.view.enabled)));await p.screenshot({path:'test/view_bb_fold.png'});await p.tap('#vwFold');await fr(p,2);
 // ---- 大和沉沒：天一號、拖時間軸、換鏡頭、跳過、完全復原 ----
-await p.tap('#vwSk [data-sk="ten"]');await p.waitForTimeout(300);
+await p.tap('#vwSk [data-sk="ten"]');await p.waitForFunction(()=>__G.SINKCIN.active,null,{timeout:120000}).catch(()=>{});await p.waitForTimeout(300);
 {const r=await p.evaluate(()=>{const C=__G.SINKCIN;return {act:C.active,mode:C.P&&C.P.mode,dur:C.P&&C.P.dur,vw:getComputedStyle(document.getElementById('vw')).display,sk:document.getElementById('sk').classList.contains('on')}});ok('大和沉沒過場開始（模型庫介面隱藏）',r.act&&r.mode==='ten'&&r.vw==='none'&&r.sk,r)}
 await p.waitForTimeout(1500);
 {const bx=await p.evaluate(()=>{const r=document.getElementById('skTLb').getBoundingClientRect();return {x:r.x,w:r.width,y:r.y+r.height/2}});const T=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts});
   await T('touchStart',[{x:bx.x+bx.w*.2,y:bx.y,id:1}]);for(let i=1;i<=6;i++)await T('touchMove',[{x:bx.x+bx.w*(.2+i*.045),y:bx.y,id:1}]);await T('touchEnd',[]);await p.waitForTimeout(800);await fr(p,3);
   const r=await p.evaluate(()=>{const C=__G.SINKCIN;return {t:C.t,dur:C.P.dur}});ok('拖曳時間軸到約 47%',Math.abs(r.t/r.dur-.47)<.06,r)}
-await p.evaluate(()=>{const C=__G.SINKCIN;C.seek(36);C.cam=Math.max(0,C.cams.findIndex(c=>c.name==='美軍機視角'));C.free=null});await fr(p,4);await p.screenshot({path:'test/view_bb_sink.png'});
-await p.evaluate(()=>{const C=__G.SINKCIN;C.seek(C.P.tx+1.5);C.cam=C.cams.findIndex(c=>c.name==='美軍機視角')});await fr(p,4);await p.screenshot({path:'test/view_bb_sink2.png'});
+await p.evaluate(()=>{const C=__G.SINKCIN;C.seek(36);C.cam=Math.max(0,C.cams.findIndex(c=>c.name==='遠景全景'));C.free=null});await fr(p,4);await p.screenshot({path:'test/view_bb_sink.png'});
+await p.evaluate(()=>{const C=__G.SINKCIN;C.seek((C.P.magF??C.P.dur*.6)+1.5);C.cam=Math.max(0,C.cams.findIndex(c=>c.name==='殉爆遠景'))});await fr(p,4);await p.screenshot({path:'test/view_bb_sink2.png'});
 await p.tap('#skSkip');await p.waitForTimeout(400);await fr(p,4);
 {const r=await p.evaluate(()=>{const G=__G,S=G.YM.bb,C=G.SINKCIN;return {act:C.active,left:C.left.length,vw:getComputedStyle(document.getElementById('vw')).display,vis:S.root.visible,alive:S.alive,cap:S.cap,sinkP:!!S.sinkP,pcs:!!S.pcs,aft:!!(S.ysk&&S.ysk.aft),roll:S.roll,sinkY:S.sinkY,tq:S.tilt.quaternion.w,others:G.YM.ships.filter(x=>x!==S&&x.root.visible).length,pos:[S.pos.x,S.pos.z]}});
   ok('跳過後大和完全復原、回到模型庫',!r.act&&!r.left&&r.vw==='block'&&r.vis&&r.alive&&!r.cap&&!r.sinkP&&!r.pcs&&!r.aft&&r.roll===0&&r.sinkY===0&&Math.abs(r.tq-1)<1e-6&&!r.others&&r.pos[0]===1800&&r.pos[1]===16000,r)}
 await p.screenshot({path:'test/view_bb_after.png'});
 // 再看一次（可重複）：彈藥庫直擊，播到結束
-await p.tap('#vwSk [data-sk="mag"]');await p.waitForTimeout(200);
+await p.tap('#vwSk [data-sk="mag"]');await p.waitForFunction(()=>__G.SINKCIN.active,null,{timeout:120000}).catch(()=>{});await p.waitForTimeout(200);
 {const d=await p.evaluate(()=>{const C=__G.SINKCIN;C.spd=2;return C.active&&C.P.mode==='mag'?C.P.dur:0});ok('可重複播放（彈藥庫直擊）',d>0,{dur:d});await p.evaluate(()=>{const C=__G.SINKCIN;C.seek(C.P.dur-1)});await p.waitForFunction(()=>!__G.SINKCIN.active,null,{timeout:20000}).catch(()=>{});await fr(p,4);
   const r=await p.evaluate(()=>({vw:getComputedStyle(document.getElementById('vw')).display,vis:__G.YM.bb.root.visible,alive:__G.YM.bb.alive}));ok('播完自動回到模型庫並復原',r.vw==='block'&&r.vis&&r.alive,r)}
 // ---- 驅逐艦沉沒（斷背）----

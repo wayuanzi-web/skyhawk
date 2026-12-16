@@ -1,6 +1,6 @@
 # 沉沒物理 ↔ 海水特效 介面（R1 → R2）
 
-版本 1（2026-12-16）。R1 擁有 `/*==SINK_PHYS_BEGIN==*/…/*==SINK_PHYS_END==*/` 區塊與 `tools/phys/yphys.js`；
+版本 2（2026-12-16，R1 實作後；與 v1 差異見文末）。R1 擁有 `/*==SINK_PHYS_BEGIN==*/…/*==SINK_PHYS_END==*/` 區塊與 `tools/phys/yphys.js`；
 R2 擁有 `/*==OCEAN_SIM_BEGIN==*/…/*==OCEAN_SIM_END==*/` 區塊。雙方只透過本文件的物件溝通，合併時不必互改程式。
 有變動只會「加欄位」，不改既有欄位意義；改版會在文末變更紀錄寫明。
 
@@ -59,20 +59,25 @@ ctx（每次呼叫同一個物件，欄位每幀更新）：
  bodies /*Body[]*/, surf /*Float32Array*/, NS, stZ, stDz, tf /*進水時鐘（秒，史實換算用）*/, q /*畫質 0/1/2*/,
  ctr /*THREE.Vector3：鏡頭關注中心（艦在海面的投影）*/, lights /*1 有電、0 停電*/}
 ```
-- R1 呼叫順序：`reset()`（開始時）→ 每幀：擺剛體 → 依序 `ev()` → `frame()`。
+- R1 呼叫順序：`reset()`（開始時、往回拖時）→ 每幀：擺剛體 → 依序 `ev()` → `frame()`。
+- **物理世界 → 遊戲世界**：錄製存的是物理世界（開始時的船座標）；R1 給 R2 的 `e.p`、`e.v`、`SPH.bodies()`、`SPH.surf()` **都已換成遊戲世界座標**（base＝T(開始位置)·Ry(開始航向)）。
+- `ctx.t`＝錄製時間（物理秒），`ctx.dt`＝這幀錄製時間前進量（快轉時大、慢動作時小、跳剪那幀為 0 且 `ctx.cut=true`）。
 - R1 不呼叫 boom／splash／puff 等舊特效（除非 `SINK_FX` 不存在，才退回簡易版）。
 
 ## 三、錄製格式（rec）
 ```js
-rec={ver:1, seed, case /*情境名*/, dt:0.1, n /*影格數*/, dur, NS, nb /*剛體數（含砲塔）*/,
-  bodies:[{id,name,kind,segs,z0,z1,t0 /*出現時刻*/,t1 /*消失時刻*/}],
-  M:Float32Array(n*nb*16)  /*每影格每剛體矩陣（未出現者為單位矩陣，看 t0/t1）*/,
-  K:Float32Array(n*nb*8)   /*[vx,vy,vz,wx,wy,wz,V,dVdt]*/,
+rec={ver:1, seed, case /*情境名*/, dt:0.1, n /*影格數*/, dur, NS, nb /*剛體數（含砲塔）*/, nbMax /*陣列跨距*/,
+  bodies:[{id,name,kind,segs,z0,z1,gc /*重心（船座標）*/,t0 /*出現時刻*/,t1 /*消失時刻，-1＝到最後*/}],
+  P:Float32Array(n*nbMax*7)  /*每影格每剛體 [重心 x,y,z, 四元數 x,y,z,w]（物理世界）；用 YPH.sample 取矩陣*/,
+  K:Float32Array(n*nbMax*8)  /*[vx,vy,vz,wx,wy,wz,V,dVdt]（物理世界）*/,
   W:Float32Array(n*NS*8)   /*每站水線（同 surf 布局）*/,
   G:Float32Array(n*6)      /*[roll°,pitch°,draft(m),floodT(t),tf(s),lights]（主體／艦艏段）*/,
   ev:[{t,type,...}]        /*事件（時間排序）*/,
   fl:Float32Array(n*NC)    /*各艙進水量（t），NC＝艙數；NCnames 在 rec.comp*/ }
-YPH.sample(rec,id,t,outMatrix16)   // 內插矩陣（位置線性＋四元數 slerp）
+YPH.sample(rec,id,t,outMatrix16)   // 內插矩陣（位置線性＋四元數 nlerp），船座標→物理世界
+YPH.kin(rec,id,t,out8)             // 內插 [v,w,V,dVdt]
+YPH.glob(rec,t,out6)               // 內插 [橫傾°,縱傾°,下沉,進水 t,進水時鐘 s,電力 0/1]
+YPH.alive(rec,id,t)                // 剛體 id 在 t 是否存在
 YPH.surf(rec,t,out)                // 內插每站水線
 ```
 同 seed、同命中＝逐位元相同（決定性）；Worker 與主執行緒用同一份程式字串（tools/phys/yphys.js）。
@@ -113,3 +118,5 @@ YPH.surf(rec,t,out)                // 內插每站水線
 
 ## 變更紀錄
 - v1（2026-12-16）：初版。
+- v2（2026-12-16）：rec.M 改為 rec.P（位置＋四元數 7 個 float，YPH.sample 組矩陣）；加 YPH.kin／glob／alive；
+  事件與 bodies／surf 交給 R2 時已是遊戲世界座標；字幕由 R1 畫（#sphCap）；遊戲中 SPH.live＝即時 3DOF 物理（R2 可讀 SPH.live.SF 做非過場時的水線波源，可缺）。
