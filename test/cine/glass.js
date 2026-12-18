@@ -4,7 +4,8 @@ const {boot,save}=require('./boot');const fs=require('fs'),path=require('path');
 const cfg=JSON.parse(fs.readFileSync(process.env.SHOTS||path.join(__dirname,'../../tools/cine/shots_glass.json'),'utf8'));
 const OUT=process.argv[2]||'out/glass',want=process.argv.slice(3);fs.mkdirSync(OUT,{recursive:true});
 const LOOKS=(process.env.LOOKS||cfg.looks.join(',')).split(',');
-(async()=>{const t0=Date.now();const {b,p,errs}=await boot();const [W,H]=cfg.size;const info={};
+(async()=>{const t0=Date.now();const {b,p,errs}=await boot();if(process.env.FLAGW)await p.evaluate(w=>{const v=w.split(',').map(Number);if(__G.FLAG)__G.FLAG.fixL=new __G.THREE.Vector3(v[0],v[1],v[2])},process.env.FLAGW);   // 審核輪：旗幟截圖用固定艦體局部視風（例 2,0,13＝順艦速往艦艉、略偏右舷）
+const [W,H]=cfg.size;const info={};
   const shoot=async(s,lk,suf='')=>{
     await p.evaluate(([s,lk,seaT])=>{const C=__CINE,G=__G,S=G.YM.bb;C.seaT=seaT;C.setFrame(S);G.CINE.pin={name:lk};const cp=C.toW(s.p);C.freeze({playerAt:cp.clone().add(new G.THREE.Vector3(0,2500,0))});const ci=C.setCam(s);G.updWorld(1e-5);C.setCam(s);C.setLod(s.lod,ci.d)},[s,lk,cfg.seaT]);
     await p.evaluate(()=>__CINE.raf());
