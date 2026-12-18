@@ -1,0 +1,5875 @@
+{
+"game_before": {
+"islands": 3991,
+"floating": 209,
+"rods": 824,
+"rodsBothFree": 18,
+"rodsOneFree": 42,
+"wiresBad": 22,
+"wires": 50,
+"flagged": [
+{
+"src1": 1066,
+"code": "obox(mb, c + Vector((0, 0.02, 0)), (side, upv, t), (0.5, 0.16, 0.72) if i % 2 == 0 else (0.16, 0.5, 0.72), \"chain\")",
+"n": 104,
+"floating": 40,
+"rods": 0,
+"bothFree": 0,
+"oneFree": 0,
+"objs": [
+"fittings"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-4.95,
+9.85,
+-119.02
+],
+"L": 0.72,
+"W": 0.5,
+"obj": "fittings",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-4.95,
+9.75,
+-117.42
+],
+"L": 0.72,
+"W": 0.5,
+"obj": "fittings",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-4.94,
+9.51,
+-114.23
+],
+"L": 0.72,
+"W": 0.5,
+"obj": "fittings",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-4.92,
+9.38,
+-112.64
+],
+"L": 0.72,
+"W": 0.5,
+"obj": "fittings",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-4.91,
+9.25,
+-111.04
+],
+"L": 0.72,
+"W": 0.5,
+"obj": "fittings",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-4.9,
+9.12,
+-109.45
+],
+"L": 0.72,
+"W": 0.5,
+"obj": "fittings",
+"floating": true,
+"free": 0
+}
+]
+},
+{
+"src1": 1384,
+"code": "cyl(mb, (x, cy, z), (x, cy + 1.2, z), 0.08, \"dark\", 5); cyl(mb, (x - 0.25 * math.cos(a_), cy + 1.35, z + 0.25 * math.sin(a_)), (x + 0.25 * math.cos(a_), cy + 1.",
+"n": 20,
+"floating": 10,
+"rods": 10,
+"bothFree": 0,
+"oneFree": 0,
+"objs": [
+"super"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+0.0,
+36.95,
+9.6
+],
+"L": 0.5,
+"W": 0.28,
+"obj": "super",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+2.41,
+36.95,
+8.79
+],
+"L": 0.5,
+"W": 0.27,
+"obj": "super",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+3.9,
+36.95,
+6.66
+],
+"L": 0.5,
+"W": 0.28,
+"obj": "super",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+3.9,
+36.95,
+4.04
+],
+"L": 0.5,
+"W": 0.28,
+"obj": "super",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+2.41,
+36.95,
+1.91
+],
+"L": 0.5,
+"W": 0.27,
+"obj": "super",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+0.0,
+36.95,
+1.1
+],
+"L": 0.5,
+"W": 0.28,
+"obj": "super",
+"floating": true,
+"free": 0
+}
+]
+},
+{
+"src1": 1393,
+"code": "box(mb, (0, cy + 0.6, c1 - 0.3), (9.0, 0.16, 0.16), \"dark\")                                        # 信號桁",
+"n": 1,
+"floating": 0,
+"rods": 1,
+"bothFree": 1,
+"oneFree": 0,
+"objs": [
+"super"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+0.0,
+36.2,
+10.0
+],
+"L": 9.0,
+"W": 0.16,
+"obj": "super",
+"floating": false,
+"free": 2
+}
+]
+},
+{
+"src1": 1432,
+"code": "cyl(mb, (0, yR, rz + 1.2), (0, yR + 3.0, rz + 1.2), 0.1, \"dark\", 6)                                 # 頂桿",
+"n": 1,
+"floating": 0,
+"rods": 1,
+"bothFree": 1,
+"oneFree": 0,
+"objs": [
+"super"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+0.0,
+42.4,
+6.4
+],
+"L": 3.0,
+"W": 0.18,
+"obj": "super",
+"floating": false,
+"free": 2
+}
+]
+},
+{
+"src1": 1433,
+"code": "box(mb, (0, yR + 2.2, rz + 1.2), (6.4, 0.1, 0.1), \"dark\")                                         # 3：頂桿橫桁（天線與揚索的起點）",
+"n": 1,
+"floating": 0,
+"rods": 1,
+"bothFree": 1,
+"oneFree": 0,
+"objs": [
+"super"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+0.0,
+43.1,
+6.4
+],
+"L": 6.4,
+"W": 0.1,
+"obj": "super",
+"floating": false,
+"free": 2
+}
+]
+},
+{
+"src1": 1515,
+"code": "for dx in (-0.18, 0.18): cyl(mb, (x + dx, 30.6, z + 0.2), (x + dx, 30.75, z - 1.8), 0.05, \"dark\", 5)",
+"n": 4,
+"floating": 4,
+"rods": 4,
+"bothFree": 4,
+"oneFree": 0,
+"objs": [
+"super"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-2.78,
+30.68,
+-3.4
+],
+"L": 2.01,
+"W": 0.1,
+"obj": "super",
+"floating": true,
+"free": 2
+},
+{
+"c": [
+-2.42,
+30.68,
+-3.4
+],
+"L": 2.01,
+"W": 0.1,
+"obj": "super",
+"floating": true,
+"free": 2
+},
+{
+"c": [
+2.42,
+30.68,
+-3.4
+],
+"L": 2.01,
+"W": 0.1,
+"obj": "super",
+"floating": true,
+"free": 2
+},
+{
+"c": [
+2.78,
+30.68,
+-3.4
+],
+"L": 2.01,
+"W": 0.1,
+"obj": "super",
+"floating": true,
+"free": 2
+}
+]
+},
+{
+"src1": 1534,
+"code": "for i in range(7): box(mb, (-tw_ / 2 * 0.8 + i * tw_ * 0.8 / 3, ty + 0.12, tzf), (0.12, 0.2, tl_ * 0.88), \"dark\")",
+"n": 7,
+"floating": 3,
+"rods": 7,
+"bothFree": 3,
+"oneFree": 0,
+"objs": [
+"super"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+4.0,
+30.6,
+25.81
+],
+"L": 7.4,
+"W": 0.2,
+"obj": "super",
+"floating": true,
+"free": 2
+},
+{
+"c": [
+5.6,
+30.6,
+25.81
+],
+"L": 7.4,
+"W": 0.2,
+"obj": "super",
+"floating": true,
+"free": 2
+},
+{
+"c": [
+7.2,
+30.6,
+25.81
+],
+"L": 7.4,
+"W": 0.2,
+"obj": "super",
+"floating": true,
+"free": 2
+}
+]
+},
+{
+"src1": 1610,
+"code": "cyl(mb, mpt(MY1 - 5), mpt(MY1), 0.22, \"mastB\", 8)                                                # 頂桅",
+"n": 1,
+"floating": 0,
+"rods": 1,
+"bothFree": 0,
+"oneFree": 1,
+"objs": [
+"super"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+0.0,
+39.1,
+37.54
+],
+"L": 5.22,
+"W": 0.42,
+"obj": "super",
+"freeEnd": [
+-0.0,
+41.6,
+38.3
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 1618,
+"code": "q2 = mpt(MY1 - 2.0); box(mb, (0, q2[1], q2[2]), (5.0, 0.16, 0.16), \"dark\")",
+"n": 1,
+"floating": 0,
+"rods": 1,
+"bothFree": 1,
+"oneFree": 0,
+"objs": [
+"super"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+0.0,
+39.6,
+37.69
+],
+"L": 5.0,
+"W": 0.23,
+"obj": "super",
+"floating": false,
+"free": 2
+}
+]
+},
+{
+"src1": 1621,
+"code": "ga_ = Mt.get(\"gaff\", [7.2, 3.4, 6.0]); q = mpt(MY1 - ga_[0]); cyl(mb, q, (0, q[1] + ga_[1], q[2] + ga_[2]), 0.13, \"dark\", 6)   # 斜桁（往後上）",
+"n": 1,
+"floating": 0,
+"rods": 1,
+"bothFree": 0,
+"oneFree": 1,
+"objs": [
+"super"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+0.0,
+32.75,
+38.65
+],
+"L": 7.66,
+"W": 0.25,
+"obj": "super",
+"freeEnd": [
+0.0,
+34.3,
+42.15
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 1802,
+"code": "(cyl(mb, tuple(p0), tuple(p1), 0.075, \"steel\", 4) if CINE else box(mb, tuple((p0 + p1) / 2), (0.12, 0.12, (p1 - p0).length), \"steel\", 0, -math.atan2(p1.y - p0.y",
+"n": 4,
+"floating": 0,
+"rods": 4,
+"bothFree": 2,
+"oneFree": 2,
+"objs": [
+"stern"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-0.45,
+10.44,
+113.35
+],
+"L": 17.19,
+"W": 0.12,
+"obj": "stern",
+"floating": false,
+"free": 2
+},
+{
+"c": [
+0.45,
+10.44,
+113.35
+],
+"L": 17.19,
+"W": 0.12,
+"obj": "stern",
+"floating": false,
+"free": 2
+},
+{
+"c": [
+-0.45,
+9.37,
+113.35
+],
+"L": 17.3,
+"W": 0.12,
+"obj": "stern",
+"freeEnd": [
+-0.45,
+10.68,
+121.9
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+0.45,
+9.37,
+113.35
+],
+"L": 17.3,
+"W": 0.12,
+"obj": "stern",
+"freeEnd": [
+0.45,
+10.68,
+121.9
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 1808,
+"code": "elif i % 2 == 0: box(mb, tuple((a_ + b_) / 2), (0.08, 0.08, (b_ - a_).length), \"steel\", 0, -math.atan2(b_.y - a_.y, -(b_.z - a_.z)))",
+"n": 6,
+"floating": 2,
+"rods": 6,
+"bothFree": 4,
+"oneFree": 2,
+"objs": [
+"stern"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-0.59,
+8.95,
+120.48
+],
+"L": 3.37,
+"W": 0.08,
+"obj": "stern",
+"floating": true,
+"free": 2
+},
+{
+"c": [
+0.59,
+8.95,
+120.48
+],
+"L": 3.37,
+"W": 0.08,
+"obj": "stern",
+"floating": true,
+"free": 2
+},
+{
+"c": [
+-0.48,
+9.68,
+114.78
+],
+"L": 3.23,
+"W": 0.08,
+"obj": "stern",
+"floating": false,
+"free": 2
+},
+{
+"c": [
+0.48,
+9.68,
+114.78
+],
+"L": 3.23,
+"W": 0.08,
+"obj": "stern",
+"floating": false,
+"free": 2
+},
+{
+"c": [
+-0.37,
+10.41,
+109.07
+],
+"L": 3.1,
+"W": 0.08,
+"obj": "stern",
+"freeEnd": [
+-0.37,
+11.03,
+110.5
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+0.37,
+10.41,
+109.07
+],
+"L": 3.1,
+"W": 0.08,
+"obj": "stern",
+"freeEnd": [
+0.37,
+11.03,
+110.5
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 1818,
+"code": "(cyl(mb, tuple(p0), tuple(p1), 0.09, \"steel\", 6) if CINE else box(mb, tuple((p0 + p1) / 2), (0.14, 0.14, (p1 - p0).length), \"steel\", 0, -math.atan2(p1.y - p0.y,",
+"n": 2,
+"floating": 0,
+"rods": 2,
+"bothFree": 0,
+"oneFree": 2,
+"objs": [
+"stern"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-0.38,
+10.5,
+126.2
+],
+"L": 2.99,
+"W": 0.14,
+"obj": "stern",
+"freeEnd": [
+-0.38,
+10.0,
+127.61
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+0.39,
+10.5,
+126.2
+],
+"L": 2.99,
+"W": 0.14,
+"obj": "stern",
+"freeEnd": [
+0.38,
+10.0,
+127.61
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 1878,
+"code": "cyl(mb, (0, yF, FS[\"z\"]), FST, 0.11, \"dark\", 8, True, 0.05)",
+"n": 1,
+"floating": 0,
+"rods": 1,
+"bothFree": 0,
+"oneFree": 1,
+"objs": [
+"stern"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+0.0,
+11.55,
+130.8
+],
+"L": 10.03,
+"W": 0.21,
+"obj": "stern",
+"freeEnd": [
+0.0,
+16.55,
+131.2
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 1908,
+"code": "revolve(mb, [(0, 0.05), (0.7, 0.4), (2.6, 0.46), (5.6, 0.12)], P_((s_ * 1.7, 0.45, -3.6)), D_, \"plane\", 8 if CINE else 6)   # 浮筒",
+"n": 2,
+"floating": 1,
+"rods": 1,
+"bothFree": 1,
+"oneFree": 0,
+"objs": [
+"planes"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+11.55,
+11.32,
+114.07
+],
+"L": 5.6,
+"W": 0.8,
+"obj": "planes",
+"floating": false,
+"free": 2
+},
+{
+"c": [
+8.15,
+11.32,
+114.07
+],
+"L": 5.6,
+"W": 0.84,
+"obj": "planes",
+"floating": true,
+"free": 0
+}
+]
+},
+{
+"src1": 1909,
+"code": "for dz in (-2.2, -0.4): cyl(mb, P_((s_ * 1.7, 0.85, dz)), P_((s_ * 0.6, 2.45, dz + 0.2)), 0.06, \"dark\", 4)",
+"n": 4,
+"floating": 0,
+"rods": 4,
+"bothFree": 0,
+"oneFree": 2,
+"objs": [
+"planes"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+11.0,
+12.52,
+113.0
+],
+"L": 1.95,
+"W": 0.12,
+"obj": "planes",
+"freeEnd": [
+10.45,
+13.32,
+112.9
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+8.7,
+12.52,
+113.0
+],
+"L": 1.95,
+"W": 0.12,
+"obj": "planes",
+"freeEnd": [
+9.25,
+13.32,
+112.9
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 1911,
+"code": "for k in range(3): a_ = 2 * math.pi * k / 3 + 0.3; cyl(mb, P_((0.12 * math.cos(a_), 2.9 + 0.12 * math.sin(a_), -4.5)), P_((1.4 * math.cos(a_), 2.9 + 1.4 * math.",
+"n": 3,
+"floating": 0,
+"rods": 3,
+"bothFree": 0,
+"oneFree": 3,
+"objs": [
+"planes"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+9.12,
+13.99,
+117.2
+],
+"L": 1.28,
+"W": 0.16,
+"obj": "planes",
+"freeEnd": [
+8.51,
+14.18,
+117.2
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+10.41,
+14.29,
+117.2
+],
+"L": 1.28,
+"W": 0.16,
+"obj": "planes",
+"freeEnd": [
+10.88,
+14.72,
+117.2
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+10.02,
+13.03,
+117.2
+],
+"L": 1.28,
+"W": 0.16,
+"obj": "planes",
+"freeEnd": [
+10.16,
+12.4,
+117.2
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 2034,
+"code": "box(mb, (sg * (rf / 2 + 0.25), ry, rz), (0.05, 0.45, 0.45), \"lens\")",
+"n": 10,
+"floating": 4,
+"rods": 0,
+"bothFree": 0,
+"oneFree": 0,
+"objs": [
+"S1m",
+"S2m",
+"T1m",
+"T2m",
+"T3m"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-4.25,
+15.98,
+-8.8
+],
+"L": 0.45,
+"W": 0.45,
+"obj": "S1m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+4.25,
+15.98,
+-8.8
+],
+"L": 0.45,
+"W": 0.45,
+"obj": "S1m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+4.25,
+15.38,
+45.1
+],
+"L": 0.45,
+"W": 0.45,
+"obj": "S2m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-4.25,
+15.38,
+45.1
+],
+"L": 0.45,
+"W": 0.45,
+"obj": "S2m",
+"floating": true,
+"free": 0
+}
+]
+},
+{
+"src1": 2043,
+"code": "for x in (-a * 0.3, a * 0.3): box(mb, (x, h * 0.5 + 0.2, -lf + sl * 0.5), (0.05, h * 0.9, 0.05), \"steel2\", 0, -math.atan2(sl, h))",
+"n": 10,
+"floating": 0,
+"rods": 10,
+"bothFree": 0,
+"oneFree": 10,
+"objs": [
+"S1m",
+"S2m",
+"T1m",
+"T2m",
+"T3m"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-1.2,
+15.85,
+-16.4
+],
+"L": 2.97,
+"W": 0.05,
+"obj": "S1m",
+"freeEnd": [
+-1.2,
+17.15,
+-17.11
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+1.2,
+15.85,
+-16.4
+],
+"L": 2.97,
+"W": 0.05,
+"obj": "S1m",
+"freeEnd": [
+1.2,
+17.15,
+-17.11
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+1.2,
+15.25,
+52.7
+],
+"L": 2.97,
+"W": 0.05,
+"obj": "S2m",
+"freeEnd": [
+1.2,
+16.55,
+53.41
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-1.2,
+15.25,
+52.7
+],
+"L": 2.97,
+"W": 0.05,
+"obj": "S2m",
+"freeEnd": [
+-1.2,
+16.55,
+53.41
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-2.04,
+8.85,
+-57.5
+],
+"L": 3.24,
+"W": 0.05,
+"obj": "T1m",
+"freeEnd": [
+-2.04,
+10.16,
+-58.45
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+2.04,
+8.85,
+-57.5
+],
+"L": 3.24,
+"W": 0.05,
+"obj": "T1m",
+"freeEnd": [
+2.04,
+10.16,
+-58.45
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 2046,
+"code": "for i in range(5): box(mb, (sg * (a * 0.93 + 0.05), 0.5 + i * 0.75 * k_, lr - 1.2), (0.08, 0.06, 0.6 * k_), \"dark\")",
+"n": 50,
+"floating": 13,
+"rods": 0,
+"bothFree": 0,
+"oneFree": 0,
+"objs": [
+"S1m",
+"S2m",
+"T1m",
+"T2m",
+"T3m"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-3.77,
+14.5,
+-8.3
+],
+"L": 0.33,
+"W": 0.08,
+"obj": "S1m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-6.37,
+9.45,
+-42.3
+],
+"L": 0.56,
+"W": 0.08,
+"obj": "T1m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-6.37,
+10.14,
+-42.3
+],
+"L": 0.56,
+"W": 0.08,
+"obj": "T1m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+6.37,
+9.45,
+-42.3
+],
+"L": 0.56,
+"W": 0.08,
+"obj": "T1m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+6.37,
+10.14,
+-42.3
+],
+"L": 0.56,
+"W": 0.08,
+"obj": "T1m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-6.37,
+12.4,
+-19.7
+],
+"L": 0.56,
+"W": 0.08,
+"obj": "T2m",
+"floating": true,
+"free": 0
+}
+]
+},
+{
+"src1": 2051,
+"code": "box(mb, (0, ry + 0.55 * k_, rz), (rf * 0.6, 0.12, 0.6 * k_), \"steel2\")",
+"n": 5,
+"floating": 2,
+"rods": 5,
+"bothFree": 0,
+"oneFree": 0,
+"objs": [
+"S1m",
+"S2m",
+"T1m",
+"T2m",
+"T3m"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+0.0,
+9.52,
+-43.99
+],
+"L": 9.84,
+"W": 0.56,
+"obj": "T1m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+0.0,
+12.47,
+-21.39
+],
+"L": 9.84,
+"W": 0.56,
+"obj": "T2m",
+"floating": true,
+"free": 0
+}
+]
+},
+{
+"src1": 2157,
+"code": "box(mb, xf((sg * 0.95 * s, 0.75 * s, 0.6 * s), c, rot), (0.45 * s, 0.12 * s, 0.6 * s), \"dark\", rot)                    # 射手座",
+"n": 116,
+"floating": 102,
+"rods": 0,
+"bothFree": 0,
+"oneFree": 0,
+"objs": [
+"AA25",
+"AA25s",
+"AA25t",
+"T2m",
+"T3m"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-2.95,
+14.15,
+-25.0
+],
+"L": 0.6,
+"W": 0.45,
+"obj": "T2m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-4.85,
+14.15,
+-25.0
+],
+"L": 0.6,
+"W": 0.45,
+"obj": "T2m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+4.85,
+14.15,
+-25.0
+],
+"L": 0.6,
+"W": 0.45,
+"obj": "T2m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+2.95,
+14.15,
+-25.0
+],
+"L": 0.6,
+"W": 0.45,
+"obj": "T2m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+2.95,
+13.25,
+60.8
+],
+"L": 0.6,
+"W": 0.45,
+"obj": "T3m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+4.85,
+13.25,
+60.8
+],
+"L": 0.6,
+"W": 0.45,
+"obj": "T3m",
+"floating": true,
+"free": 0
+}
+]
+},
+{
+"src1": 2285,
+"code": "cyl(mb, xf((0, 1.2, -0.3), c, rot), xf((0, 1.32, -2.6), c, rot), 0.06, \"dark\", 5)",
+"n": 6,
+"floating": 0,
+"rods": 6,
+"bothFree": 0,
+"oneFree": 6,
+"objs": [
+"fine"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-9.14,
+8.91,
+-96.9
+],
+"L": 2.3,
+"W": 0.11,
+"obj": "fine",
+"freeEnd": [
+-10.04,
+8.97,
+-97.62
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+9.14,
+8.91,
+-96.9
+],
+"L": 2.3,
+"W": 0.11,
+"obj": "fine",
+"freeEnd": [
+10.04,
+8.97,
+-97.62
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-11.98,
+9.93,
+71.07
+],
+"L": 2.3,
+"W": 0.11,
+"obj": "fine",
+"freeEnd": [
+-12.76,
+9.99,
+71.92
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+11.98,
+9.93,
+71.07
+],
+"L": 2.3,
+"W": 0.11,
+"obj": "fine",
+"freeEnd": [
+12.76,
+9.99,
+71.92
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-7.64,
+8.1,
+-74.9
+],
+"L": 2.3,
+"W": 0.11,
+"obj": "fine",
+"freeEnd": [
+-8.54,
+8.16,
+-75.62
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+7.64,
+8.1,
+-74.9
+],
+"L": 2.3,
+"W": 0.11,
+"obj": "fine",
+"freeEnd": [
+8.54,
+8.16,
+-75.62
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 2295,
+"code": "box(mb, (x, y + 0.5, z + 0.5), (0.4, 0.08, 0.4), \"dark\")",
+"n": 4,
+"floating": 4,
+"rods": 0,
+"bothFree": 0,
+"oneFree": 0,
+"objs": [
+"fine"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-8.4,
+16.3,
+-2.1
+],
+"L": 0.4,
+"W": 0.4,
+"obj": "fine",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-9.0,
+16.3,
+36.5
+],
+"L": 0.4,
+"W": 0.4,
+"obj": "fine",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+8.4,
+16.3,
+-2.1
+],
+"L": 0.4,
+"W": 0.4,
+"obj": "fine",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+9.0,
+16.3,
+36.5
+],
+"L": 0.4,
+"W": 0.4,
+"obj": "fine",
+"floating": true,
+"free": 0
+}
+]
+},
+{
+"src1": 2425,
+"code": "cyl(mb, xf((k, 2.15, -2.2), c, rot), xf((k, 2.2, -3.4), c, rot), 0.1, \"steel2\", 6)           # 駐退機",
+"n": 12,
+"floating": 12,
+"rods": 0,
+"bothFree": 0,
+"oneFree": 0,
+"objs": [
+"HA127"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+10.6,
+17.98,
+30.85
+],
+"L": 1.2,
+"W": 0.19,
+"obj": "HA127@7.8,31.4",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+10.6,
+17.98,
+31.95
+],
+"L": 1.2,
+"W": 0.2,
+"obj": "HA127@7.8,31.4",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-10.6,
+17.98,
+31.95
+],
+"L": 1.2,
+"W": 0.18,
+"obj": "HA127@-7.8,31.4",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-10.6,
+17.98,
+30.85
+],
+"L": 1.2,
+"W": 0.2,
+"obj": "HA127@-7.8,31.4",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+11.0,
+17.98,
+23.15
+],
+"L": 1.2,
+"W": 0.19,
+"obj": "HA127@8.2,23.7",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+11.0,
+17.98,
+24.25
+],
+"L": 1.2,
+"W": 0.2,
+"obj": "HA127@8.2,23.7",
+"floating": true,
+"free": 0
+}
+]
+},
+{
+"src1": 2451,
+"code": "cyl(mb, xf((sg * 1.3, 2.25, -0.2), c, rot), xf((sg * 1.3, 2.3, -1.1), c, rot), 0.08, \"dark\", 6)   # 照準望遠鏡",
+"n": 12,
+"floating": 12,
+"rods": 0,
+"bothFree": 0,
+"oneFree": 0,
+"objs": [
+"HA127o"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+13.95,
+14.48,
+26.2
+],
+"L": 0.9,
+"W": 0.16,
+"obj": "HA127o@13.3,27.5",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+13.95,
+14.48,
+28.8
+],
+"L": 0.9,
+"W": 0.14,
+"obj": "HA127o@13.3,27.5",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-13.95,
+14.48,
+28.8
+],
+"L": 0.9,
+"W": 0.15,
+"obj": "HA127o@-13.3,27.5",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-13.95,
+14.48,
+26.2
+],
+"L": 0.9,
+"W": 0.16,
+"obj": "HA127o@-13.3,27.5",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+13.25,
+14.48,
+16.4
+],
+"L": 0.9,
+"W": 0.16,
+"obj": "HA127o@12.6,17.7",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+13.25,
+14.48,
+19.0
+],
+"L": 0.9,
+"W": 0.14,
+"obj": "HA127o@12.6,17.7",
+"floating": true,
+"free": 0
+}
+]
+},
+{
+"src1": 2458,
+"code": "cyl(mb, xf((k, 2.4, -0.4), c, rot), xf((k, 2.45, -2.6), c, rot), 0.1, \"steel2\", 6)            # 駐退機",
+"n": 12,
+"floating": 0,
+"rods": 12,
+"bothFree": 0,
+"oneFree": 12,
+"objs": [
+"HA127o"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+14.8,
+14.62,
+26.95
+],
+"L": 2.2,
+"W": 0.2,
+"obj": "HA127o@13.3,27.5",
+"freeEnd": [
+15.9,
+14.65,
+26.95
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+14.8,
+14.62,
+28.05
+],
+"L": 2.2,
+"W": 0.2,
+"obj": "HA127o@13.3,27.5",
+"freeEnd": [
+15.9,
+14.65,
+28.05
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-14.8,
+14.62,
+28.05
+],
+"L": 2.2,
+"W": 0.19,
+"obj": "HA127o@-13.3,27.5",
+"freeEnd": [
+-15.9,
+14.65,
+28.05
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-14.8,
+14.62,
+26.95
+],
+"L": 2.2,
+"W": 0.19,
+"obj": "HA127o@-13.3,27.5",
+"freeEnd": [
+-15.9,
+14.65,
+26.95
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+14.1,
+14.62,
+17.15
+],
+"L": 2.2,
+"W": 0.2,
+"obj": "HA127o@12.6,17.7",
+"freeEnd": [
+15.2,
+14.65,
+17.15
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+14.1,
+14.62,
+18.25
+],
+"L": 2.2,
+"W": 0.2,
+"obj": "HA127o@12.6,17.7",
+"freeEnd": [
+15.2,
+14.65,
+18.25
+],
+"floating": false,
+"free": 1
+}
+]
+}
+]
+},
+"game": {
+"islands": 4240,
+"floating": 1,
+"rods": 818,
+"rodsBothFree": 4,
+"rodsOneFree": 41,
+"wiresBad": 0,
+"wires": 48,
+"flagged": [
+{
+"src1": 1424,
+"code": "box(mb, (0, cy + 0.6, c1 - 0.3), (9.0, 0.16, 0.16), \"dark\")                                        # 信號桁",
+"n": 1,
+"floating": 0,
+"rods": 1,
+"bothFree": 1,
+"oneFree": 0,
+"objs": [
+"super"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+0.0,
+36.2,
+10.0
+],
+"L": 9.0,
+"W": 0.21,
+"obj": "super",
+"floating": false,
+"free": 2
+}
+]
+},
+{
+"src1": 1463,
+"code": "cyl(mb, (0, yR - 0.1, rz + 0.3), (0, yR + 3.0, rz + 0.3), 0.1, \"dark\", 6)                                 # 頂桿",
+"n": 1,
+"floating": 0,
+"rods": 1,
+"bothFree": 0,
+"oneFree": 1,
+"objs": [
+"super"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+0.0,
+42.35,
+5.5
+],
+"L": 3.1,
+"W": 0.18,
+"obj": "super",
+"freeEnd": [
+0.0,
+43.9,
+5.5
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 1464,
+"code": "box(mb, (0, yR + 2.2, rz + 0.3), (6.4, 0.1, 0.1), \"dark\")                                         # 3：頂桿橫桁（天線與揚索的起點）",
+"n": 1,
+"floating": 0,
+"rods": 1,
+"bothFree": 1,
+"oneFree": 0,
+"objs": [
+"super"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+0.0,
+43.1,
+5.5
+],
+"L": 6.4,
+"W": 0.1,
+"obj": "super",
+"floating": false,
+"free": 2
+}
+]
+},
+{
+"src1": 1645,
+"code": "cyl(mb, mpt(MY1 - 5), mpt(MY1), 0.22, \"mastB\", 8)                                                # 頂桅",
+"n": 1,
+"floating": 0,
+"rods": 1,
+"bothFree": 0,
+"oneFree": 1,
+"objs": [
+"super"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-0.0,
+39.1,
+37.54
+],
+"L": 5.22,
+"W": 0.42,
+"obj": "super",
+"freeEnd": [
+-0.0,
+41.6,
+38.3
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 1653,
+"code": "q2 = mpt(MY1 - 2.0); box(mb, (0, q2[1], q2[2]), (5.0, 0.16, 0.16), \"dark\")",
+"n": 1,
+"floating": 0,
+"rods": 1,
+"bothFree": 1,
+"oneFree": 0,
+"objs": [
+"super"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+0.0,
+39.6,
+37.69
+],
+"L": 5.0,
+"W": 0.23,
+"obj": "super",
+"floating": false,
+"free": 2
+}
+]
+},
+{
+"src1": 1656,
+"code": "ga_ = Mt.get(\"gaff\", [7.2, 3.4, 6.0]); q = mpt(MY1 - ga_[0]); cyl(mb, q, (0, q[1] + ga_[1], q[2] + ga_[2]), 0.13, \"dark\", 6)   # 斜桁（往後上）",
+"n": 1,
+"floating": 0,
+"rods": 1,
+"bothFree": 0,
+"oneFree": 1,
+"objs": [
+"super"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-0.0,
+32.75,
+38.65
+],
+"L": 7.66,
+"W": 0.25,
+"obj": "super",
+"freeEnd": [
+0.0,
+34.3,
+42.15
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 1844,
+"code": "elif i % 2 == 0: box(mb, tuple((a_ + b_) / 2), (0.08, 0.08, (b_ - a_).length), \"steel\", 0, -math.atan2(b_.y - a_.y, -(b_.z - a_.z)))",
+"n": 6,
+"floating": 0,
+"rods": 6,
+"bothFree": 0,
+"oneFree": 2,
+"objs": [
+"stern"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-0.37,
+10.41,
+109.15
+],
+"L": 3.15,
+"W": 0.08,
+"obj": "stern",
+"freeEnd": [
+-0.37,
+9.8,
+107.7
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+0.37,
+10.41,
+109.15
+],
+"L": 3.15,
+"W": 0.08,
+"obj": "stern",
+"freeEnd": [
+0.37,
+9.8,
+107.7
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 1854,
+"code": "(cyl(mb, tuple(p0), tuple(p1), 0.09, \"steel\", 6) if CINE else box(mb, tuple((p0 + p1) / 2), (0.14, 0.14, (p1 - p0).length), \"steel\", 0, -math.atan2(p1.y - p0.y,",
+"n": 2,
+"floating": 0,
+"rods": 2,
+"bothFree": 0,
+"oneFree": 2,
+"objs": [
+"stern"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-0.38,
+10.5,
+126.2
+],
+"L": 2.99,
+"W": 0.14,
+"obj": "stern",
+"freeEnd": [
+-0.38,
+10.0,
+127.61
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+0.38,
+10.5,
+126.2
+],
+"L": 2.99,
+"W": 0.14,
+"obj": "stern",
+"freeEnd": [
+0.38,
+10.0,
+127.61
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 1917,
+"code": "cyl(mb, (0, yF, FS[\"z\"]), FST, 0.11, \"dark\", 8, True, 0.05)",
+"n": 1,
+"floating": 0,
+"rods": 1,
+"bothFree": 0,
+"oneFree": 1,
+"objs": [
+"stern"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+0.0,
+11.55,
+130.8
+],
+"L": 10.03,
+"W": 0.21,
+"obj": "stern",
+"freeEnd": [
+0.0,
+16.55,
+131.2
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 1947,
+"code": "revolve(mb, [(0, 0.05), (0.7, 0.4), (2.6, 0.46), (5.6, 0.12)], P_((s_ * 1.7, 0.45, -3.6)), D_, \"plane\", 8 if CINE else 6)   # 浮筒",
+"n": 2,
+"floating": 1,
+"rods": 1,
+"bothFree": 1,
+"oneFree": 0,
+"objs": [
+"planes"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+11.55,
+11.32,
+114.07
+],
+"L": 5.6,
+"W": 0.8,
+"obj": "planes",
+"floating": false,
+"free": 2
+},
+{
+"c": [
+8.15,
+11.32,
+114.07
+],
+"L": 5.6,
+"W": 0.84,
+"obj": "planes",
+"floating": true,
+"free": 0
+}
+]
+},
+{
+"src1": 1948,
+"code": "for dz in (-2.2, -0.4): cyl(mb, P_((s_ * 1.7, 0.85, dz)), P_((s_ * 0.6, 2.45, dz + 0.2)), 0.06, \"dark\", 4)",
+"n": 4,
+"floating": 0,
+"rods": 4,
+"bothFree": 0,
+"oneFree": 2,
+"objs": [
+"planes"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+11.0,
+12.52,
+113.0
+],
+"L": 1.95,
+"W": 0.12,
+"obj": "planes",
+"freeEnd": [
+10.45,
+13.32,
+112.9
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+8.7,
+12.52,
+113.0
+],
+"L": 1.95,
+"W": 0.12,
+"obj": "planes",
+"freeEnd": [
+9.25,
+13.32,
+112.9
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 1950,
+"code": "for k in range(3): a_ = 2 * math.pi * k / 3 + 0.3; cyl(mb, P_((0.12 * math.cos(a_), 2.9 + 0.12 * math.sin(a_), -4.5)), P_((1.4 * math.cos(a_), 2.9 + 1.4 * math.",
+"n": 3,
+"floating": 0,
+"rods": 3,
+"bothFree": 0,
+"oneFree": 3,
+"objs": [
+"planes"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+9.12,
+13.99,
+117.2
+],
+"L": 1.28,
+"W": 0.16,
+"obj": "planes",
+"freeEnd": [
+8.51,
+14.18,
+117.2
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+10.41,
+14.29,
+117.2
+],
+"L": 1.28,
+"W": 0.16,
+"obj": "planes",
+"freeEnd": [
+10.88,
+14.72,
+117.2
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+10.02,
+13.03,
+117.2
+],
+"L": 1.28,
+"W": 0.16,
+"obj": "planes",
+"freeEnd": [
+10.16,
+12.4,
+117.2
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 2082,
+"code": "for x in (-a * 0.3, a * 0.3): box(mb, (x, h * 0.48, -lf + sl * 0.48 - 0.01), (0.05, h * 0.92, 0.05), \"steel2\", 0, -math.atan2(sl, h))   # 稽核：貼齊前斜面（原本上移 0.2 m、上端",
+"n": 10,
+"floating": 0,
+"rods": 10,
+"bothFree": 0,
+"oneFree": 10,
+"objs": [
+"S1m",
+"S2m",
+"T1m",
+"T2m",
+"T3m"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-1.2,
+15.58,
+-16.45
+],
+"L": 3.04,
+"W": 0.05,
+"obj": "S1m",
+"freeEnd": [
+-1.2,
+16.92,
+-17.17
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+1.2,
+15.58,
+-16.45
+],
+"L": 3.04,
+"W": 0.05,
+"obj": "S1m",
+"freeEnd": [
+1.2,
+16.92,
+-17.17
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+1.2,
+14.98,
+52.75
+],
+"L": 3.04,
+"W": 0.07,
+"obj": "S2m",
+"freeEnd": [
+1.2,
+16.32,
+53.47
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-1.2,
+14.98,
+52.75
+],
+"L": 3.04,
+"W": 0.07,
+"obj": "S2m",
+"freeEnd": [
+-1.2,
+16.32,
+53.47
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-2.04,
+8.58,
+-57.56
+],
+"L": 3.31,
+"W": 0.05,
+"obj": "T1m",
+"freeEnd": [
+-2.04,
+9.92,
+-58.53
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+2.04,
+8.58,
+-57.56
+],
+"L": 3.31,
+"W": 0.05,
+"obj": "T1m",
+"freeEnd": [
+2.04,
+9.92,
+-58.53
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 2338,
+"code": "cyl(mb, xf((0, 1.2, -0.3), c, rot), xf((0, 1.32, -2.6), c, rot), 0.06, \"dark\", 5)",
+"n": 6,
+"floating": 0,
+"rods": 6,
+"bothFree": 0,
+"oneFree": 6,
+"objs": [
+"fine"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-9.14,
+8.91,
+-96.9
+],
+"L": 2.3,
+"W": 0.11,
+"obj": "fine",
+"freeEnd": [
+-10.04,
+8.97,
+-97.62
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+9.14,
+8.91,
+-96.9
+],
+"L": 2.3,
+"W": 0.11,
+"obj": "fine",
+"freeEnd": [
+10.04,
+8.97,
+-97.62
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-11.98,
+9.93,
+71.07
+],
+"L": 2.3,
+"W": 0.11,
+"obj": "fine",
+"freeEnd": [
+-12.76,
+9.99,
+71.92
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+11.98,
+9.93,
+71.07
+],
+"L": 2.3,
+"W": 0.11,
+"obj": "fine",
+"freeEnd": [
+12.76,
+9.99,
+71.92
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-7.64,
+8.1,
+-74.9
+],
+"L": 2.3,
+"W": 0.11,
+"obj": "fine",
+"freeEnd": [
+-8.54,
+8.16,
+-75.62
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+7.64,
+8.1,
+-74.9
+],
+"L": 2.3,
+"W": 0.11,
+"obj": "fine",
+"freeEnd": [
+8.54,
+8.16,
+-75.62
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 2512,
+"code": "cyl(mb, xf((k, 2.4, -0.4), c, rot), xf((k, 2.45, -2.6), c, rot), 0.1, \"steel2\", 6)            # 駐退機",
+"n": 12,
+"floating": 0,
+"rods": 12,
+"bothFree": 0,
+"oneFree": 12,
+"objs": [
+"HA127o"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+14.8,
+14.62,
+26.95
+],
+"L": 2.2,
+"W": 0.2,
+"obj": "HA127o@13.3,27.5",
+"freeEnd": [
+15.9,
+14.65,
+26.95
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+14.8,
+14.62,
+28.05
+],
+"L": 2.2,
+"W": 0.2,
+"obj": "HA127o@13.3,27.5",
+"freeEnd": [
+15.9,
+14.65,
+28.05
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-14.8,
+14.62,
+28.05
+],
+"L": 2.2,
+"W": 0.19,
+"obj": "HA127o@-13.3,27.5",
+"freeEnd": [
+-15.9,
+14.65,
+28.05
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-14.8,
+14.62,
+26.95
+],
+"L": 2.2,
+"W": 0.19,
+"obj": "HA127o@-13.3,27.5",
+"freeEnd": [
+-15.9,
+14.65,
+26.95
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+14.1,
+14.62,
+17.15
+],
+"L": 2.2,
+"W": 0.2,
+"obj": "HA127o@12.6,17.7",
+"freeEnd": [
+15.2,
+14.65,
+17.15
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+14.1,
+14.62,
+18.25
+],
+"L": 2.2,
+"W": 0.2,
+"obj": "HA127o@12.6,17.7",
+"freeEnd": [
+15.2,
+14.65,
+18.25
+],
+"floating": false,
+"free": 1
+}
+]
+}
+]
+},
+"cine_before": {
+"islands": 19248,
+"floating": 160,
+"rods": 1701,
+"rodsBothFree": 10,
+"rodsOneFree": 70,
+"wiresBad": 0,
+"wires": 50,
+"flagged": [
+{
+"src1": 1384,
+"code": "cyl(mb, (x, cy, z), (x, cy + 1.2, z), 0.08, \"dark\", 5); cyl(mb, (x - 0.25 * math.cos(a_), cy + 1.35, z + 0.25 * math.sin(a_)), (x + 0.25 * math.cos(a_), cy + 1.",
+"n": 20,
+"floating": 10,
+"rods": 10,
+"bothFree": 0,
+"oneFree": 0,
+"objs": [
+"super"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+0.0,
+36.95,
+9.6
+],
+"L": 0.5,
+"W": 0.27,
+"obj": "super",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+2.41,
+36.95,
+8.79
+],
+"L": 0.5,
+"W": 0.27,
+"obj": "super",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+3.9,
+36.95,
+6.66
+],
+"L": 0.5,
+"W": 0.28,
+"obj": "super",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+3.9,
+36.95,
+4.04
+],
+"L": 0.5,
+"W": 0.28,
+"obj": "super",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+2.41,
+36.95,
+1.91
+],
+"L": 0.5,
+"W": 0.28,
+"obj": "super",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+0.0,
+36.95,
+1.1
+],
+"L": 0.5,
+"W": 0.28,
+"obj": "super",
+"floating": true,
+"free": 0
+}
+]
+},
+{
+"src1": 1432,
+"code": "cyl(mb, (0, yR, rz + 1.2), (0, yR + 3.0, rz + 1.2), 0.1, \"dark\", 6)                                 # 頂桿",
+"n": 1,
+"floating": 0,
+"rods": 1,
+"bothFree": 0,
+"oneFree": 1,
+"objs": [
+"super"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-0.0,
+42.4,
+6.4
+],
+"L": 3.0,
+"W": 0.2,
+"obj": "super",
+"freeEnd": [
+0.0,
+40.9,
+6.4
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 1515,
+"code": "for dx in (-0.18, 0.18): cyl(mb, (x + dx, 30.6, z + 0.2), (x + dx, 30.75, z - 1.8), 0.05, \"dark\", 5)",
+"n": 4,
+"floating": 4,
+"rods": 4,
+"bothFree": 4,
+"oneFree": 0,
+"objs": [
+"super"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-2.78,
+30.68,
+-3.4
+],
+"L": 2.01,
+"W": 0.1,
+"obj": "super",
+"floating": true,
+"free": 2
+},
+{
+"c": [
+-2.42,
+30.68,
+-3.4
+],
+"L": 2.01,
+"W": 0.1,
+"obj": "super",
+"floating": true,
+"free": 2
+},
+{
+"c": [
+2.42,
+30.68,
+-3.4
+],
+"L": 2.01,
+"W": 0.1,
+"obj": "super",
+"floating": true,
+"free": 2
+},
+{
+"c": [
+2.78,
+30.68,
+-3.4
+],
+"L": 2.01,
+"W": 0.1,
+"obj": "super",
+"floating": true,
+"free": 2
+}
+]
+},
+{
+"src1": 1534,
+"code": "for i in range(7): box(mb, (-tw_ / 2 * 0.8 + i * tw_ * 0.8 / 3, ty + 0.12, tzf), (0.12, 0.2, tl_ * 0.88), \"dark\")",
+"n": 7,
+"floating": 3,
+"rods": 7,
+"bothFree": 3,
+"oneFree": 0,
+"objs": [
+"super"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+4.0,
+30.6,
+25.81
+],
+"L": 7.4,
+"W": 0.2,
+"obj": "super",
+"floating": true,
+"free": 2
+},
+{
+"c": [
+5.6,
+30.6,
+25.81
+],
+"L": 7.4,
+"W": 0.2,
+"obj": "super",
+"floating": true,
+"free": 2
+},
+{
+"c": [
+7.2,
+30.6,
+25.81
+],
+"L": 7.4,
+"W": 0.2,
+"obj": "super",
+"floating": true,
+"free": 2
+}
+]
+},
+{
+"src1": 1558,
+"code": "vladder(mb, pl_[0], pl_[1], (-1, 0, 0))",
+"n": 50,
+"floating": 19,
+"rods": 2,
+"bothFree": 0,
+"oneFree": 0,
+"objs": [
+"super"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-3.99,
+23.01,
+23.5
+],
+"L": 0.45,
+"W": 0.03,
+"obj": "super",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-3.96,
+23.29,
+23.61
+],
+"L": 0.45,
+"W": 0.03,
+"obj": "super",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-3.93,
+23.58,
+23.72
+],
+"L": 0.45,
+"W": 0.03,
+"obj": "super",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-3.9,
+23.86,
+23.82
+],
+"L": 0.45,
+"W": 0.03,
+"obj": "super",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-3.87,
+24.15,
+23.93
+],
+"L": 0.45,
+"W": 0.03,
+"obj": "super",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-3.84,
+24.44,
+24.04
+],
+"L": 0.45,
+"W": 0.03,
+"obj": "super",
+"floating": true,
+"free": 0
+}
+]
+},
+{
+"src1": 1566,
+"code": "for i in range(-3, 4): cyl(mb, (i * 0.3, yR_ + 0.28, zR_ + lR_ / 2 * 0.5), (i * 0.55, yR_ + 0.28, zR_ + lR_ / 2 * 0.5 + 1.9 * 0.8), 0.05, \"dark\", 4, False)",
+"n": 7,
+"floating": 0,
+"rods": 7,
+"bothFree": 0,
+"oneFree": 1,
+"objs": [
+"super"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+0.0,
+30.2,
+28.62
+],
+"L": 1.56,
+"W": 0.07,
+"obj": "super",
+"freeEnd": [
+0.0,
+30.35,
+27.86
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 1586,
+"code": "box(mb, (x + sg * 0.22, yP + 1.3, z - 0.2), (0.24, 0.1, 0.1), \"dialW\")                                   # 電弧燈座",
+"n": 8,
+"floating": 4,
+"rods": 0,
+"bothFree": 0,
+"oneFree": 0,
+"objs": [
+"super"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+7.82,
+20.9,
+18.2
+],
+"L": 0.24,
+"W": 0.14,
+"obj": "super",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+7.82,
+20.9,
+21.6
+],
+"L": 0.24,
+"W": 0.14,
+"obj": "super",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+7.82,
+20.9,
+25.0
+],
+"L": 0.24,
+"W": 0.1,
+"obj": "super",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+7.82,
+20.9,
+28.4
+],
+"L": 0.24,
+"W": 0.14,
+"obj": "super",
+"floating": true,
+"free": 0
+}
+]
+},
+{
+"src1": 1621,
+"code": "ga_ = Mt.get(\"gaff\", [7.2, 3.4, 6.0]); q = mpt(MY1 - ga_[0]); cyl(mb, q, (0, q[1] + ga_[1], q[2] + ga_[2]), 0.13, \"dark\", 6)   # 斜桁（往後上）",
+"n": 1,
+"floating": 0,
+"rods": 1,
+"bothFree": 0,
+"oneFree": 1,
+"objs": [
+"super"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+0.0,
+32.75,
+38.65
+],
+"L": 7.66,
+"W": 0.25,
+"obj": "super",
+"freeEnd": [
+0.0,
+34.3,
+42.15
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 1653,
+"code": "cyl(mb, (x, q[1] - 0.6, q[2] + 1.05), (x, q[1] + 4.8, q[2] + 1.05), 0.035, \"dark\", 4)",
+"n": 2,
+"floating": 0,
+"rods": 2,
+"bothFree": 2,
+"oneFree": 0,
+"objs": [
+"super"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-2.0,
+35.9,
+36.99
+],
+"L": 5.4,
+"W": 0.05,
+"obj": "super",
+"floating": false,
+"free": 2
+},
+{
+"c": [
+2.0,
+35.9,
+36.99
+],
+"L": 5.4,
+"W": 0.05,
+"obj": "super",
+"floating": false,
+"free": 2
+}
+]
+},
+{
+"src1": 1909,
+"code": "for dz in (-2.2, -0.4): cyl(mb, P_((s_ * 1.7, 0.85, dz)), P_((s_ * 0.6, 2.45, dz + 0.2)), 0.06, \"dark\", 4)",
+"n": 4,
+"floating": 0,
+"rods": 4,
+"bothFree": 0,
+"oneFree": 2,
+"objs": [
+"planes"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+11.0,
+12.52,
+113.0
+],
+"L": 1.95,
+"W": 0.12,
+"obj": "planes",
+"freeEnd": [
+10.45,
+13.32,
+112.9
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+8.7,
+12.52,
+113.0
+],
+"L": 1.95,
+"W": 0.12,
+"obj": "planes",
+"freeEnd": [
+9.25,
+13.32,
+112.9
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 1918,
+"code": "cyl(mb, P_((d_[0] * 0.15, 2.9 + d_[1] * 0.15, -4.5)), P_((d_[0] * 1.4, 2.9 + d_[1] * 1.4, -4.5)), 0.07, \"dark\", 4)",
+"n": 3,
+"floating": 0,
+"rods": 3,
+"bothFree": 0,
+"oneFree": 3,
+"objs": [
+"planes"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+9.11,
+14.0,
+117.2
+],
+"L": 1.25,
+"W": 0.14,
+"obj": "planes",
+"freeEnd": [
+8.51,
+14.18,
+117.2
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+10.42,
+14.3,
+117.2
+],
+"L": 1.25,
+"W": 0.14,
+"obj": "planes",
+"freeEnd": [
+10.88,
+14.72,
+117.2
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+10.02,
+13.01,
+117.2
+],
+"L": 1.25,
+"W": 0.13,
+"obj": "planes",
+"freeEnd": [
+10.16,
+12.4,
+117.2
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 2043,
+"code": "for x in (-a * 0.3, a * 0.3): box(mb, (x, h * 0.5 + 0.2, -lf + sl * 0.5), (0.05, h * 0.9, 0.05), \"steel2\", 0, -math.atan2(sl, h))",
+"n": 10,
+"floating": 0,
+"rods": 10,
+"bothFree": 0,
+"oneFree": 10,
+"objs": [
+"S1m",
+"S2m",
+"T1m",
+"T2m",
+"T3m"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-1.2,
+15.85,
+-16.4
+],
+"L": 2.97,
+"W": 0.05,
+"obj": "S1m",
+"freeEnd": [
+-1.2,
+17.15,
+-17.11
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+1.2,
+15.85,
+-16.4
+],
+"L": 2.97,
+"W": 0.05,
+"obj": "S1m",
+"freeEnd": [
+1.2,
+17.15,
+-17.11
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+1.2,
+15.25,
+52.7
+],
+"L": 2.97,
+"W": 0.05,
+"obj": "S2m",
+"freeEnd": [
+1.2,
+16.55,
+53.41
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-1.2,
+15.25,
+52.7
+],
+"L": 2.97,
+"W": 0.05,
+"obj": "S2m",
+"freeEnd": [
+-1.2,
+16.55,
+53.41
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-2.04,
+8.85,
+-57.5
+],
+"L": 3.24,
+"W": 0.05,
+"obj": "T1m",
+"freeEnd": [
+-2.04,
+10.16,
+-58.45
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+2.04,
+8.85,
+-57.5
+],
+"L": 3.24,
+"W": 0.05,
+"obj": "T1m",
+"freeEnd": [
+2.04,
+10.16,
+-58.45
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 2051,
+"code": "box(mb, (0, ry + 0.55 * k_, rz), (rf * 0.6, 0.12, 0.6 * k_), \"steel2\")",
+"n": 5,
+"floating": 2,
+"rods": 5,
+"bothFree": 0,
+"oneFree": 0,
+"objs": [
+"S1m",
+"S2m",
+"T1m",
+"T2m",
+"T3m"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+0.0,
+9.52,
+-43.99
+],
+"L": 9.84,
+"W": 0.56,
+"obj": "T1m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+0.0,
+12.47,
+-21.39
+],
+"L": 9.84,
+"W": 0.56,
+"obj": "T2m",
+"floating": true,
+"free": 0
+}
+]
+},
+{
+"src1": 2068,
+"code": "cyl(mb, (a * 0.3, h, lr - 1.2), (a * 0.3, h + 4.2, lr - 1.0), 0.03, \"dark\", 4)",
+"n": 5,
+"floating": 0,
+"rods": 5,
+"bothFree": 0,
+"oneFree": 5,
+"objs": [
+"S1m",
+"S2m",
+"T1m",
+"T2m",
+"T3m"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+1.2,
+19.4,
+-8.2
+],
+"L": 4.2,
+"W": 0.06,
+"obj": "S1m",
+"freeEnd": [
+1.2,
+21.5,
+-8.1
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-1.2,
+18.8,
+44.5
+],
+"L": 4.2,
+"W": 0.06,
+"obj": "S2m",
+"freeEnd": [
+-1.2,
+20.9,
+44.4
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+2.04,
+12.55,
+-42.2
+],
+"L": 4.2,
+"W": 0.06,
+"obj": "T1m",
+"freeEnd": [
+2.04,
+14.65,
+-42.1
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+2.04,
+15.5,
+-19.6
+],
+"L": 4.2,
+"W": 0.05,
+"obj": "T2m",
+"freeEnd": [
+2.04,
+17.6,
+-19.5
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-2.04,
+14.6,
+55.4
+],
+"L": 4.2,
+"W": 0.06,
+"obj": "T3m",
+"freeEnd": [
+-2.04,
+16.7,
+55.3
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 2090,
+"code": "xo_ = sg * (a + 0.01); box(mb, (xo_, h * 0.72, zo), (0.04, 0.14, 0.42), \"dark\"); box(mb, (xo_ + sg * 0.05, h * 0.72 + 0.12, zo), (0.12, 0.04, 0.55), \"steel\")",
+"n": 40,
+"floating": 12,
+"rods": 0,
+"bothFree": 0,
+"oneFree": 0,
+"objs": [
+"S1m",
+"S2m",
+"T1m",
+"T2m",
+"T3m"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-6.86,
+9.56,
+-55.63
+],
+"L": 0.55,
+"W": 0.12,
+"obj": "T1m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-6.86,
+9.56,
+-54.7
+],
+"L": 0.55,
+"W": 0.12,
+"obj": "T1m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+6.86,
+9.56,
+-55.63
+],
+"L": 0.55,
+"W": 0.12,
+"obj": "T1m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+6.86,
+9.56,
+-54.7
+],
+"L": 0.55,
+"W": 0.12,
+"obj": "T1m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-6.86,
+12.51,
+-33.03
+],
+"L": 0.55,
+"W": 0.12,
+"obj": "T2m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-6.86,
+12.51,
+-32.1
+],
+"L": 0.55,
+"W": 0.12,
+"obj": "T2m",
+"floating": true,
+"free": 0
+}
+]
+},
+{
+"src1": 2093,
+"code": "box(mb, (sg * (a * 0.95 + 0.02), h * 0.5, zo), (0.05, h * 0.92, 0.07), \"steel2\", 0)",
+"n": 20,
+"floating": 0,
+"rods": 20,
+"bothFree": 1,
+"oneFree": 19,
+"objs": [
+"S1m",
+"S2m",
+"T1m",
+"T2m",
+"T3m"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-3.82,
+15.65,
+-13.9
+],
+"L": 3.04,
+"W": 0.07,
+"obj": "S1m",
+"freeEnd": [
+-3.82,
+17.17,
+-13.9
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-3.82,
+15.65,
+-9.95
+],
+"L": 3.04,
+"W": 0.07,
+"obj": "S1m",
+"freeEnd": [
+-3.82,
+17.17,
+-9.95
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+3.82,
+15.65,
+-13.9
+],
+"L": 3.04,
+"W": 0.07,
+"obj": "S1m",
+"freeEnd": [
+3.82,
+17.17,
+-13.9
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+3.82,
+15.65,
+-9.95
+],
+"L": 3.04,
+"W": 0.07,
+"obj": "S1m",
+"freeEnd": [
+3.82,
+17.17,
+-9.95
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+3.82,
+15.05,
+50.2
+],
+"L": 3.04,
+"W": 0.07,
+"obj": "S2m",
+"freeEnd": [
+3.82,
+16.57,
+50.2
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+3.82,
+15.05,
+46.25
+],
+"L": 3.04,
+"W": 0.07,
+"obj": "S2m",
+"freeEnd": [
+3.82,
+16.57,
+46.25
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 2096,
+"code": "for i in range(4): mb.f((q[i], q[(i + 1) % 4], tip) if sgx > 0 else (q[(i + 1) % 4], q[i], tip), \"steel2\")",
+"n": 1072,
+"floating": 32,
+"rods": 0,
+"bothFree": 0,
+"oneFree": 0,
+"objs": [
+"S1m",
+"S2m",
+"T1m",
+"T2m",
+"T3m"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-3.67,
+16.84,
+-15.36
+],
+"L": 0.08,
+"W": 0.08,
+"obj": "S1m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-3.67,
+16.84,
+-15.02
+],
+"L": 0.06,
+"W": 0.06,
+"obj": "S1m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+3.67,
+16.84,
+-15.36
+],
+"L": 0.08,
+"W": 0.08,
+"obj": "S1m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+3.67,
+16.84,
+-15.02
+],
+"L": 0.06,
+"W": 0.06,
+"obj": "S1m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+3.67,
+16.24,
+51.66
+],
+"L": 0.06,
+"W": 0.06,
+"obj": "S2m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+3.67,
+16.24,
+51.32
+],
+"L": 0.06,
+"W": 0.06,
+"obj": "S2m",
+"floating": true,
+"free": 0
+}
+]
+},
+{
+"src1": 2285,
+"code": "cyl(mb, xf((0, 1.2, -0.3), c, rot), xf((0, 1.32, -2.6), c, rot), 0.06, \"dark\", 5)",
+"n": 6,
+"floating": 0,
+"rods": 6,
+"bothFree": 0,
+"oneFree": 6,
+"objs": [
+"fine"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-9.14,
+8.91,
+-96.9
+],
+"L": 2.3,
+"W": 0.11,
+"obj": "fine",
+"freeEnd": [
+-10.04,
+8.97,
+-97.62
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+9.14,
+8.91,
+-96.9
+],
+"L": 2.3,
+"W": 0.11,
+"obj": "fine",
+"freeEnd": [
+10.04,
+8.97,
+-97.62
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-11.98,
+9.93,
+71.07
+],
+"L": 2.3,
+"W": 0.11,
+"obj": "fine",
+"freeEnd": [
+-12.76,
+9.99,
+71.92
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+11.98,
+9.93,
+71.07
+],
+"L": 2.3,
+"W": 0.11,
+"obj": "fine",
+"freeEnd": [
+12.76,
+9.99,
+71.92
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-7.64,
+8.1,
+-74.9
+],
+"L": 2.3,
+"W": 0.11,
+"obj": "fine",
+"freeEnd": [
+-8.54,
+8.16,
+-75.62
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+7.64,
+8.1,
+-74.9
+],
+"L": 2.3,
+"W": 0.11,
+"obj": "fine",
+"freeEnd": [
+8.54,
+8.16,
+-75.62
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 2295,
+"code": "box(mb, (x, y + 0.5, z + 0.5), (0.4, 0.08, 0.4), \"dark\")",
+"n": 4,
+"floating": 4,
+"rods": 0,
+"bothFree": 0,
+"oneFree": 0,
+"objs": [
+"fine"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-8.4,
+16.3,
+-2.1
+],
+"L": 0.4,
+"W": 0.4,
+"obj": "fine",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-9.0,
+16.3,
+36.5
+],
+"L": 0.4,
+"W": 0.4,
+"obj": "fine",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+8.4,
+16.3,
+-2.1
+],
+"L": 0.4,
+"W": 0.4,
+"obj": "fine",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+9.0,
+16.3,
+36.5
+],
+"L": 0.4,
+"W": 0.4,
+"obj": "fine",
+"floating": true,
+"free": 0
+}
+]
+},
+{
+"src1": 2341,
+"code": "box(mb, xf((0, 0.35, AR + 0.25), (0, 0, 0), a_), (0.6, 0.06, 0.3), \"dark\", a_); box(mb, xf((0, 0.75, AR + 0.05), (0, 0, 0), a_), (0.5, 0.05, 0.12), \"dark\", a_)",
+"n": 96,
+"floating": 46,
+"rods": 0,
+"bothFree": 0,
+"oneFree": 0,
+"objs": [
+"AA25"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+12.6,
+8.62,
+-18.29
+],
+"L": 0.6,
+"W": 0.3,
+"obj": "AA25@10.0,-17.4",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-12.6,
+8.62,
+-18.3
+],
+"L": 0.6,
+"W": 0.3,
+"obj": "AA25@-10.0,-17.4",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+14.08,
+8.29,
+-23.02
+],
+"L": 0.6,
+"W": 0.3,
+"obj": "AA25@11.4,-22.4",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+12.11,
+8.29,
+-25.06
+],
+"L": 0.6,
+"W": 0.3,
+"obj": "AA25@11.4,-22.4",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-12.1,
+8.29,
+-25.06
+],
+"L": 0.6,
+"W": 0.3,
+"obj": "AA25@-11.4,-22.4",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-14.08,
+8.29,
+-23.03
+],
+"L": 0.6,
+"W": 0.3,
+"obj": "AA25@-11.4,-22.4",
+"floating": true,
+"free": 0
+}
+]
+},
+{
+"src1": 2425,
+"code": "cyl(mb, xf((k, 2.15, -2.2), c, rot), xf((k, 2.2, -3.4), c, rot), 0.1, \"steel2\", 6)           # 駐退機",
+"n": 12,
+"floating": 12,
+"rods": 0,
+"bothFree": 0,
+"oneFree": 0,
+"objs": [
+"HA127"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+10.6,
+17.98,
+30.85
+],
+"L": 1.2,
+"W": 0.2,
+"obj": "HA127@7.8,31.4",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+10.6,
+17.98,
+31.95
+],
+"L": 1.2,
+"W": 0.2,
+"obj": "HA127@7.8,31.4",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-10.6,
+17.98,
+31.95
+],
+"L": 1.2,
+"W": 0.2,
+"obj": "HA127@-7.8,31.4",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-10.6,
+17.98,
+30.85
+],
+"L": 1.2,
+"W": 0.2,
+"obj": "HA127@-7.8,31.4",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+11.0,
+17.98,
+23.15
+],
+"L": 1.2,
+"W": 0.2,
+"obj": "HA127@8.2,23.7",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+11.0,
+17.98,
+24.25
+],
+"L": 1.2,
+"W": 0.2,
+"obj": "HA127@8.2,23.7",
+"floating": true,
+"free": 0
+}
+]
+},
+{
+"src1": 2437,
+"code": "cyl(mb, xf((sg * 1.85, 1.0, 1.3), c, rot), xf((sg * 1.85, 2.3, 1.3), c, rot), 0.03, \"dark\", 4)",
+"n": 12,
+"floating": 0,
+"rods": 12,
+"bothFree": 0,
+"oneFree": 10,
+"objs": [
+"HA127"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+6.5,
+17.45,
+33.25
+],
+"L": 1.3,
+"W": 0.06,
+"obj": "HA127@7.8,31.4",
+"freeEnd": [
+6.5,
+18.1,
+33.25
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-6.5,
+17.45,
+33.25
+],
+"L": 1.3,
+"W": 0.06,
+"obj": "HA127@-7.8,31.4",
+"freeEnd": [
+-6.5,
+18.1,
+33.25
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+6.9,
+17.45,
+21.85
+],
+"L": 1.3,
+"W": 0.04,
+"obj": "HA127@8.2,23.7",
+"freeEnd": [
+6.9,
+18.1,
+21.85
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+6.9,
+17.45,
+25.55
+],
+"L": 1.3,
+"W": 0.06,
+"obj": "HA127@8.2,23.7",
+"freeEnd": [
+6.9,
+18.1,
+25.55
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-6.9,
+17.45,
+25.55
+],
+"L": 1.3,
+"W": 0.06,
+"obj": "HA127@-8.2,23.7",
+"freeEnd": [
+-6.9,
+18.1,
+25.55
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-6.9,
+17.45,
+21.85
+],
+"L": 1.3,
+"W": 0.06,
+"obj": "HA127@-8.2,23.7",
+"freeEnd": [
+-6.9,
+18.1,
+21.85
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 2451,
+"code": "cyl(mb, xf((sg * 1.3, 2.25, -0.2), c, rot), xf((sg * 1.3, 2.3, -1.1), c, rot), 0.08, \"dark\", 6)   # 照準望遠鏡",
+"n": 12,
+"floating": 12,
+"rods": 0,
+"bothFree": 0,
+"oneFree": 0,
+"objs": [
+"HA127o"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+13.95,
+14.47,
+26.2
+],
+"L": 0.9,
+"W": 0.16,
+"obj": "HA127o@13.3,27.5",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+13.95,
+14.48,
+28.8
+],
+"L": 0.9,
+"W": 0.15,
+"obj": "HA127o@13.3,27.5",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-13.95,
+14.48,
+28.8
+],
+"L": 0.9,
+"W": 0.16,
+"obj": "HA127o@-13.3,27.5",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-13.95,
+14.48,
+26.2
+],
+"L": 0.9,
+"W": 0.16,
+"obj": "HA127o@-13.3,27.5",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+13.25,
+14.47,
+16.4
+],
+"L": 0.9,
+"W": 0.16,
+"obj": "HA127o@12.6,17.7",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+13.25,
+14.48,
+19.0
+],
+"L": 0.9,
+"W": 0.15,
+"obj": "HA127o@12.6,17.7",
+"floating": true,
+"free": 0
+}
+]
+},
+{
+"src1": 2458,
+"code": "cyl(mb, xf((k, 2.4, -0.4), c, rot), xf((k, 2.45, -2.6), c, rot), 0.1, \"steel2\", 6)            # 駐退機",
+"n": 12,
+"floating": 0,
+"rods": 12,
+"bothFree": 0,
+"oneFree": 12,
+"objs": [
+"HA127o"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+14.8,
+14.62,
+26.95
+],
+"L": 2.2,
+"W": 0.19,
+"obj": "HA127o@13.3,27.5",
+"freeEnd": [
+15.9,
+14.65,
+26.95
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+14.8,
+14.62,
+28.05
+],
+"L": 2.2,
+"W": 0.2,
+"obj": "HA127o@13.3,27.5",
+"freeEnd": [
+15.9,
+14.65,
+28.05
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-14.8,
+14.63,
+28.05
+],
+"L": 2.2,
+"W": 0.19,
+"obj": "HA127o@-13.3,27.5",
+"freeEnd": [
+-15.9,
+14.65,
+28.05
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-14.8,
+14.63,
+26.95
+],
+"L": 2.2,
+"W": 0.2,
+"obj": "HA127o@-13.3,27.5",
+"freeEnd": [
+-15.9,
+14.65,
+26.95
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+14.1,
+14.62,
+17.15
+],
+"L": 2.2,
+"W": 0.19,
+"obj": "HA127o@12.6,17.7",
+"freeEnd": [
+15.2,
+14.65,
+17.15
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+14.1,
+14.62,
+18.25
+],
+"L": 2.2,
+"W": 0.2,
+"obj": "HA127o@12.6,17.7",
+"freeEnd": [
+15.2,
+14.65,
+18.25
+],
+"floating": false,
+"free": 1
+}
+]
+}
+]
+},
+"cine": {
+"islands": 19476,
+"floating": 55,
+"rods": 1692,
+"rodsBothFree": 1,
+"rodsOneFree": 51,
+"wiresBad": 0,
+"wires": 48,
+"flagged": [
+{
+"src1": 0,
+"code": "",
+"n": 3,
+"floating": 1,
+"rods": 0,
+"bothFree": 0,
+"oneFree": 0,
+"objs": [
+"flags"
+],
+"mats": [
+"flag"
+],
+"ex": [
+{
+"c": [
+0.0,
+32.71,
+44.46
+],
+"L": 4.32,
+"W": 2.88,
+"obj": "flags",
+"floating": true,
+"free": 0
+}
+]
+},
+{
+"src1": 391,
+"code": "if cine: slab(mb, [P_((-dx - R - 0.05, yT + R + 0.06, L0 - 0.1)), P_((dx + R + 0.05, yT + R + 0.06, L0 - 0.1)), P_((dx + R + 0.05, yT + R + 0.02, -L1 - 0.1)), P",
+"n": 14,
+"floating": 2,
+"rods": 0,
+"bothFree": 0,
+"oneFree": 0,
+"objs": [
+"super"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-2.69,
+31.04,
+-2.85
+],
+"L": 1.04,
+"W": 0.59,
+"obj": "super",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+2.69,
+31.04,
+-2.85
+],
+"L": 1.04,
+"W": 0.59,
+"obj": "super",
+"floating": true,
+"free": 0
+}
+]
+},
+{
+"src1": 1602,
+"code": "for i in range(-3, 4): cyl(mb, (i * 0.3, yR_ + 0.28, zR_ + lR_ / 2 * 0.5), (i * 0.55, yR_ + 0.28, zR_ + lR_ / 2 * 0.5 + 1.9 * 0.8), 0.05, \"dark\", 4, False)",
+"n": 7,
+"floating": 0,
+"rods": 7,
+"bothFree": 0,
+"oneFree": 3,
+"objs": [
+"super"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-1.27,
+30.2,
+28.62
+],
+"L": 1.74,
+"W": 0.1,
+"obj": "super",
+"freeEnd": [
+-0.9,
+30.35,
+27.86
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+0.0,
+30.2,
+28.62
+],
+"L": 1.56,
+"W": 0.07,
+"obj": "super",
+"freeEnd": [
+0.0,
+30.35,
+27.86
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+1.27,
+30.2,
+28.62
+],
+"L": 1.73,
+"W": 0.1,
+"obj": "super",
+"freeEnd": [
+0.9,
+30.35,
+27.86
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 1622,
+"code": "box(mb, (x + sg * 0.22, yP + 1.3, z - 0.2), (0.24, 0.1, 0.1), \"dialW\")                                   # 電弧燈座",
+"n": 8,
+"floating": 4,
+"rods": 0,
+"bothFree": 0,
+"oneFree": 0,
+"objs": [
+"super"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+7.82,
+20.9,
+18.2
+],
+"L": 0.24,
+"W": 0.14,
+"obj": "super",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+7.82,
+20.9,
+21.6
+],
+"L": 0.24,
+"W": 0.14,
+"obj": "super",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+7.82,
+20.9,
+25.0
+],
+"L": 0.24,
+"W": 0.1,
+"obj": "super",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+7.82,
+20.9,
+28.4
+],
+"L": 0.24,
+"W": 0.14,
+"obj": "super",
+"floating": true,
+"free": 0
+}
+]
+},
+{
+"src1": 1657,
+"code": "ga_ = Mt.get(\"gaff\", [7.2, 3.4, 6.0]); q = mpt(MY1 - ga_[0]); cyl(mb, q, (0, q[1] + ga_[1], q[2] + ga_[2]), 0.13, \"dark\", 6)   # 斜桁（往後上）",
+"n": 1,
+"floating": 0,
+"rods": 1,
+"bothFree": 0,
+"oneFree": 1,
+"objs": [
+"super"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+0.0,
+32.75,
+38.65
+],
+"L": 7.66,
+"W": 0.25,
+"obj": "super",
+"freeEnd": [
+-0.0,
+34.3,
+42.15
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 1949,
+"code": "for dz in (-2.2, -0.4): cyl(mb, P_((s_ * 1.7, 0.85, dz)), P_((s_ * 0.6, 2.45, dz + 0.2)), 0.06, \"dark\", 4)",
+"n": 4,
+"floating": 0,
+"rods": 4,
+"bothFree": 0,
+"oneFree": 2,
+"objs": [
+"planes"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+11.0,
+12.52,
+113.0
+],
+"L": 1.95,
+"W": 0.12,
+"obj": "planes",
+"freeEnd": [
+10.45,
+13.32,
+112.9
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+8.7,
+12.52,
+113.0
+],
+"L": 1.95,
+"W": 0.12,
+"obj": "planes",
+"freeEnd": [
+9.25,
+13.32,
+112.9
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 1958,
+"code": "cyl(mb, P_((d_[0] * 0.15, 2.9 + d_[1] * 0.15, -4.5)), P_((d_[0] * 1.4, 2.9 + d_[1] * 1.4, -4.5)), 0.07, \"dark\", 4)",
+"n": 3,
+"floating": 0,
+"rods": 3,
+"bothFree": 0,
+"oneFree": 3,
+"objs": [
+"planes"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+9.11,
+14.0,
+117.2
+],
+"L": 1.25,
+"W": 0.14,
+"obj": "planes",
+"freeEnd": [
+8.51,
+14.18,
+117.2
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+10.42,
+14.3,
+117.2
+],
+"L": 1.25,
+"W": 0.14,
+"obj": "planes",
+"freeEnd": [
+10.88,
+14.72,
+117.2
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+10.02,
+13.01,
+117.2
+],
+"L": 1.25,
+"W": 0.13,
+"obj": "planes",
+"freeEnd": [
+10.16,
+12.4,
+117.2
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 2083,
+"code": "for x in (-a * 0.3, a * 0.3): box(mb, (x, h * 0.48, -lf + sl * 0.48 - 0.01), (0.05, h * 0.92, 0.05), \"steel2\", 0, -math.atan2(sl, h))   # 稽核：貼齊前斜面（原本上移 0.2 m、上端",
+"n": 10,
+"floating": 0,
+"rods": 10,
+"bothFree": 1,
+"oneFree": 9,
+"objs": [
+"S1m",
+"S2m",
+"T1m",
+"T2m",
+"T3m"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-1.2,
+15.58,
+-16.45
+],
+"L": 3.04,
+"W": 0.05,
+"obj": "S1m",
+"freeEnd": [
+-1.2,
+16.92,
+-17.17
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+1.2,
+15.58,
+-16.45
+],
+"L": 3.04,
+"W": 0.05,
+"obj": "S1m",
+"freeEnd": [
+1.2,
+16.92,
+-17.17
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+1.2,
+14.98,
+52.75
+],
+"L": 3.04,
+"W": 0.07,
+"obj": "S2m",
+"freeEnd": [
+1.2,
+16.32,
+53.47
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-1.2,
+14.98,
+52.75
+],
+"L": 3.04,
+"W": 0.07,
+"obj": "S2m",
+"floating": false,
+"free": 2
+},
+{
+"c": [
+-2.04,
+8.58,
+-57.56
+],
+"L": 3.31,
+"W": 0.05,
+"obj": "T1m",
+"freeEnd": [
+-2.04,
+9.92,
+-58.53
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+2.04,
+8.58,
+-57.56
+],
+"L": 3.31,
+"W": 0.05,
+"obj": "T1m",
+"freeEnd": [
+2.04,
+9.92,
+-58.53
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 2106,
+"code": "box(mb, (sg * (rf / 2 + 0.29), ry, rz), (0.06, 0.55, 0.55), \"steel2\")",
+"n": 10,
+"floating": 4,
+"rods": 0,
+"bothFree": 0,
+"oneFree": 0,
+"objs": [
+"S1m",
+"S2m",
+"T1m",
+"T2m",
+"T3m"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-4.29,
+15.98,
+-8.8
+],
+"L": 0.55,
+"W": 0.55,
+"obj": "S1m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+4.29,
+15.98,
+-8.8
+],
+"L": 0.55,
+"W": 0.55,
+"obj": "S1m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+4.29,
+15.38,
+45.1
+],
+"L": 0.55,
+"W": 0.55,
+"obj": "S2m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-4.29,
+15.38,
+45.1
+],
+"L": 0.55,
+"W": 0.55,
+"obj": "S2m",
+"floating": true,
+"free": 0
+}
+]
+},
+{
+"src1": 2107,
+"code": "for i in range(5): cyl(mb, (sg * (a * 0.93 + 0.12), 0.5 + i * 0.75 * k_, lr - 1.5), (sg * (a * 0.93 + 0.12), 0.5 + i * 0.75 * k_, lr - 0.9), 0.03, \"dark\", 4)",
+"n": 50,
+"floating": 6,
+"rods": 0,
+"bothFree": 0,
+"oneFree": 0,
+"objs": [
+"S1m",
+"S2m",
+"T1m",
+"T2m",
+"T3m"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-6.44,
+10.14,
+-42.3
+],
+"L": 0.6,
+"W": 0.04,
+"obj": "T1m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+6.44,
+10.14,
+-42.3
+],
+"L": 0.6,
+"W": 0.04,
+"obj": "T1m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-6.44,
+13.09,
+-19.7
+],
+"L": 0.6,
+"W": 0.04,
+"obj": "T2m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+6.44,
+13.09,
+-19.7
+],
+"L": 0.6,
+"W": 0.04,
+"obj": "T2m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+6.44,
+12.19,
+55.5
+],
+"L": 0.6,
+"W": 0.06,
+"obj": "T3m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-6.44,
+12.19,
+55.5
+],
+"L": 0.6,
+"W": 0.06,
+"obj": "T3m",
+"floating": true,
+"free": 0
+}
+]
+},
+{
+"src1": 2108,
+"code": "cyl(mb, (a * 0.3, h, lr - 1.2), (a * 0.3, h + 4.2, lr - 1.0), 0.03, \"dark\", 4)",
+"n": 5,
+"floating": 0,
+"rods": 5,
+"bothFree": 0,
+"oneFree": 5,
+"objs": [
+"S1m",
+"S2m",
+"T1m",
+"T2m",
+"T3m"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+1.2,
+19.4,
+-8.2
+],
+"L": 4.2,
+"W": 0.06,
+"obj": "S1m",
+"freeEnd": [
+1.2,
+21.5,
+-8.1
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-1.2,
+18.8,
+44.5
+],
+"L": 4.2,
+"W": 0.06,
+"obj": "S2m",
+"freeEnd": [
+-1.2,
+20.9,
+44.4
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+2.04,
+12.55,
+-42.2
+],
+"L": 4.2,
+"W": 0.06,
+"obj": "T1m",
+"freeEnd": [
+2.04,
+14.65,
+-42.1
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+2.04,
+15.5,
+-19.6
+],
+"L": 4.2,
+"W": 0.05,
+"obj": "T2m",
+"freeEnd": [
+2.04,
+17.6,
+-19.5
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-2.04,
+14.6,
+55.4
+],
+"L": 4.2,
+"W": 0.06,
+"obj": "T3m",
+"freeEnd": [
+-2.04,
+16.7,
+55.3
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 2130,
+"code": "xo_ = sg * (a * (1 - 0.1 * 0.72) + 0.01); box(mb, (xo_, h * 0.72, zo), (0.04, 0.14, 0.42), \"dark\"); box(mb, (xo_ + sg * 0.05, h * 0.72 + 0.12, zo), (0.12, 0.04,",
+"n": 40,
+"floating": 6,
+"rods": 0,
+"bothFree": 0,
+"oneFree": 0,
+"objs": [
+"S1m",
+"S2m",
+"T1m",
+"T2m",
+"T3m"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-6.37,
+9.56,
+-55.63
+],
+"L": 0.55,
+"W": 0.12,
+"obj": "T1m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+6.37,
+9.56,
+-55.63
+],
+"L": 0.55,
+"W": 0.12,
+"obj": "T1m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-6.37,
+12.51,
+-33.03
+],
+"L": 0.55,
+"W": 0.12,
+"obj": "T2m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+6.37,
+12.51,
+-33.03
+],
+"L": 0.55,
+"W": 0.12,
+"obj": "T2m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+6.37,
+11.61,
+68.83
+],
+"L": 0.55,
+"W": 0.12,
+"obj": "T3m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-6.37,
+11.61,
+68.83
+],
+"L": 0.55,
+"W": 0.12,
+"obj": "T3m",
+"floating": true,
+"free": 0
+}
+]
+},
+{
+"src1": 2136,
+"code": "for i in range(4): mb.f((q[i], q[(i + 1) % 4], tip) if sgx > 0 else (q[(i + 1) % 4], q[i], tip), \"steel2\")",
+"n": 1072,
+"floating": 32,
+"rods": 0,
+"bothFree": 0,
+"oneFree": 0,
+"objs": [
+"S1m",
+"S2m",
+"T1m",
+"T2m",
+"T3m"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-3.67,
+16.84,
+-15.36
+],
+"L": 0.08,
+"W": 0.08,
+"obj": "S1m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+-3.67,
+16.84,
+-15.02
+],
+"L": 0.06,
+"W": 0.06,
+"obj": "S1m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+3.67,
+16.84,
+-15.36
+],
+"L": 0.08,
+"W": 0.08,
+"obj": "S1m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+3.67,
+16.84,
+-15.02
+],
+"L": 0.06,
+"W": 0.06,
+"obj": "S1m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+3.67,
+16.24,
+51.66
+],
+"L": 0.06,
+"W": 0.06,
+"obj": "S2m",
+"floating": true,
+"free": 0
+},
+{
+"c": [
+3.67,
+16.24,
+51.32
+],
+"L": 0.06,
+"W": 0.06,
+"obj": "S2m",
+"floating": true,
+"free": 0
+}
+]
+},
+{
+"src1": 2321,
+"code": "cyl(mb, xf((0, 1.2, -0.3), c, rot), xf((0, 1.32, -2.6), c, rot), 0.06, \"dark\", 5)",
+"n": 6,
+"floating": 0,
+"rods": 6,
+"bothFree": 0,
+"oneFree": 6,
+"objs": [
+"fine"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+-9.14,
+8.91,
+-96.9
+],
+"L": 2.3,
+"W": 0.11,
+"obj": "fine",
+"freeEnd": [
+-10.04,
+8.97,
+-97.62
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+9.14,
+8.91,
+-96.9
+],
+"L": 2.3,
+"W": 0.11,
+"obj": "fine",
+"freeEnd": [
+10.04,
+8.97,
+-97.62
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-11.98,
+9.93,
+71.07
+],
+"L": 2.3,
+"W": 0.11,
+"obj": "fine",
+"freeEnd": [
+-12.76,
+9.99,
+71.92
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+11.98,
+9.93,
+71.07
+],
+"L": 2.3,
+"W": 0.11,
+"obj": "fine",
+"freeEnd": [
+12.76,
+9.99,
+71.92
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-7.64,
+8.1,
+-74.9
+],
+"L": 2.3,
+"W": 0.11,
+"obj": "fine",
+"freeEnd": [
+-8.54,
+8.16,
+-75.62
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+7.64,
+8.1,
+-74.9
+],
+"L": 2.3,
+"W": 0.11,
+"obj": "fine",
+"freeEnd": [
+8.54,
+8.16,
+-75.62
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 2522,
+"code": "cyl(mb, xf((sg * 1.85, 1.0, 1.3), c, rot), xf((sg * 1.85, 2.3, 1.3), c, rot), 0.03, \"dark\", 4)",
+"n": 12,
+"floating": 0,
+"rods": 12,
+"bothFree": 0,
+"oneFree": 10,
+"objs": [
+"HA127"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+6.5,
+17.45,
+33.25
+],
+"L": 1.3,
+"W": 0.06,
+"obj": "HA127@7.8,31.4",
+"freeEnd": [
+6.5,
+18.1,
+33.25
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-6.5,
+17.45,
+33.25
+],
+"L": 1.3,
+"W": 0.06,
+"obj": "HA127@-7.8,31.4",
+"freeEnd": [
+-6.5,
+18.1,
+33.25
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+6.9,
+17.45,
+21.85
+],
+"L": 1.3,
+"W": 0.04,
+"obj": "HA127@8.2,23.7",
+"freeEnd": [
+6.9,
+18.1,
+21.85
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+6.9,
+17.45,
+25.55
+],
+"L": 1.3,
+"W": 0.06,
+"obj": "HA127@8.2,23.7",
+"freeEnd": [
+6.9,
+18.1,
+25.55
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-6.9,
+17.45,
+25.55
+],
+"L": 1.3,
+"W": 0.06,
+"obj": "HA127@-8.2,23.7",
+"freeEnd": [
+-6.9,
+18.1,
+25.55
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-6.9,
+17.45,
+21.85
+],
+"L": 1.3,
+"W": 0.06,
+"obj": "HA127@-8.2,23.7",
+"freeEnd": [
+-6.9,
+18.1,
+21.85
+],
+"floating": false,
+"free": 1
+}
+]
+},
+{
+"src1": 2544,
+"code": "cyl(mb, xf((k, 2.4, -0.4), c, rot), xf((k, 2.45, -2.6), c, rot), 0.1, \"steel2\", 6)            # 駐退機",
+"n": 12,
+"floating": 0,
+"rods": 12,
+"bothFree": 0,
+"oneFree": 12,
+"objs": [
+"HA127o"
+],
+"mats": [
+"vc"
+],
+"ex": [
+{
+"c": [
+14.8,
+14.62,
+26.95
+],
+"L": 2.2,
+"W": 0.19,
+"obj": "HA127o@13.3,27.5",
+"freeEnd": [
+15.9,
+14.65,
+26.95
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+14.8,
+14.62,
+28.05
+],
+"L": 2.2,
+"W": 0.2,
+"obj": "HA127o@13.3,27.5",
+"freeEnd": [
+15.9,
+14.65,
+28.05
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-14.8,
+14.62,
+28.05
+],
+"L": 2.2,
+"W": 0.19,
+"obj": "HA127o@-13.3,27.5",
+"freeEnd": [
+-15.9,
+14.65,
+28.05
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+-14.8,
+14.62,
+26.95
+],
+"L": 2.2,
+"W": 0.2,
+"obj": "HA127o@-13.3,27.5",
+"freeEnd": [
+-15.9,
+14.65,
+26.95
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+14.1,
+14.62,
+17.15
+],
+"L": 2.2,
+"W": 0.19,
+"obj": "HA127o@12.6,17.7",
+"freeEnd": [
+15.2,
+14.65,
+17.15
+],
+"floating": false,
+"free": 1
+},
+{
+"c": [
+14.1,
+14.62,
+18.25
+],
+"L": 2.2,
+"W": 0.2,
+"obj": "HA127o@12.6,17.7",
+"freeEnd": [
+15.2,
+14.65,
+18.25
+],
+"floating": false,
+"free": 1
+}
+]
+}
+]
+}
+}
