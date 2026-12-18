@@ -5803,14 +5803,15 @@ function shipLook(root,S){if(!root)return;root.traverse(m=>{if(!m.isMesh)return;
   if(mt.name==='glassW'){m.castShadow=false;m.renderOrder=2}   // B1：窗玻璃不投影（陽光照進室內）
   if(mt.name==='vc'&&/^[TS]\dg\d/.test(m.name||(m.parent&&m.parent.name)||'')){m.material=mt.userData.brl||(mt.userData.brl=Object.assign(mt.clone(),{roughness:mt.roughnessMap?.64:.45}));SHIPLK.add(m.material)}})}
 /*==FLAG_BEGIN==*/
-// 旗幟飄動（審核輪）：yamato*.glb 的 flags 節點（材質 flag；TEXCOORD_1＝(u 沿旗長 0–1, 旗長 m)，靜止形狀＝由旗桿側往 +z 平展）。
-// 頂點著色器：hoist＝position −(0,0,u·L)；視風（真風 − 艦速，世界座標）轉到物件局部（modelMatrix 的轉置）→ 投影到局部 xz＝順風方向 d；
+// 旗幟飄動（審核輪）：yamato*.glb 的 flags 節點（材質 flag；TEXCOORD_1＝(u 沿旗長 0–1, 1−旗長 m：glTF 匯出 v 翻轉)，靜止形狀＝由旗桿側往 +z 平展）。
+// 頂點著色器：meshopt 量化後 position 是 −1…1（節點縮放 fsc 還原公尺）；hoist＝position·fsc −(0,0,u·L)；視風（真風 − 艦速，世界座標）轉到物件局部（modelMatrix 的轉置）→ 投影到局部 xz＝順風方向 d；
 // 旗面沿 d 展開（風弱時往下垂）、側向行進波（振幅往旗尾變大、旗桿側 0）、旗尾小幅上下翻。沉沒時節點跟著艦體／殘骸段傾斜，局部風向自動跟著變。
 // 遠處降級：每幀依相機到大和的距離調振幅（>1.2 km 停波，只保持順風形狀；LOD1／LOD2 本來就不含旗）。材質 clone（沉沒剖切）沿用同一著色器。
 const FLAG={u:{fT:{value:0},fWd:{value:V3(0,0,8)},fA:{value:1}},mats:new Set(),t0:performance.now(),w:V3(0,0,8),
-  VS:`attribute vec2 fuv;uniform float fT,fA;uniform vec3 fWd;`,
-  MAIN:`float fu=fuv.x,fL=fuv.y,fs=fu*fL;vec3 fh=position-vec3(0.,0.,fs);
-    vec3 fw=transpose(mat3(modelMatrix))*fWd;vec2 fd=fw.xz;float fsp=length(fd);fd=fsp>1e-3?fd/fsp:vec2(0.,1.);float fk=clamp(length(fw)/12.,.12,1.);
+  VS:`attribute vec2 fuv;uniform float fT,fA;uniform vec3 fWd;
+`,
+  MAIN:`float fsc=length(modelMatrix[0].xyz);float fu=fuv.x,fL=1.-fuv.y,fs=fu*fL;vec3 fh=position*fsc-vec3(0.,0.,fs);
+    vec3 fw=transpose(mat3(modelMatrix))*fWd/fsc;vec2 fd=fw.xz;float fsp=length(fd);fd=fsp>1e-3?fd/fsp:vec2(0.,1.);float fk=clamp(length(fw)/12.,.12,1.);
     float fdrop=1.-clamp(fsp/max(length(fw),1e-3),0.,1.);
     float fkw=6.28/max(fL*.8,.6),fph=fT*(4.+5.*fk)-fs*fkw+fh.y*.35;
     float fa0=fA*(.05+.16*fk)*fL*(.6+.4*sin(fT*1.3+fh.y)),fam=fa0*fu;
@@ -5821,16 +5822,17 @@ const FLAG={u:{fT:{value:0},fWd:{value:V3(0,0,8)},fA:{value:1}},mats:new Set(),t
     float fsl=fa0*(fw1/max(fL,.5)-fu*fkw*cos(fph));
     objectNormal=normalize(vec3(fn.x,0.,fn.y)-vec3(fd.x,0.,fd.y)*fsl);`,
   set(mt){if(this.mats.has(mt))return;this.mats.add(mt);mt.side=THREE.DoubleSide;mt.metalness=0;mt.roughness=.92;mt.envMapIntensity=.6;mt.userData.flag=1;
-    mt.onBeforeCompile=sh=>{Object.assign(sh.uniforms,this.u);sh.vertexShader=this.VS+sh.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+this.MAIN).replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed=fPos;')};
+    mt.onBeforeCompile=sh=>{Object.assign(sh.uniforms,this.u);sh.vertexShader=this.VS+sh.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+this.MAIN).replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed=fPos/fsc;')};
     mt.customProgramCacheKey=()=>'flag';mt.needsUpdate=true},
   root(r){if(!r)return;r.traverse(m=>{if(!m.isMesh||!m.material||m.material.name!=='flag')return;const g=m.geometry;if(!g.getAttribute('fuv')&&g.getAttribute('uv1'))g.setAttribute('fuv',g.getAttribute('uv1'));m.castShadow=true;m.frustumCulled=false;this.set(m.material)})},
   upd(){const t=(performance.now()-this.t0)/1000;this.u.fT.value=t;const S=(typeof YM!=='undefined')&&YM.bb;
     // 真風：海面風向（OU.uWind）× 7 m/s；視風＝真風 − 艦速（世界座標）
     const ow=(typeof OU!=='undefined'&&OU.uWind.value)||V3(-2,0,1.2),tw=_fgA.set(ow.x,0,ow.z).normalize().multiplyScalar(7);
-    if(S&&S.vel)tw.sub(S.vel);this.w.lerp(tw,.05);this.u.fWd.value.copy(this.w);
+    if(S&&S.vel)tw.sub(S.vel);if(this.fixL&&S&&S.root){S.root.getWorldQuaternion(_fgQ);tw.copy(this.fixL).applyQuaternion(_fgQ);this.w.copy(tw)}   // fixL＝艦體局部視風（測試／截圖用固定值）
+    this.w.lerp(tw,.05);this.u.fWd.value.copy(this.w);
     let k=1;if(S&&S.root&&typeof cam!=='undefined'){S.root.getWorldPosition(_fgB);const d=cam.position.distanceTo(_fgB);k=d<700?1:d>1200?0:1-(d-700)/500}this.u.fA.value=k;
     requestAnimationFrame(()=>this.upd())}};
-const _fgA=V3(),_fgB=V3();FLAG.upd();
+const _fgA=V3(),_fgB=V3(),_fgQ=new THREE.Quaternion();FLAG.upd();
 {const _mc=THREE.MeshStandardMaterial.prototype.clone;THREE.MeshStandardMaterial.prototype.clone=function(){const c=_mc.call(this);if(this.userData&&this.userData.flag){c.onBeforeCompile=this.onBeforeCompile;c.customProgramCacheKey=this.customProgramCacheKey}return c}}   // 沉沒剖切／分段複本也飄
 {const _sl=shipLook;shipLook=function(root,S){const r=_sl.apply(this,arguments);FLAG.root(root);return r}}
 {const _gr=ymGlassRoot;ymGlassRoot=function(root){const r=_gr.apply(this,arguments);FLAG.root(root);return r}}
