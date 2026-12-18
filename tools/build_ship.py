@@ -1422,6 +1422,7 @@ for sg in (-1, 1):
     box(mb, (sg * T["wing"] / 2, WY + 0.6, c0 + 1.8), (0.06, 0.9, 2.4), "dark")
     cyl(mb, (sg * (T["wing"] / 2 - 0.8), WY + 0.25, c0 + 1.5), (sg * (T["wing"] / 2 - 0.8), WY + 1.45, c0 + 1.5), 0.45, "dark", 8)
 box(mb, (0, cy + 0.6, c1 - 0.3), (9.0, 0.16, 0.16), "dark")                                        # 信號桁
+ZYARD = (T.get("zflagX", 4.15), cy + 0.6 - 0.08, c1 - 0.3)   # 旗幟：Z 旗揚索在艦橋信號桁右舷端（Alexpl 1945-04-07）
 if CINE:   # 3：艦橋兩翼的 60 cm 信號燈（橫置燈筒＋鏡面＋百葉）、信號旗箱（格櫃）、信號桁兩端的桁端燈、兩翼欄杆
     for sg in (-1, 1):
         xl = sg * (T["wing"] / 2 - 0.8); zl = c0 + 1.5; yl = WY + 1.62
@@ -2307,25 +2308,7 @@ def clip_rect(poly, x0, x1, y0, y1):
         poly = clip(poly, inside, inter)
         if not poly: break
     return poly
-FZ0, FY0 = GAFF[2] + 0.2, GAFF[1] - 0.1; FW_, FH_ = 4.2, 2.8
-def flagpt(u, v, side):   # u 沿旗長（0＝旗桿側）、v 由上往下；旗面微微飄動
-    return (side * 0.012 + 0.25 * math.sin(u * 2.4) * u / FW_, FY0 - v - u * 0.18, FZ0 + u)
-for side in (-1, 1):
-    def poly_(pp, col):
-        vs = [mb.v(*flagpt(u, v, side)) for u, v in pp]
-        if len(vs) >= 3: mb.f(vs if side > 0 else vs[::-1], col)
-    # 白底切成條帶，讓飄動彎曲
-    for i in range(6):
-        u0, u1 = FW_ * i / 6, FW_ * (i + 1) / 6
-        poly_([(u0, 0), (u1, 0), (u1, FH_), (u0, FH_)], "white")
-    cu, cv, R = FW_ * 0.43, FH_ / 2, FH_ * 0.3
-    for k in range(16):
-        a0 = 2 * math.pi * (k - 0.25) / 16; a1 = 2 * math.pi * (k + 0.25) / 16
-        tri_ = clip_rect([(cu, cv), (cu + 9 * math.cos(a0), cv + 9 * math.sin(a0)), (cu + 9 * math.cos(a1), cv + 9 * math.sin(a1))], 0, FW_, 0, FH_)
-        vs = [mb.v(side * 0.02 + 0.25 * math.sin(u * 2.4) * u / FW_, FY0 - v - u * 0.18, FZ0 + u) for u, v in tri_]
-        if len(vs) >= 3: mb.f(vs if side > 0 else vs[::-1], "red")
-    vs = [mb.v(side * 0.028 + 0.25 * math.sin((cu + R * math.cos(2 * math.pi * k / 20)) * 2.4) * (cu + R * math.cos(2 * math.pi * k / 20)) / FW_, FY0 - (cv + R * math.sin(2 * math.pi * k / 20)) - (cu + R * math.cos(2 * math.pi * k / 20)) * 0.18, FZ0 + cu + R * math.cos(2 * math.pi * k / 20)) for k in range(20)]
-    mb.f(vs if side > 0 else vs[::-1], "red")
+# 旗幟：原本軍艦旗是烤死在 fine 網格裡的固定形狀（不會飄），改成獨立節點 flags（見下方 make_flags，index.html FLAG 區塊用頂點著色器飄動）
 # 單裝 25 mm 機砲（甲板上，沙包圍）
 def single25(c, rot):
     x, y, z = c
@@ -2373,6 +2356,55 @@ if CINE:   # 3（劇照比對 #10）：近景人員（瞭望員、單裝機砲�
         wt_ = tbody(25.39)[0]; lifebuoy(mb, (sg * ((wt_ + 1.6) / 2 + 0.02), 25.95, 6.5), (sg, 0))
         for z in (-60.0, 100.0): lifebuoy(mb, (sg * (halfDeck(z) - 0.05), deckY(z) + 0.55, z), (sg, 0))
 fine = finish(mb, "fine", static=False, sharp=0); fine.parent = LOD0
+# ---------------- 旗幟（會飄的旗：獨立節點 flags，index.html 的 FLAG 區塊以頂點著色器依視風飄動） ----------------
+# 查證（tools/cine/bow_refs.md §9、docs/audit_yamato.md）：1945-04-07 出擊時
+#   主桅斜桁＝軍艦旗（航海中常時掲揚於斜桁；出擊戰鬥時掲於後部マスト的軍艦旗即「戦闘旗」）——ja.wikipedia〈軍艦旗〉、Alexpl 線圖
+#   主桅頂（頂桅頂）＝中將旗（第二艦隊司令長官 伊藤整一中將座乗）：白地八條旭日、上緣紅帶——Alexpl 線圖在主桅頂畫一面旭日系旗；意匠依 RMG 少將旗（上下紅邊）類推（中）
+#   艦橋信號桁右舷端＝Z 旗（Alexpl 線圖；文字史料未找到，低～中）；艦首旗：航行中不掲（停泊時才掲），不做
+# 網格：每面旗一個格子（遊戲 10×6、近景 24×14），靜止形狀＝由旗桿側（hoist）往 +z（艦艉，順艦速視風）平展；
+# UV0＝圖集（1536×512，三格）、UV1＝(u 沿旗長 0–1, 旗長 m)：著色器用 hoist＝position − (0,0,u·L) 還原旗桿點再依風向轉、加波動。
+FLAGS = [   # [名稱, hoist 頂點 (x,y,z), 旗長 L, 旗高 Hh, 圖集格]
+    ["ensign", (GAFF[0], GAFF[1] - 0.15, GAFF[2] + 0.15), 4.32, 2.88, 0],      # 八幅（一幅 36 cm，縱橫 2:3）
+    ["vadm", (0, MY1 - 0.25, mpt(MY1)[2] + 0.12), 2.7, 1.8, 1],                # 中將旗（約五幅）
+    ["zflag", ZYARD, 1.25, 1.0, 2]]
+def flag_tex(path):
+    from PIL import Image as _I, ImageDraw as _D
+    W, H = 768, 512; out = _I.new("RGB", (1536, 512), (255, 255, 255))
+    def sun(cx, cy_, r, rays, ray_r):
+        im = _I.new("RGB", (W, H), (250, 250, 246)); d = _D.Draw(im)
+        for k in range(rays):
+            a0 = 2 * math.pi * (k - 0.25) / rays; a1 = 2 * math.pi * (k + 0.25) / rays
+            d.polygon([(cx, cy_), (cx + ray_r * math.cos(a0), cy_ + ray_r * math.sin(a0)), (cx + ray_r * math.cos(a1), cy_ + ray_r * math.sin(a1))], fill=(190, 0, 28))
+        d.ellipse([cx - r, cy_ - r, cx + r, cy_ + r], fill=(190, 0, 28)); return im, d
+    im, d = sun(W / 3, H / 2, H / 4, 16, 2000)                 # 軍艦旗：日章直徑＝旗高 1/2、中心偏旗竿側 旗長 1/6、16 條光芒
+    out.paste(im.resize((512, 512), _I.LANCZOS), (0, 0))
+    im, d = sun(W / 2, H / 2 + H / 16, H / 4.4, 8, 2000)      # 中將旗：八條旭日置中、上緣紅帶（旗高 1/8）
+    d.rectangle([0, 0, W, H / 8], fill=(190, 0, 28)); out.paste(im.resize((512, 512), _I.LANCZOS), (512, 0))
+    im = _I.new("RGB", (W, H)); d = _D.Draw(im); c_ = (W / 2, H / 2)   # Z 旗：上黃、旗竿側黑、下紅、外側藍
+    d.polygon([(0, 0), (W, 0), c_], fill=(245, 200, 0)); d.polygon([(0, 0), (0, H), c_], fill=(18, 18, 20)); d.polygon([(0, H), (W, H), c_], fill=(200, 16, 30)); d.polygon([(W, 0), (W, H), c_], fill=(20, 50, 160))
+    out.paste(im.resize((512, 512), _I.LANCZOS), (1024, 0))
+    out = out.filter(ImageFilter.GaussianBlur(0.6)); out.save(path); return path
+def make_flags():
+    path = flag_tex(os.path.join(TEXD, "_flag_atlas.png"))
+    m = bpy.data.materials.new("flag"); m.use_nodes = True; nt = m.node_tree; b = nt.nodes["Principled BSDF"]
+    t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(path); nt.links.new(t.outputs["Color"], b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.92; b.inputs["Metallic"].default_value = 0.0; m.use_backface_culling = False
+    bm = bmesh.new(); uv0 = bm.loops.layers.uv.new("UVMap"); uv1 = bm.loops.layers.uv.new("UVFlag")
+    NU, NV = (24, 14) if CINE else (10, 6)
+    for name, (hx, hy, hz), Lf, Hf, slot in FLAGS:
+        g = [[bm.verts.new(B(hx, hy - Hf * j / NV, hz + Lf * i / NU)) for j in range(NV + 1)] for i in range(NU + 1)]
+        for i in range(NU):
+            for j in range(NV):
+                f = bm.faces.new((g[i][j], g[i][j + 1], g[i + 1][j + 1], g[i + 1][j]))
+                for l in f.loops:
+                    co = Gm(l.vert.co); u = (co[2] - hz) / Lf; v = (hy - co[1]) / Hf
+                    l[uv0].uv = ((slot + u) / 3.0, 1.0 - v); l[uv1].uv = (u, Lf)
+    me = bpy.data.meshes.new("flags"); bm.to_mesh(me); bm.free()
+    for p_ in me.polygons: p_.use_smooth = True
+    me.materials.append(m); ob = bpy.data.objects.new("flags", me); bpy.context.collection.objects.link(ob); ob.parent = LOD0
+    ob["flags"] = json.dumps([[n, [round(c, 3) for c in h], L_, H_] for n, h, L_, H_, _ in FLAGS], ensure_ascii=False)
+    nodes["flags"] = ob; return ob
+FLAGN = make_flags()
 
 # ---------------- 機砲座、高角砲座原型 ----------------
 mb = MB(); mount25(mb, (0, 0, 0), 0.0)
@@ -2543,7 +2575,7 @@ OCC_V, OCC_F = [], []
 def add_occ(o, M=None):
     M = o.matrix_world if M is None else M; b = len(OCC_V)
     OCC_V.extend(M @ v.co for v in o.data.vertices); OCC_F.extend(tuple(i + b for i in p.vertices) for p in o.data.polygons)
-TUR_MESH = [o for n_, o in nodes.items() if n_ not in ("fine", "AA25", "AA25s", "AA25t", "HA127", "HA127o") and o.type == 'MESH']
+TUR_MESH = [o for n_, o in nodes.items() if n_ not in ("fine", "flags", "AA25", "AA25s", "AA25t", "HA127", "HA127o") and o.type == 'MESH']
 for o in statics + TUR_MESH: add_occ(o)
 for x, y, z, r, zn, ty in mounts["aa"]: add_occ(AA_PROTO[ty], Matrix.Translation(B(x, y, z)) @ Matrix.Rotation(r, 4, 'Z'))
 for x, y, z, r, *_ in mounts["ha"]: add_occ(HAP, Matrix.Translation(B(x, y, z)) @ Matrix.Rotation(r, 4, 'Z'))
@@ -2823,7 +2855,7 @@ def place_copies(proto, lst):
 for name, target in ({} if CINE else P["lods"]).items():
     dup = []
     for o in mesh_nodes:
-        if o.name == "planes": continue   # 第 5 輪：水上機節點不併進 LOD1／LOD2（戰鬥時無機，index 預設隱藏 LOD0 的 planes）
+        if o.name in ("planes", "flags"): continue   # 旗幟：LOD1／LOD2 不放旗（1.6 km 外旗不到 2 px；遠處降級＝不畫）。第 5 輪：水上機節點不併進 LOD1／LOD2（戰鬥時無機，index 預設隱藏 LOD0 的 planes）
         d = o.copy(); d.data = o.data.copy(); d.parent = None; d.matrix_world = o.matrix_world.copy()
         for k in list(d.keys()): del d[k]
         bpy.context.collection.objects.link(d); dup.append(d)

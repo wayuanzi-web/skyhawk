@@ -853,6 +853,8 @@ for tn, (t, j) in TUR.items():
     put(j, piv); KEEP |= {piv, j}
     if tn in TRUNK: put(TRUNK[tn], piv); KEEP.add(TRUNK[tn])
     put(piv, SEGN[s])
+if "flags" in nodes:   # 旗幟：主桅斜桁軍艦旗、主桅頂中將旗、艦橋信號桁 Z 旗都在 C 段（z −11…+46），跟著 C 段傾斜（index.html FLAG 區塊照樣飄）
+    put(nodes["flags"], SEGN["C"]); KEEP.add(nodes["flags"])
 DEBN = empty("wreck_Bdebris", (0, 0, 0), ROOT, {"note": "B 段殉爆碎片 12 塊（原點＝船座標；c＝初始中心）", "wkHide": 1})
 for o, c in DEB: o["c"] = [round(v, 2) for v in c]; put(o, DEBN); KEEP.add(o)
 TPLN = empty("templates", (0, 0, 0), ROOT, {"wkHide": 1, "frame": "局部 XY＝外板面（X 沿艦長、Y 往上）、+Z＝外法線、原點＝破口中心"})
