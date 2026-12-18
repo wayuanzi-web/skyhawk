@@ -1,0 +1,693 @@
+{
+ "file": "assets/yamato_wreck.glb",
+ "bytes": 12334392,
+ "tris": 599776,
+ "drawsAll": 160,
+ "nodes": {
+  "flags": {
+   "tris": 504,
+   "mats": [
+    "flag"
+   ]
+  },
+  "S1m": {
+   "tris": 13096,
+   "mats": [
+    "canvasB",
+    "vc"
+   ]
+  },
+  "S2m": {
+   "tris": 13096,
+   "mats": [
+    "canvasB",
+    "vc"
+   ]
+  },
+  "T1m": {
+   "tris": 14452,
+   "mats": [
+    "canvasB",
+    "vc"
+   ]
+  },
+  "T1trunk": {
+   "tris": 1536,
+   "mats": [
+    "vc"
+   ]
+  },
+  "T2m": {
+   "tris": 16076,
+   "mats": [
+    "canvasB",
+    "vc"
+   ]
+  },
+  "T2trunk": {
+   "tris": 1536,
+   "mats": [
+    "vc"
+   ]
+  },
+  "T3m": {
+   "tris": 16076,
+   "mats": [
+    "canvasB",
+    "vc"
+   ]
+  },
+  "T3trunk": {
+   "tris": 1536,
+   "mats": [
+    "vc"
+   ]
+  },
+  "tpl_bomb_1": {
+   "tris": 88,
+   "mats": [
+    "vc",
+    "wk_char"
+   ]
+  },
+  "tpl_bomb_2": {
+   "tris": 128,
+   "mats": [
+    "vc",
+    "wk_char"
+   ]
+  },
+  "tpl_bomb_3": {
+   "tris": 128,
+   "mats": [
+    "vc",
+    "wk_char"
+   ]
+  },
+  "tpl_near_1": {
+   "tris": 239,
+   "mats": [
+    "vc"
+   ]
+  },
+  "tpl_near_2": {
+   "tris": 240,
+   "mats": [
+    "vc"
+   ]
+  },
+  "tpl_near_3": {
+   "tris": 240,
+   "mats": [
+    "vc"
+   ]
+  },
+  "tpl_torp_1": {
+   "tris": 128,
+   "mats": [
+    "vc",
+    "wk_char"
+   ]
+  },
+  "tpl_torp_2": {
+   "tris": 128,
+   "mats": [
+    "vc",
+    "wk_char"
+   ]
+  },
+  "tpl_torp_3": {
+   "tris": 128,
+   "mats": [
+    "vc",
+    "wk_char"
+   ]
+  },
+  "water_A1P_D": {
+   "tris": 76,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_A1S_D": {
+   "tris": 76,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_A2_D": {
+   "tris": 68,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_B2_A": {
+   "tris": 56,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_B3P_A": {
+   "tris": 76,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_B3S_A": {
+   "tris": 76,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_BIP_C": {
+   "tris": 76,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_BIS_C": {
+   "tris": 76,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_BOP_C": {
+   "tris": 76,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_BOS_C": {
+   "tris": 76,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_EIP_C": {
+   "tris": 76,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_EIP_D": {
+   "tris": 36,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_EIS_C": {
+   "tris": 76,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_EIS_D": {
+   "tris": 36,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_EOP_C": {
+   "tris": 76,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_EOP_D": {
+   "tris": 36,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_EOS_C": {
+   "tris": 76,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_EOS_D": {
+   "tris": 36,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_M1_A": {
+   "tris": 56,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_M1_B1": {
+   "tris": 36,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_M2_B1": {
+   "tris": 36,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_M2_B2": {
+   "tris": 36,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_M2_B3": {
+   "tris": 36,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_M3_D": {
+   "tris": 76,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_UP_A": {
+   "tris": 116,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_UP_B1": {
+   "tris": 36,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_UP_B2": {
+   "tris": 36,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_UP_B3": {
+   "tris": 36,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_UP_C": {
+   "tris": 156,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_UP_D": {
+   "tris": 176,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_US_A": {
+   "tris": 116,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_US_B1": {
+   "tris": 36,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_US_B2": {
+   "tris": 36,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_US_B3": {
+   "tris": 36,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_US_C": {
+   "tris": 156,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_US_D": {
+   "tris": 176,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_VAP_C": {
+   "tris": 156,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_VAP_D": {
+   "tris": 76,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_VAS_C": {
+   "tris": 156,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_VAS_D": {
+   "tris": 76,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_VFP_A": {
+   "tris": 56,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_VFP_B1": {
+   "tris": 36,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_VFP_B2": {
+   "tris": 36,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_VFP_B3": {
+   "tris": 36,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_VFS_A": {
+   "tris": 56,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_VFS_B1": {
+   "tris": 36,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_VFS_B2": {
+   "tris": 36,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "water_VFS_B3": {
+   "tris": 36,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "waterSeg_A": {
+   "tris": 544,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "waterSeg_B1": {
+   "tris": 208,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "waterSeg_B2": {
+   "tris": 172,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "waterSeg_B3": {
+   "tris": 172,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "waterSeg_C": {
+   "tris": 1176,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "waterSeg_D": {
+   "tris": 856,
+   "mats": [
+    "wk_water"
+   ]
+  },
+  "wreck_A_brStbd": {
+   "tris": 2620,
+   "mats": [
+    "glass",
+    "hull",
+    "vc"
+   ]
+  },
+  "wreck_A_hull": {
+   "tris": 98923,
+   "mats": [
+    "deck",
+    "deckS",
+    "glass",
+    "gold",
+    "hull",
+    "vc"
+   ]
+  },
+  "wreck_A_int": {
+   "tris": 10973,
+   "mats": [
+    "vc",
+    "wk_char",
+    "wk_lamp"
+   ]
+  },
+  "wreck_A_tear": {
+   "tris": 1181,
+   "mats": [
+    "vc",
+    "wk_char"
+   ]
+  },
+  "wreck_B1_hull": {
+   "tris": 14460,
+   "mats": [
+    "deck",
+    "glass",
+    "hull",
+    "vc"
+   ]
+  },
+  "wreck_B1_int": {
+   "tris": 15203,
+   "mats": [
+    "vc",
+    "wk_char",
+    "wk_lamp"
+   ]
+  },
+  "wreck_B1_tear": {
+   "tris": 2007,
+   "mats": [
+    "vc",
+    "wk_char"
+   ]
+  },
+  "wreck_B2_hull": {
+   "tris": 13489,
+   "mats": [
+    "deck",
+    "glass",
+    "hull",
+    "vc"
+   ]
+  },
+  "wreck_B2_int": {
+   "tris": 15134,
+   "mats": [
+    "vc",
+    "wk_char",
+    "wk_lamp"
+   ]
+  },
+  "wreck_B2_tear": {
+   "tris": 2148,
+   "mats": [
+    "vc",
+    "wk_char"
+   ]
+  },
+  "wreck_B3_hull": {
+   "tris": 11332,
+   "mats": [
+    "deck",
+    "glass",
+    "hull",
+    "vc"
+   ]
+  },
+  "wreck_B3_int": {
+   "tris": 15063,
+   "mats": [
+    "vc",
+    "wk_char",
+    "wk_lamp"
+   ]
+  },
+  "wreck_B3_tear": {
+   "tris": 2005,
+   "mats": [
+    "vc",
+    "wk_char"
+   ]
+  },
+  "wreck_Bdebris01": {
+   "tris": 24,
+   "mats": [
+    "wk_char"
+   ]
+  },
+  "wreck_Bdebris02": {
+   "tris": 24,
+   "mats": [
+    "wk_char"
+   ]
+  },
+  "wreck_Bdebris03": {
+   "tris": 24,
+   "mats": [
+    "wk_char"
+   ]
+  },
+  "wreck_Bdebris04": {
+   "tris": 24,
+   "mats": [
+    "wk_char"
+   ]
+  },
+  "wreck_Bdebris05": {
+   "tris": 24,
+   "mats": [
+    "wk_char"
+   ]
+  },
+  "wreck_Bdebris06": {
+   "tris": 24,
+   "mats": [
+    "wk_char"
+   ]
+  },
+  "wreck_Bdebris07": {
+   "tris": 24,
+   "mats": [
+    "wk_char"
+   ]
+  },
+  "wreck_Bdebris08": {
+   "tris": 36,
+   "mats": [
+    "wk_char"
+   ]
+  },
+  "wreck_Bdebris09": {
+   "tris": 36,
+   "mats": [
+    "wk_char"
+   ]
+  },
+  "wreck_Bdebris10": {
+   "tris": 36,
+   "mats": [
+    "wk_char"
+   ]
+  },
+  "wreck_Bdebris11": {
+   "tris": 12,
+   "mats": [
+    "wk_char"
+   ]
+  },
+  "wreck_Bdebris12": {
+   "tris": 12,
+   "mats": [
+    "wk_char"
+   ]
+  },
+  "wreck_C_brBot": {
+   "tris": 180,
+   "mats": [
+    "hull"
+   ]
+  },
+  "wreck_C_hull": {
+   "tris": 182018,
+   "mats": [
+    "deck",
+    "glass",
+    "glassLamp",
+    "glassW",
+    "gold",
+    "hull",
+    "vc"
+   ]
+  },
+  "wreck_C_int": {
+   "tris": 26117,
+   "mats": [
+    "vc",
+    "wk_char",
+    "wk_lamp"
+   ]
+  },
+  "wreck_C_tear": {
+   "tris": 1925,
+   "mats": [
+    "vc",
+    "wk_char"
+   ]
+  },
+  "wreck_D_brBot": {
+   "tris": 244,
+   "mats": [
+    "hull"
+   ]
+  },
+  "wreck_D_hull": {
+   "tris": 78190,
+   "mats": [
+    "deck",
+    "glass",
+    "gold",
+    "hull",
+    "vc"
+   ]
+  },
+  "wreck_D_int": {
+   "tris": 19136,
+   "mats": [
+    "vc",
+    "wk_char",
+    "wk_lamp"
+   ]
+  },
+  "wreck_D_tear": {
+   "tris": 1285,
+   "mats": [
+    "vc",
+    "wk_char"
+   ]
+  }
+ }
+}
