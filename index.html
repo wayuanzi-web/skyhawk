@@ -4754,7 +4754,7 @@ const VWM=[
   {id:'mig29',air:1,nm:'MiG-29',sub:'敵機'},
   {id:'su27',air:1,nm:'Su-27',sub:'敵機'},
   {id:'zero',air:1,nm:'零戰',sub:'A6M5・航母艦載機'},
-  {id:'bb',nm:'大和',sub:'戰艦・全長 263 m',S:()=>YM.bb,cp:[0,30,2]},
+  {id:'bb',nm:'大和',sub:'戰艦・全長 263 m',S:()=>YM.bb,cp:[0,34.4,0.6],cl:{yw:Math.PI*.875,pt:.07,d:27}},
   {id:'shokaku',nm:'翔鶴',sub:'航空母艦',S:()=>YM.cvs[0],cp:[12.6,21,-43]},
   {id:'zuikaku',nm:'瑞鶴',sub:'航空母艦',S:()=>YM.cvs[1],cp:[12.6,21,-43]},
   {id:'dd',nm:'驅逐艦',sub:'陽炎型（雪風）',S:()=>YM.ships.find(s=>s.kind==='dd'),cp:[0,10.5,-27]},
@@ -4858,7 +4858,7 @@ const vwDmin=()=>VW.m&&VW.m.air?3.5:Math.max(12,VW.R*.08);
 // 預設視角：正側（右舷）、前方 3/4、俯視、近看艦橋／座艙
 function vwView(v,inst){VW.v=v;const f=vwFit(),air=VW.m&&VW.m.air;let o;
   if(v==='side')o={yw:Math.PI/2,pt:air?.04:.06,d:f*.98};else if(v==='top')o={yw:Math.PI/2,pt:1.32,d:f*1.02};
-  else if(v==='close'){const ddk=VW.S&&VW.S.kind==='dd';o={yw:Math.PI*.7,pt:air?.32:.2,d:air?9:ddk?30:VW.O&&!VW.m.cp?38:62};o.pan=VW.cpW.clone().sub(VW.c0)}
+  else if(v==='close'){const ddk=VW.S&&VW.S.kind==='dd',cl=VW.m&&VW.m.cl;o=cl?{yw:cl.yw,pt:cl.pt,d:cl.d}:{yw:Math.PI*.7,pt:air?.32:.2,d:air?9:ddk?30:VW.O&&!VW.m.cp?38:62};o.pan=VW.cpW.clone().sub(VW.c0);if(cl&&VW.S&&VW.S.kind==='bb'&&LOOK.q>=1){VW.lod='cine';vwCine()}}   // 審核輪：大和近看艦橋＝近景模型＋窗帶正前偏左
   else o={yw:Math.PI*.77,pt:air?.2:.17,d:f*.98};
   o.pan=o.pan||V3();VW.ot=o;if(inst){VW.o.yw=o.yw;VW.o.pt=o.pt;VW.o.d=o.d;VW.o.pan.copy(o.pan);VW.ot=null}vwCineAz()}
 // 近景模型（大和 cine）：精緻／標準畫質才有；第一次用時背景載入
