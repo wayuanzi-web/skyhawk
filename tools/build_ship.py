@@ -378,16 +378,15 @@ def binoc(mb, c, yaw, big=True, cine=False):
     k = 1.0 if big else 0.72; yT = 1.3; L1, L0 = 0.95 * k, 0.5 * k; R = 0.13 * k; dx = 0.21 * k
     P_ = lambda p: xf(p, c, yaw)
     blk(mb, c, 0.5, 0.04, 0.5, "steel2", 0.15)
-    cyl(mb, P_((0, 0.04, 0)), P_((0, yT - 0.16, 0)), 0.09, "steel2", 8 if cine else 5)
+    cyl(mb, P_((0, 0.04, 0)), P_((0, yT - 0.16, 0)), 0.09, "steel2", 5)
     box(mb, P_((0, yT - 0.1, 0.05)), (2 * dx + 0.1, 0.14, 0.32), "steel2", yaw)                            # 叉架頭
     for sx in (-dx, dx):
-        cyl(mb, P_((sx, yT, L0)), P_((sx, yT, -L1)), R, "dark", 10 if cine else 6)                           # 鏡筒
-        cyl(mb, P_((sx, yT, -L1)), P_((sx, yT, -L1 - 0.12 * k)), R * 1.18, "dark", 10 if cine else 6)          # 物鏡框（遮光筒）
-        cyl(mb, P_((sx, yT, -L1 - 0.1 * k)), P_((sx, yT, -L1 - 0.11 * k)), R * 0.95, "lensB" if cine else "lens", 10 if cine else 6, True)   # 物鏡
-        cyl(mb, P_((sx * 0.8, yT + 0.02, L0 - 0.02)), P_((sx * 0.8, yT + 0.17 * k, L0 + 0.15 * k)), 0.04 * k + 0.01, "dark", 6 if cine else 4)   # 接眼筒（45° 上斜）
-        if cine: cyl(mb, P_((sx * 0.8, yT + 0.17 * k, L0 + 0.15 * k)), P_((sx * 0.8, yT + 0.2 * k, L0 + 0.18 * k)), 0.055 * k + 0.01, "dark", 8)   # 眼罩
+        cyl(mb, P_((sx, yT, L0)), P_((sx, yT, -L1)), R, "dark", 5)                           # 鏡筒
+        cyl(mb, P_((sx, yT, -L1)), P_((sx, yT, -L1 - 0.12 * k)), R * 1.18, "dark", 5)          # 物鏡框（遮光筒）
+        cyl(mb, P_((sx, yT, -L1 - 0.1 * k)), P_((sx, yT, -L1 - 0.11 * k)), R * 0.95, "lensB" if cine else "lens", 4, True)   # 物鏡
+        cyl(mb, P_((sx * 0.8, yT + 0.02, L0 - 0.02)), P_((sx * 0.8, yT + 0.17 * k, L0 + 0.15 * k)), 0.04 * k + 0.01, "dark", 4)   # 接眼筒（45° 上斜）
     box(mb, P_((0, yT, (L0 - L1) / 2)), (2 * dx, 0.06, 0.4 * k), "dark", yaw)                                # 兩筒間連結板
-    for sx in (-1, 1): cyl(mb, P_((sx * (dx + R), yT - 0.02, L0 - 0.08)), P_((sx * (dx + R + 0.22), yT - 0.05, L0 - 0.08)), 0.025, "dark", 4)   # 握把
+    for sx in (-1, 1): cyl(mb, P_((sx * (dx + R), yT - 0.02, L0 - 0.08)), P_((sx * (dx + R + 0.22), yT - 0.05, L0 - 0.08)), 0.025, "dark", 3)   # 握把
     if cine: slab(mb, [P_((-dx - R - 0.05, yT + R + 0.06, L0 - 0.1)), P_((dx + R + 0.05, yT + R + 0.06, L0 - 0.1)), P_((dx + R + 0.05, yT + R + 0.02, -L1 - 0.1)), P_((-dx - R - 0.05, yT + R + 0.02, -L1 - 0.1))], 0.02, "steel2")   # 遮雨簷
 def compass(mb, c, cine=False):
     """稽核／瞭望：羅針儀（方位盤）＝台座柱＋黃銅碗＋方位環＋照準器（兩支立耳）。依據：ja.wikipedia〈大和型戦艦〉防空指揮所「中央に羅針儀」。"""
@@ -2132,10 +2131,10 @@ def turret(t, Sh, roof_aa):
             for zo in (-lf + 6.2 * k_, lr - 5.2 * k_):   # 側面裝甲板接縫（縱向凸條）
                 cyl(mb, (sg * (a * (1 - 0.1 * 0.04) + 0.02), h * 0.04, zo), (sg * (a * (1 - 0.1 * 0.96) + 0.02), h * 0.96, zo), 0.03, "steel2", 4)   # 稽核：縱向補強條改成沿內傾側壁（原本直立、上端離壁 0.3 m）
         def stud(c, sgx):   # 鉚釘頭：四角錐（4 面，無底），朝 ±x
-            cx, cy, cz = c; tip = mb.v(cx + sgx * 0.045, cy, cz); q = [mb.v(cx, cy + dy_, cz + dz_) for dy_, dz_ in ((-0.03, -0.03), (-0.03, 0.03), (0.03, 0.03), (0.03, -0.03))]
-            for i in range(4): mb.f((q[i], q[(i + 1) % 4], tip) if sgx > 0 else (q[(i + 1) % 4], q[i], tip), "steel2")
+            cx, cy, cz = c; tip = mb.v(cx + sgx * 0.045, cy, cz); q = [mb.v(cx, cy + dy_, cz + dz_) for dy_, dz_ in ((-0.025, -0.03), (-0.025, 0.03), (0.035, 0.0))]   # 審核輪（殘骸 60 萬面預算）：四角錐 → 三角錐
+            for i in range(3): mb.f((q[i], q[(i + 1) % 3], tip) if sgx > 0 else (q[(i + 1) % 3], q[i], tip), "steel2")
         for sg in (-1, 1):   # u1：砲塔側面板的鉚釘列（上下兩道橫列＋板縫兩側縱列，每 0.32 m）
-            zs0, zs1 = -lf + 3.0 * k_ + 0.3, lr - 1.2 * k_ - 0.3; nr_ = max(2, int((zs1 - zs0) / 0.32))
+            zs0, zs1 = -lf + 3.0 * k_ + 0.3, lr - 1.2 * k_ - 0.3; nr_ = max(2, int((zs1 - zs0) / 0.4))
             for yy_ in (h * 0.12, h * 0.86):
                 f_ = yy_ / h; xw = a * (1 - f_) + a * 0.9 * f_
                 for i in range(nr_ + 1): stud((sg * (xw + 0.005), yy_, zs0 + (zs1 - zs0) * i / nr_), sg)
@@ -2194,8 +2193,7 @@ def mount25(mb, c, rot, scale=1.0, small=True):
         cyl(mb, xf((k * 0.32 * s, 1.15 * s, -0.3 * s), c, rot), xf((k * 0.32 * s, 1.35 * s, -3.0 * s), c, rot), 0.07 * s, "dark", 5)
         cyl(mb, xf((k * 0.32 * s, 1.35 * s, -3.0 * s), c, rot), xf((k * 0.32 * s, 1.37 * s, -3.3 * s), c, rot), 0.12 * s, "dark", 5)
     for sg in (-1, 1):
-        box(mb, xf((sg * 0.95 * s, 0.75 * s, 0.6 * s), c, rot), (0.45 * s, 0.12 * s, 0.6 * s), "dark", rot)                    # 射手座
-        box(mb, xf((sg * 0.7 * s, 0.72 * s, 0.6 * s), c, rot), (0.3 * s, 0.08 * s, 0.14 * s), "dark", rot)                     # 稽核：射手座支臂（座椅接到搖架；原本懸空）
+        box(mb, xf((sg * 0.9 * s, 0.75 * s, 0.6 * s), c, rot), (0.56 * s, 0.12 * s, 0.6 * s), "dark", rot)                    # 射手座（稽核：原本懸在搖架外 0.1 m 空中；內緣延伸接到砲架＝座椅托架一體，不加面數）
         box(mb, xf((sg * 0.72 * s, 1.15 * s, 0.35 * s), c, rot), (0.08 * s, 0.4 * s, 0.25 * s), "dark", rot)                    # 照準器
         # 稽核：原本 small 型有「側防盾」小板（懸空、無依據：九六式三連裝本身沒有砲盾，無防盾型靠圓形防彈圍）——刪除
     # 稽核：正面小防盾同上刪除
@@ -2390,7 +2388,7 @@ def make_flags():
     t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(path); nt.links.new(t.outputs["Color"], b.inputs["Base Color"])
     b.inputs["Roughness"].default_value = 0.92; b.inputs["Metallic"].default_value = 0.0; m.use_backface_culling = False
     bm = bmesh.new(); uv0 = bm.loops.layers.uv.new("UVMap"); uv1 = bm.loops.layers.uv.new("UVFlag")
-    NU, NV = (24, 14) if CINE else (10, 6)
+    NU, NV = (12, 7) if os.environ.get("WRECK") == "1" else (18, 10) if CINE else (10, 6)   # 殘骸（沉沒過場）較粗
     for name, (hx, hy, hz), Lf, Hf, slot in FLAGS:
         g = [[bm.verts.new(B(hx, hy - Hf * j / NV, hz + Lf * i / NU)) for j in range(NV + 1)] for i in range(NU + 1)]
         for i in range(NU):
@@ -2536,7 +2534,7 @@ def ha127o(mb, c, rot):
         cyl(mb, xf((sg * 1.07, 2.18, -0.2), c, rot), xf((sg * 1.07, 2.23, -1.1), c, rot), 0.08, "dark", 6)   # 照準望遠鏡（稽核：原本在砲架側板外 0.15 m 懸空，移到側板頂）
         box(mb, xf((sg * 2.2, 0.5, 1.6), c, rot), (0.8, 1.0, 1.4), "steel2", rot)                     # 待用彈藥箱
     box(mb, xf((0, 1.95, 0.0), c, rot), (1.7, 0.8, 1.6), "steel", rot)                               # 搖架
-    cyl(mb, xf((-1.2, 1.95, 0.0), c, rot), xf((1.2, 1.95, 0.0), c, rot), 0.16, "steel2", 8)           # 稽核：砲耳軸（搖架原本懸在兩側板之間，沒有東西撐）
+    cyl(mb, xf((-1.2, 1.95, 0.0), c, rot), xf((1.2, 1.95, 0.0), c, rot), 0.16, "steel2", 5)           # 稽核：砲耳軸（搖架原本懸在兩側板之間，沒有東西撐）
     for k in (-0.55, 0.55):
         cyl(mb, xf((k, 1.95, -0.6), c, rot), xf((k, 2.15, -6.6), c, rot), 0.14, "dark", 8)
         cyl(mb, xf((k, 1.95, -0.6), c, rot), xf((k, 2.0, -2.4), c, rot), 0.26, "steel2", 8)            # 砲身根部
