@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """零件總表：由 AUDIT=1 的輸出（out/audit/parts_game.json、parts_cine.json）產生 docs/audit_parts_list.md。
 每列＝一個來源行（build_ship.py 的一個零件呼叫）：名稱（取該行或上一行的註解／所在函式）、島數、位置範圍、典型尺寸、材質、懸空數、桿端懸空數。
-用法：python3 tools/cine/work_audit/parts_list.py
+用法：python3 tools/cine/work_audit/parts_list.py（節點表另由 gltf-transform 讀 glb 產生後插入）
 """
 import json, os, re
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
