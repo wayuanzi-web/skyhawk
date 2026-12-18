@@ -5780,11 +5780,11 @@ const SHIPLK=new WeakSet(),SHIPLM=(()=>{const B=CINE.BOUNCE,m=Math.max(...B),t=n
 // B1 艦橋窗玻璃 glassW：不用真 transmission（手機太貴）。半透明（正視 opacity .4，看得到室內）＋菲涅耳（掠射角 alpha→1、反射變強）＋環境反射 1.5、粗糙 .05、金屬 0；
 //   透明物件 depthWrite 關、renderOrder 2（在不透明物件之後、同一批透明物件內依距離排序，不閃爍）；霧、陰影接收、CINE 調色照常。省電畫質（LOOK.q＝0）退化成不透明深色反射（不排序、不混色）。
 const YGW=new Set(),YGW_OBC=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>','{float gC=clamp(abs(dot(normalize(vViewPosition),normal)),0.,1.);float gF=.04+.96*pow(1.-gC,5.);diffuseColor.a=mix(diffuseColor.a,1.,gF);}\n#include <opaque_fragment>')};
-function ymGlassSet(mt){YGW.add(mt);const op=LOOK.q>=1;mt.metalness=0;mt.roughness=.05;mt.color.setRGB(.03,.038,.043);mt.envMapIntensity=1.5;mt.transparent=op;mt.opacity=op?.4:1;mt.depthWrite=!op;
+function ymGlassSet(mt){YGW.add(mt);const op=LOOK.q>=1;mt.metalness=0;mt.roughness=.05;mt.color.setRGB(.03,.038,.043);mt.envMapIntensity=1.5;mt.transparent=op;mt.opacity=op?.3:1;mt.depthWrite=!op;
   mt.userData.glassW=1;mt.onBeforeCompile=YGW_OBC;mt.customProgramCacheKey=()=>'glassW'+(op?1:0);mt.needsUpdate=true}
 window.__YGW=()=>{for(const m of YGW)ymGlassSet(m)};
 // B1 室內燈 glassLamp：自發光強度＝光照預設（白天暗、黃昏亮）× YLAMP.k（1＝正常、0＝停電；0–1 之間可做閃爍）
-const YLAMP={k:1,set:new Set(),LV:{day:.35,cine:.45,over:.6,dusk:1.4,gold:1.1},upd(){const L=CINE.cur||{},v=(YLAMP.LV[L.name]??.6)*YLAMP.k;for(const m of YLAMP.set)m.emissiveIntensity=v}};
+const YLAMP={k:1,set:new Set(),LV:{day:.75,cine:.8,over:.85,dusk:1.4,gold:1.1},upd(){const L=CINE.cur||{},v=(YLAMP.LV[L.name]??.6)*YLAMP.k;for(const m of YLAMP.set)m.emissiveIntensity=v}};
 function ymLampReg(mt){YLAMP.set.add(mt);mt.toneMapped=true;YLAMP.upd()}
 function ymLamp(k){YLAMP.k=k;YLAMP.upd()}
 CINE.hooks.push(()=>YLAMP.upd());
