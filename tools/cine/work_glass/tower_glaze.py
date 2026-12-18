@@ -52,7 +52,7 @@ for b in bands:
                 if key in mullions: continue
                 mullions.add(key)
                 if CINE or (_g == 2 and form == "strip"):   # 窗櫺：只做看得到的 3 面（正面＋兩側；上下貼窗台／窗楣、背面貼玻璃）
-                    mw = 0.035 if CINE else 0.03; mm_ = "steel2" if CINE else "dark"
+                    mw = 0.035 if CINE else 0.04; mm_ = "winFr" if "winFr" in P["colors"] else ("steel2" if CINE else "dark")   # 審核輪：淺色窗框（遊戲 0.03→0.04 m）
                     A_ = [wpt(yy, dd, k, s_ + sg_ * mw / Lk) for yy in (ys, yt) for dd in (0, t) for sg_ in (-1, 1)]   # 索引：(y,d,±) → i = yi*4 + di*2 + si
                     q_ = lambda i0, i1, i2, i3: _quad(A_[i0], A_[i1], A_[i2], A_[i3], mm_)
                     q_(0, 1, 5, 4); q_(0, 2, 6, 4); q_(1, 3, 7, 5)
