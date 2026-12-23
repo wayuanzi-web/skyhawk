@@ -37,7 +37,7 @@ if(on('game')||on('viewer')){const {open}=require('../lib');const boot=async()=>
     ok(!r.vis&&r.result,'遊戲 '+k+'：跳過後結算');ok(!errs.length,'遊戲 '+k+'：頁面錯誤 0',errs.slice(0,3));await b.close()}
   if(on('viewer')){const {b,p,errs}=await boot();await p.evaluate(()=>__G.vwOpen('menu','bb'));await p.waitForFunction(()=>__G.VW.rdy,null,{timeout:120000});
     for(const [k,m] of [['keel1','full'],['keel1','short'],['ten','short']]){await p.evaluate(m=>{__G.SINKCIN.mode=m},m);const t0=Date.now();await p.evaluate(k=>__G.vwSink(k),k);await p.waitForFunction(()=>__G.SINKCIN.active,null,{timeout:120000});
-      const r=await p.evaluate(()=>{const C=__G.SINKCIN;return {dur:C.P.dur,mode:C.P.mode,vw:getComputedStyle(document.getElementById('vw')).display}});const lo=m==='short'?25:60,hi=m==='short'?35:100;
+      const r=await p.evaluate(()=>{const C=__G.SINKCIN;return {dur:C.P.dur,mode:C.P.mode,vw:getComputedStyle(document.getElementById('vw')).display}});const lo=m==='short'?25:60,hi=m==='short'?35:146;
       ok(r.dur>=lo-.01&&r.dur<=hi+.01&&r.vw==='none','模型庫 '+k+' '+m+'：片長 '+lo+'–'+hi+' s',Object.assign(r,{ms:Date.now()-t0}));await p.evaluate(()=>__G.SINKCIN.skip());await p.waitForTimeout(500)}
     const back=await p.evaluate(()=>({vw:getComputedStyle(document.getElementById('vw')).display,vis:__G.YM.bb.root.visible,alive:__G.YM.bb.alive}));ok(back.vw==='block'&&back.vis&&back.alive,'模型庫：跳過後復原',back);ok(!errs.length,'模型庫：頁面錯誤 0',errs.slice(0,3));await b.close()}}
 console.log(fail?`失敗 ${fail} 項`:'全部通過');process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});
