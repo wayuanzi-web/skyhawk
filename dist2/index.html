@@ -187,7 +187,7 @@ body.skon .btn,body.skon #thr,body.skon #thrLbl,body.skon #col,body.skon #stickB
     <div class="tag"><span class="dot"></span>CVN-09 ◆ 第七艦載機聯隊 ◆ <b>機密</b></div>
     <h1 class="logo">怒海雄鷹</h1>
     <div class="logoE">OPERATION&nbsp;SEA&nbsp;HAWK</div>
-    <div class="sub">試飛版 0.51 ｜ F/A-18E 超級大黃蜂</div>
+    <div class="sub">試飛版 0.52 ｜ F/A-18E 超級大黃蜂</div>
     <div class="sl" style="margin-top:12px">作戰難度 / DIFFICULTY</div>
     <div class="seg diff"><button class="mb sel" data-d="0">簡單</button><button class="mb" data-d="1">普通</button><button class="mb" data-d="2">擬真</button></div>
     <div class="hLinks"><button class="mb ghost" id="mSet">⚙ 設定</button><button class="mb ghost" id="mHelp">操作說明</button><button class="mb ghost" id="mStat">★ 戰績</button><button class="mb ghost" id="mView">◈ 模型庫<small>　戰艦・飛機 3D</small></button></div>
@@ -4451,6 +4451,9 @@ function sndTick(dt){const t=AX.currentTime,G=AX.gun;if(G&&G.on&&(t-G.last>.07||
 const hud=$('hud'),hx=hud.getContext('2d');let W=1,H=1,DPR=1;
 function resize(){DPR=Math.min(window.devicePixelRatio||1,LOOK.q===0?1:1.5);window.__RS=1;W=innerWidth;H=innerHeight;/* 動態解析度：3D 畫面乘 LOOK.rs（自動畫質先降這個、最低到 1 倍像素），HUD 維持原解析度 */renderer.setPixelRatio(Math.max(Math.min(DPR,1),DPR*(LOOK.rs||1)));renderer.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix();hud.width=W*DPR;hud.height=H*DPR;if(H>W&&W<900&&!M.paused&&M.mode!=='menu')openMenu(true)}
 addEventListener('resize',resize);resize();
+// iPhone 直轉橫後頁面有時停在被往下推的位置（上方露出一條底色）：捲動量歸零並重算尺寸
+{const fix=()=>{const v=window.visualViewport;if(scrollX||scrollY||document.documentElement.scrollTop||document.body.scrollTop||(v&&v.scale===1&&(v.offsetTop||v.pageTop))){scrollTo(0,0);document.documentElement.scrollTop=document.body.scrollTop=0}if(innerWidth!==W||innerHeight!==H)resize()},go=()=>{for(const t of [0,120,400,900])setTimeout(fix,t)};
+  addEventListener('orientationchange',go);addEventListener('resize',go);addEventListener('scroll',fix,{passive:true});addEventListener('pageshow',go);if(window.visualViewport){visualViewport.addEventListener('resize',go);visualViewport.addEventListener('scroll',fix)}}
 function syncBtns(){$('bGear').classList.toggle('on',P.gear);$('bFlap').classList.toggle('on',P.flaps);$('bHook').classList.toggle('on',P.hook);$('bBrake').classList.toggle('on',P.brake);$('bAT').classList.toggle('on',P.at);const I=WPN.inf;$('bBomb').textContent='炸彈 '+(I&&P.bombs>0?'∞':P.bombs);$('bMsl').innerHTML='<div style="line-height:1.15;text-align:center;white-space:nowrap;font-size:13px">飛彈 '+(I?'∞':((P.m9||0)+(P.m120||0)))+'<br><span style="font-size:11px;opacity:.85">對地 '+(I?'∞':(P.agm||0))+'</span></div>';$('bFlr').textContent='干擾彈 '+(I?'∞':(P.cm||0));{const h=$('bHpn'),on=M.mode==='yamato'?'flex':'none';if(h.style.display!==on){h.style.display=on;$('bTgt').classList.toggle('ym',on==='flex')}h.textContent='魚叉 '+(I?'∞':(P.hpn||0))}}
 const act={gear(){if(!P.onDeck){P.gear=!P.gear}},flap(){P.flaps=!P.flaps},hook(){P.hook=!P.hook},brake(){P.brake=!P.brake},at(){P.at=!P.at},view(){view=1-view},
   launch(){if(P.state!=='cat')return;if(P.thrAct<.8){say('先把油門推到頂');return}P.state='fly';P.catT=2.5;thump(.7);say('彈射！',2)}};
@@ -4985,9 +4988,9 @@ const OCW=OCW_make();
 const OCEAN=(()=>{
 const TIERS=[{n:0,size:0,dx:0,np:1200,nf:500,nd:160,k:.4},{n:128,size:1024,dx:8,np:2600,nf:1000,nd:110,k:.68},{n:256,size:1152,dx:4.5,np:4096,nf:1600,nd:110,k:1}];
 // 旋鈕：sprayN 水花數量、splashScale 水花尺寸、srcGain 排水波源倍率（>1＝電影化加強）、farBoost 遠處（>300 m）波紋斜率加強、c1/c2 兩頻帶波速、d1/d2 阻尼（1/s）
-const K={sprayN:.7,splashScale:1.4,srcGain:3.4,foamGain:1,farBoost:3,farBoostH:1.5,c1:14,c2:6.5,d1:.012,d2:.045,visc:2.5,fdif:1.2,sideGain:14,preWin:45,preH:1/6};
+const K={sprayN:.7,splashScale:1.2,srcGain:1.1,waveK:.5,foamGain:.42,fo1:1.6,fo2:.085,farBoost:.6,farBoostH:.25,c1:14,c2:6.5,d1:.012,d2:.045,visc:2.5,fdif:1.2,sideGain:4,preWin:45,preH:1/6};
 const O={on:false,T:0,tier:-1,cx:0,cz:0,K,TIERS,pre:false,scrub:false,driven:false,sf:false,und:0,idle:0,force:-1,stat:{steps:0,splats:0,spr:0,fxp:0,dec:0,ms:0,js:0,frames:0},sync:false};
-let R=null,_s=7,hPrev=0,shiftX=0,shiftZ=0,subN=0,fT=1/60;
+let R=null,_s=7,shiftX=0,shiftZ=0,subN=0,fT=1/60;
 const rnd=()=>{_s=_s+0x6D2B79F5|0;let t=Math.imul(_s^_s>>>15,1|_s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},rs=()=>rnd()*2-1,rr=(a,b)=>a+(b-a)*rnd();
 const _m=new THREE.Matrix4(),_m2=new THREE.Matrix4(),_a=V3(),_b=V3(),_c=V3(),_d=V3(),_cc=new THREE.Color();
 const dummy=new THREE.DataTexture(new Uint8Array([0,0,0,0]),1,1);dummy.needsUpdate=true;
@@ -4997,7 +5000,7 @@ CINE.hooks.push(L=>{const s=L.sunI/Math.PI;OU.uAmb.value.set(L.up[0]*.78+L.dn[0]
 const GL_NB=`bool ocBad(vec4 v){uvec4 b=floatBitsToUint(v)&uvec4(0x7f800000u);return any(equal(b,uvec4(0x7f800000u)));}
 `;
 const GL_H=GL_NB+`uniform sampler2D tOcS;uniform vec4 uOcC;
-float ocnH(vec2 wp){vec2 u=(wp-uOcC.xy)*uOcC.z+.5,b=min(u,1.-u);float f=smoothstep(0.,.09,min(b.x,b.y))*uOcC.w;if(f<=0.)return 0.;vec4 s=texture2D(tOcS,u);if(ocBad(s))return 0.;float h=s.r+s.g,a=abs(h),k=max(a-2.5,0.);return sign(h)*(min(a,2.5)+k/(1.+k*.4))*f;}
+float ocnH(vec2 wp){vec2 u=(wp-uOcC.xy)*uOcC.z+.5,b=min(u,1.-u);float f=smoothstep(0.,.09,min(b.x,b.y))*uOcC.w;if(f<=0.)return 0.;vec4 s=texture2D(tOcS,u);if(ocBad(s))return 0.;float h=s.r+s.g,a=abs(h),k=max(a-1.1,0.);return sign(h)*(min(a,1.1)+k/(1.+k*.8))*f;}
 `;
 const floatOK=()=>renderer.capabilities.isWebGL2&&(renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float'));
 const tierNow=()=>O.force>=0?O.force:(floatOK()?clamp(LOOK.q|0,0,2):0);
@@ -5040,7 +5043,8 @@ function mkParts(N,ro,lf,ll){const NL=Math.floor(N*lf);   // 前 NL 格留給長
         if(kind>3.5)a=smoothstep(1.,.15,abs(vQ.x))*smoothstep(1.,0.,abs(vQ.y))*vC.x;
         if(a<.004)discard;
         float l=.5+.5*dot(vec3(vQ,sqrt(max(0.,1.-r*r))),vS),T=vC.z*(.55+.9*clamp((n-.4)*1.9,0.,1.)),ek=smoothstep(.12,.45,T);
-        vec3 col=vC.w*(uAmb*(.7+.5*n)+uSun*(l*l));
+        vec3 col=vC.w*(kind>2.5?.5:.62)*(uAmb*(.75+.7*n)+uSun*(l*l*(.55+.6*n)));   // v0.52：水花、蒸汽反照率降到接近實際，並保留明暗層次，不再死白
+
         vec3 em=mix(vec3(.9,.10,.01),vec3(2.4,.75,.12),smoothstep(.2,.55,T));em=mix(em,vec3(5.,3.2,1.4),smoothstep(.55,.9,T));em=mix(em,vec3(9.,8.,6.5),smoothstep(.9,1.3,T));
         gl_FragColor=vec4(mix(col,em,ek),1.);
 #include <tonemapping_fragment>
@@ -5103,16 +5107,16 @@ function mkDecals(N){const base=new THREE.PlaneGeometry(2,2,10,10);base.rotateX(
     dispose(){scene.remove(mesh);g.dispose();mat.dispose()}}}
 
 // ---------- GPU 資源 ----------
-function dispose(){if(!R)return;for(const k of ['spr','fxp','dec'])if(R[k])R[k].dispose();if(R.s){for(const t of [...R.s,...R.q,R.d])t.dispose();scene.remove(R.patch);R.patch.geometry.dispose();R.pm.dispose();for(const m of [R.stepM,R.dispM,R.splM])m.dispose();R.splG.dispose()}
+function dispose(){if(!R)return;for(const k of ['spr','fxp','dec'])if(R[k])R[k].dispose();if(R.s){for(const t of [...R.s,...R.q,R.d,R.v])t.dispose();scene.remove(R.patch);R.patch.geometry.dispose();R.pm.dispose();for(const m of [R.stepM,R.dispM,R.splM,R.viewM])m.dispose();R.splG.dispose()}
   const sm=window.__SEA;if(sm)sm.stencilWrite=false;R=null}
 function build(tier){dispose();const C=TIERS[tier];R={tier,C};O.tier=tier;
   R.spr=mkParts(C.np,3,.22,3.8);R.fxp=mkParts(C.nf,4,.48,10);R.dec=mkDecals(C.nd);
   if(!C.n){OU.tOcS.value=dummy;OU.tOcD.value=dummy;OU.uOcC.value.set(0,0,1,0);return}
   const mk=()=>new THREE.WebGLRenderTarget(C.n,C.n,{type:THREE.HalfFloatType,format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false,stencilBuffer:false,generateMipmaps:false});
-  R.s=[mk(),mk(),mk()];R.q=[mk(),mk()];R.d=mk();
+  R.s=[mk(),mk(),mk()];R.q=[mk(),mk()];R.d=mk();R.v=mk();
   R.cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);R.sc=new THREE.Scene();R.quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),null);R.quad.frustumCulled=false;R.sc.add(R.quad);
   const VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',NB={depthTest:false,depthWrite:false,blending:THREE.NoBlending,toneMapped:false};
-  R.stepM=new THREE.ShaderMaterial(Object.assign({uniforms:{tC:{value:null},tP:{value:null},tQ:{value:null},tQp:{value:null},uPx:{value:new THREE.Vector2(1/C.n,1/C.n)},uShC:{value:new THREE.Vector2()},uShP:{value:new THREE.Vector2()},uShQ:{value:new THREE.Vector2()},uK:{value:new THREE.Vector4()},uD:{value:new THREE.Vector4()},uF:{value:new THREE.Vector4()},uB:{value:V3(1/(2*C.dx),.4,.9)},uV:{value:new THREE.Vector2()}},vertexShader:VS,
+  R.stepM=new THREE.ShaderMaterial(Object.assign({uniforms:{tC:{value:null},tP:{value:null},tQ:{value:null},tQp:{value:null},uPx:{value:new THREE.Vector2(1/C.n,1/C.n)},uShC:{value:new THREE.Vector2()},uShP:{value:new THREE.Vector2()},uShQ:{value:new THREE.Vector2()},uK:{value:new THREE.Vector4()},uD:{value:new THREE.Vector4()},uF:{value:new THREE.Vector4()},uB:{value:V3(1/(2*C.dx),.2,.5)},uV:{value:new THREE.Vector2()}},vertexShader:VS,
     fragmentShader:GL_NB+`uniform sampler2D tC,tP,tQ,tQp;uniform vec2 uPx,uShC,uShP,uShQ;uniform vec4 uK,uD,uF;uniform vec3 uB;uniform vec2 uV;varying vec2 vUv;
       vec4 S(sampler2D t,vec2 u){vec2 m=step(vec2(0.),u)*step(u,vec2(1.));vec4 r=texture2D(t,u);return ocBad(r)?vec4(0.):r*(m.x*m.y);}
       void main(){vec2 u=vUv+uShC,up=vUv+uShP;vec4 c=S(tC,u),p=S(tP,up),e=S(tC,u+vec2(uPx.x,0.)),w=S(tC,u-vec2(uPx.x,0.)),n=S(tC,u+vec2(0.,uPx.y)),s=S(tC,u-vec2(0.,uPx.y));
@@ -5120,17 +5124,21 @@ function build(tier){dispose();const C=TIERS[tier];R={tier,C};O.tier=tier;
         vec2 h=c.rg+(c.rg-p.rg)*uK.z*uD.xy+uK.xy*lap+uV.x*(lap-lapP*uK.z)+(q.rg-qp.rg)*uD.z;   // Verlet（可變步長）＋速度擴散（抹掉格點尺度的雜波）＋波源變化量
         vec2 b=min(vUv,1.-vUv);h*=mix(.86,1.,smoothstep(0.,.07,min(b.x,b.y)));   // 邊界吸收層
         vec2 g=vec2(e.r+e.g-w.r-w.g,n.r+n.g-s.r-s.g);vec4 a=S(tC,u+g*uD.w);   // 泡沫／氣泡被波面斜率平流（半拉格朗日）
+        {float sl=length(g)*uB.x,br=smoothstep(.14,.36,sl);h=mix(h,.25*(e.rg+w.rg+n.rg+s.rg),.3*br);h*=1.-.03*smoothstep(1.2,3.,abs(h.x+h.y));}   // 碎波：坡度過陡就崩塌消能
         float f=a.a+uV.y*(e.a+w.a+n.a+s.a-4.*c.a),ae=a.b,dt=uK.w,st=length(g)*uB.x;
         f+=dt*(q.a+uB.z*max(0.,st-uB.y)*step(lap.r+lap.g,0.)+ae*.02*step(0.,f));   // 波源泡沫、陡波峰碎浪、氣泡浮上來變泡沫
         f-=dt*(f>0.?uF.y*f+uF.x*max(0.,f-.25):uF.z*f);   // 兩段衰減：厚泡沫快、薄泡沫慢；油（負）更慢
         ae=max(0.,ae+dt*(q.b-uF.w*ae));
-        vec4 o=vec4(clamp(h,-30.,30.),clamp(ae,0.,3.),clamp(f,-2.,2.6));gl_FragColor=ocBad(o)?vec4(0.):o;}`},NB));
+        vec4 o=vec4(clamp(h,-5.,5.),clamp(ae,0.,3.),clamp(f,-2.,2.6));gl_FragColor=ocBad(o)?vec4(0.):o;}`},NB));
+  R.viewM=new THREE.ShaderMaterial(Object.assign({uniforms:{tC:{value:null},tP:{value:null},uShC:{value:new THREE.Vector2()},uShP:{value:new THREE.Vector2()},uA:{value:1}},vertexShader:VS,
+    fragmentShader:GL_NB+`uniform sampler2D tC,tP;uniform vec2 uShC,uShP;uniform float uA;varying vec2 vUv;vec4 S(sampler2D t,vec2 u){vec2 m=step(vec2(0.),u)*step(u,vec2(1.));vec4 r=texture2D(t,u);return ocBad(r)?vec4(0.):r*(m.x*m.y);}
+      void main(){gl_FragColor=mix(S(tP,vUv+uShP),S(tC,vUv+uShC),uA);}`},NB));
   R.dispM=new THREE.ShaderMaterial(Object.assign({uniforms:{tC:{value:null},uPx:{value:new THREE.Vector2(1/C.n,1/C.n)},uP:{value:new THREE.Vector4(1/(2*C.dx),K.farBoost,C.size,0)}},vertexShader:VS,
     fragmentShader:GL_NB+`uniform sampler2D tC;uniform vec2 uPx;uniform vec4 uP;varying vec2 vUv;
       vec2 fa=vec2(0.);float H(vec2 o,float k){vec4 t=texture2D(tC,vUv+o*uPx);fa+=t.ba*k;return t.r+t.g;}
       void main(){vec4 c=texture2D(tC,vUv);float e=H(vec2(1.,0.),.125),w=H(vec2(-1.,0.),.125),n=H(vec2(0.,1.),.125),s=H(vec2(0.,-1.),.125),ne=H(vec2(1.,1.),.0625),nw=H(vec2(-1.,1.),.0625),se=H(vec2(1.,-1.),.0625),sw=H(vec2(-1.,-1.),.0625);
         c.ba=c.ba*.25+fa;   // 泡沫／氣泡取 3×3 平滑（去掉格點花紋）
-        vec2 g=vec2(2.*(e-w)+ne-nw+se-sw,2.*(n-s)+ne+nw-se-sw)*(uP.x*.25),b=min(vUv,1.-vUv);float fd=smoothstep(0.,.09,min(b.x,b.y)),r=length(vUv-.5)*uP.z,lk=max(abs(c.r+c.g)-2.5,0.);g/=(1.+lk*.4)*(1.+lk*.4);
+        vec2 g=vec2(2.*(e-w)+ne-nw+se-sw,2.*(n-s)+ne+nw-se-sw)*(uP.x*.25),b=min(vUv,1.-vUv);float fd=smoothstep(0.,.09,min(b.x,b.y)),r=length(vUv-.5)*uP.z,lk=max(abs(c.r+c.g)-1.1,0.);g/=(1.+lk*.8)*(1.+lk*.8);
         vec4 o=vec4(clamp(g*fd*(1.+uP.y*smoothstep(70.,360.,r)),-8.,8.),c.b*fd,c.a*fd);gl_FragColor=ocBad(o)?vec4(0.):o;}`},NB));
   // 波源：instanced 方片畫進 q 貼圖（加法）。iA＝中心 xz、半徑 ru rv；iB＝角度、形狀（0 高斯 1 墨西哥帽：淨體積 0）；iC＝這一幀的量（長波位移、短波位移、氣泡、泡沫／油），畫的時候乘 1/dt 變成速率
   {const NS=720,base=new THREE.PlaneGeometry(2,2),g=new THREE.InstancedBufferGeometry();g.index=base.index;g.setAttribute('position',base.attributes.position);
@@ -5147,8 +5155,8 @@ function build(tier){dispose();const C=TIERS[tier];R={tier,C};O.tier=tier;
   pm.defines={SEAQ:Math.max(1,LOOK.q),OCN:tier};pm.customProgramCacheKey=()=>'ocn'+pm.defines.SEAQ+'_'+pm.defines.OCN;
   pm.onBeforeCompile=sh=>{sm.onBeforeCompile(sh);sh.uniforms.tOcS=OU.tOcS;sh.uniforms.tOcD=OU.tOcD;sh.uniforms.uOcC=OU.uOcC;sh.uniforms.uOcB=OU.uOcB;
     const v0=sh.vertexShader,f0=sh.fragmentShader;
-    sh.vertexShader=GL_NB+'uniform sampler2D tOcS;uniform vec4 uOcC;uniform vec2 uOcB;varying vec2 vOu;\n'+v0.replace('#include <project_vertex>',`{vec2 owp=(modelMatrix*vec4(position,1.)).xz;vOu=(owp-uOcC.xy)*uOcC.z+.5;vec2 ob=min(vOu,1.-vOu);vec4 os=texture2D(tOcS,vOu);if(ocBad(os))os=vec4(0.);float oh=(os.r+os.g)*(1.+uOcB.x*smoothstep(70.,360.,length(vOu-.5)*uOcB.y)),oa=abs(oh),ok=max(oa-2.5,0.);   // 遠處加強後再做柔性限幅：超過 2.5 m 的部分壓縮，極限約 5 m（事件疊加時不出現尖塔）
-      transformed.y+=sign(oh)*(min(oa,2.5)+ok/(1.+ok*.4))*smoothstep(0.,.09,min(ob.x,ob.y));}
+    sh.vertexShader=GL_NB+'uniform sampler2D tOcS;uniform vec4 uOcC;uniform vec2 uOcB;varying vec2 vOu;\n'+v0.replace('#include <project_vertex>',`{vec2 owp=(modelMatrix*vec4(position,1.)).xz;vOu=(owp-uOcC.xy)*uOcC.z+.5;vec2 ob=min(vOu,1.-vOu);vec4 os=texture2D(tOcS,vOu);if(ocBad(os))os=vec4(0.);float oh=(os.r+os.g)*(1.+uOcB.x*smoothstep(70.,360.,length(vOu-.5)*uOcB.y)),oa=abs(oh),ok=max(oa-1.1,0.);   // 柔性限幅：超過 1.1 m 的部分壓縮，極限約 2.3 m（事件疊加時不出現尖塔）
+      transformed.y+=sign(oh)*(min(oa,1.1)+ok/(1.+ok*.8))*smoothstep(0.,.09,min(ob.x,ob.y));}
 #include <project_vertex>`);
     sh.fragmentShader=GL_NB+'uniform sampler2D tOcD;varying vec2 vOu;\n'+f0.replace('vec3 nW=normalize(vec3(gw.x,1.,gw.y))',`{vec4 od=texture2D(tOcD,vOu);if(ocBad(od))od=vec4(0.);gw-=od.xy;float fo=max(od.a,0.),oi=clamp(-od.a,0.,1.),ae=od.b;
       if(fo+oi+ae>.004){vec2 wq=w+(tp.xy-.5)*34.;   // 泡沫花紋：三層不同尺度、不同旋轉角的噪聲（互不整除），取樣位置再用大尺度貼圖與上一層扭曲 → 俯視看不出重複的小捲圈
@@ -5158,19 +5166,19 @@ function build(tier){dispose();const C=TIERS[tier];R={tier,C};O.tier=tier;
         // 蕾絲狀泡沫＝噪聲的等高線（除以斜率 → 線寬一致），兩個尺度；量少時只有細線、量多時線間補滿
         float l2=1.-smoothstep(0.,.16,abs(n2-.664)/(length(w2)*2.+.03)),l3=1.-smoothstep(0.,.2,abs(n3-.664)/(length(s3.xy-.5)*2.+.03)),lace=max(l2,l3*.85)*smoothstep(40.,190.,sd);   // 近看時等高線會像描邊 → 只在中遠距離用
         float pm=smoothstep(-1.3,1.3,(n1*.3+n2*.38+n3*.32-.664)*14.5);   // 柔邊的濃淡斑（噪聲 A 通道平均 0.664、標準差 0.119 → 三層加權後標準化）
-        float cv=clamp(fo*(.06+.95*pm),0.,1.);cv=clamp(cv+fo*.7*lace*(1.-cv)+max(0.,fo-1.7)*1.2,0.,1.);
+        float cv=clamp(fo*(.06+.95*pm),0.,1.);cv=min(clamp(cv+fo*.4*lace*(1.-cv)+max(0.,fo-1.7)*.6,0.,1.),.82);
         float aq=clamp(ae*.55*clamp((n1-.47)*2.6,0.,1.4),0.,.62);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.135,.13),aq);
         float ok=clamp(oi*(.35+(n2-.47)*3.2)*1.7,0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.0035,.003,.0026),ok*.9);
         diffuseColor.rgb+=(.5+.5*cos(6.2832*(ok*2.3+n3*1.5+vec3(0.,.33,.67))))*(.05*ok*(1.-ok));
         roughnessFactor=mix(roughnessFactor,.07,ok*.8);gw*=1.-.55*ok;
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56)*(.86+.28*n3),cv);roughnessFactor=mix(roughnessFactor,1.,cv);fm=max(fm,max(cv,aq*.55));}}
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.42,.43)*(.8+.34*n3),cv);roughnessFactor=mix(roughnessFactor,1.,cv);fm=max(fm,max(cv,aq*.55));}}
       vec3 nW=normalize(vec3(gw.x,1.,gw.y))`);
     if(sh.vertexShader.indexOf('tOcS,vOu')<0||sh.fragmentShader.indexOf('tOcD,vOu')<0)console.warn('OCEAN: 海面著色器插入點沒找到')};
   pm.stencilWrite=true;pm.stencilRef=1;pm.stencilFunc=THREE.AlwaysStencilFunc;pm.stencilZPass=THREE.ReplaceStencilOp;R.pm=pm;
   const pg=new THREE.PlaneGeometry(C.size,C.size,C.n,C.n);pg.rotateX(-Math.PI/2);R.patch=new THREE.Mesh(pg,pm);R.patch.frustumCulled=false;R.patch.receiveShadow=true;R.patch.renderOrder=-1;R.patch.matrixAutoUpdate=false;R.patch.visible=false;scene.add(R.patch);
   OU.uOcC.value.set(O.cx,O.cz,1/C.size,1);clearSim()}
 function gpu(fn){const rt=renderer.getRenderTarget(),ac=renderer.autoClear,ca=renderer.getClearAlpha();renderer.getClearColor(_cc);renderer.autoClear=false;renderer.setClearColor(0,0);try{fn()}finally{renderer.setRenderTarget(rt);renderer.autoClear=ac;renderer.setClearColor(_cc,ca)}}
-function clearSim(){if(!R||!R.s)return;gpu(()=>{for(const t of [...R.s,...R.q,R.d]){renderer.setRenderTarget(t);renderer.clear(true,false,false)}});hPrev=0;dtAcc=0;shiftX=shiftZ=0;SPn=0;OU.tOcS.value=R.s[1].texture;OU.tOcD.value=R.d.texture}
+function clearSim(){if(!R||!R.s)return;gpu(()=>{for(const t of [...R.s,...R.q,R.d,R.v]){renderer.setRenderTarget(t);renderer.clear(true,false,false)}});acc=lastX=lastZ=0;shiftX=shiftZ=0;SPn=0;OU.tOcS.value=R.v.texture;OU.tOcD.value=R.d.texture}
 
 // ---------- 波源 ----------
 let SPn=0;
@@ -5179,7 +5187,7 @@ function splat(x,z,ru,rv,ang,sh,h1,h2,ae,fo){if(!R||!R.s){return}if(SPn>=R.splN)
   b[o]=x;b[o+1]=z;b[o+2]=Math.max(ru,m);b[o+3]=Math.max(rv,m);b[o+4]=ang;b[o+5]=sh;b[o+8]=h1;b[o+9]=h2;b[o+10]=ae;b[o+11]=fo}
 const bandW=r=>clamp((r-9)/22,.12,.9);   // 波源越大越多分到長波帶
 // 一次性的水面位移 dh（公尺；半徑 r）：以一幀的速率脈衝表示
-function pulse(x,z,r,dh,hat){const w=bandW(r);splat(x,z,r,r,0,hat?1:0,dh*w,dh*(1-w),0,0)}
+function pulse(x,z,r,dh,hat){dh*=K.waveK;const w=bandW(r);splat(x,z,r,r,0,hat?1:0,dh*w,dh*(1-w),0,0)}
 let decT=0;
 function foamAdd(x,z,r,amt,ae){if(R&&R.s){if(r>14){for(let i=0;i<4;i++){const a=rnd()*6.283,d=r*.45*Math.sqrt(rnd()),rb=r*rr(.5,.75);splat(x+Math.cos(a)*d,z+Math.sin(a)*d,rb,rb*rr(.6,1),rnd()*3.14,0,0,0,(ae||0)*.5,amt*K.foamGain*.55)}}else splat(x,z,r,r,0,0,0,0,ae||0,amt*K.foamGain)}else if(amt>.2&&O.T>=decT){decT=O.T+.03;R.dec.add(1,x,z,r*.8,r*1.7,12+amt*9,Math.min(.9,.4+amt*.4),2)}}   // 省電：泡沫斑貼花（限速）
 function oilAdd(x,z,r,amt){if(R&&R.s)splat(x,z,r,r*rr(.6,1),rnd()*3.14,0,0,0,0,-amt);else if(R)R.dec.add(2,x,z,r*.6,r*1.6,60,Math.min(.85,amt),1.2)}
@@ -5188,25 +5196,28 @@ const jobs=[],emits=[];
 function later(dt,fn){jobs.push({t:O.T+dt,fn})}
 function emitter(dur,fn,delay){emits.push({t0:O.T+(delay||0),t1:O.T+(delay||0)+dur,fn})}
 // 環狀波列：空腔閉合後水面上下振盪 → 每半個週期一個正負交替、逐次衰減的墨西哥帽位移（淨體積 0，不會讓整片水位漂移）
-function osc(x,z,r,amp,per,tau,delay){const d0=delay||0,n=Math.min(6,Math.max(2,Math.round(tau*2/per)));for(let k=0;k<n;k++){const a=amp*(k&1?-1:1)*Math.exp(-k*per*.5/tau);later(d0+k*per*.5,()=>pulse(x,z,r,a,true))}OCW.add({t:O.T+d0,x,z,amp:amp*.5,R:r})}
+function osc(x,z,r,amp,per,tau,delay){const d0=delay||0,n=Math.min(6,Math.max(2,Math.round(tau*2/per)));for(let k=0;k<n;k++){const a=amp*(k&1?-1:1)*Math.exp(-k*per*.5/tau);later(d0+k*per*.5,()=>pulse(x,z,r,a,true))}OCW.add({t:O.T+d0,x,z,amp:amp*.5*K.waveK,R:r})}
 function runSched(dt){const T=O.T;for(let i=jobs.length-1;i>=0;i--)if(jobs[i].t<=T){const j=jobs[i];jobs.splice(i,1);try{j.fn()}catch(e){console.warn('OCEAN job',e)}}
   for(let i=emits.length-1;i>=0;i--){const e=emits[i];if(T<e.t0)continue;if(T>e.t1+dt){emits.splice(i,1);continue}try{e.fn((T-e.t0)/(e.t1-e.t0),dt,T-e.t0)}catch(er){console.warn('OCEAN emit',er);emits.splice(i,1)}}
 }
 
 // ---------- 步進 ----------
-// 極短的步（剪輯接點、手機忽長忽短的幀）先累積到 1/150 s 再算：Verlet 的「這步／上步」比值會放大半精度誤差，浪高暴衝到溢位 → NaN → 海面全黑（v0.51）
-let dtAcc=0;const DT_MIN=1/150;
-function gpuStep(dt){if(!R||!R.s)return;dtAcc+=dt;if(dtAcc<DT_MIN&&!shiftX&&!shiftZ)return;dt=Math.max(dtAcc,DT_MIN);dtAcc=0;const C=R.C,n=Math.min(6,Math.max(1,Math.ceil(dt*45-1e-6))),h=dt/n,U=R.stepM.uniforms,t0=performance.now();
-  if(SPn){R.splI.addUpdateRange(0,SPn*12);R.splI.needsUpdate=true}R.splG.instanceCount=SPn;O.stat.splats=SPn;
-  R.splM.uniforms.uQs.value=1/dt;gpu(()=>{renderer.setRenderTarget(R.q[0]);renderer.clear(true,false,false);if(SPn)renderer.render(R.splSc,R.cam);
-    R.quad.material=R.stepM;const sx=shiftX/C.n,sz=shiftZ/C.n;U.uShQ.value.set(sx,sz);
-    for(let i=0;i<n;i++){U.tC.value=R.s[1].texture;U.tP.value=R.s[0].texture;U.tQ.value=R.q[0].texture;U.tQp.value=R.q[1].texture;
-      U.uShC.value.set(i===0?sx:0,i===0?sz:0);U.uShP.value.set(i<=1?sx:0,i<=1?sz:0);
-      const k=h*h/(C.dx*C.dx);U.uK.value.set(K.c1*K.c1*k,K.c2*K.c2*k,hPrev>0?Math.min(3.5,h/hPrev):1,h);
-      U.uD.value.set(Math.exp(-K.d1*h),Math.exp(-K.d2*h),h/n,5.5*h/(2*C.dx*C.size));U.uF.value.set(1.3,.034,.0035,.06);U.uV.value.set(K.visc*h/(C.dx*C.dx),K.fdif*h/(C.dx*C.dx));
-      renderer.setRenderTarget(R.s[2]);renderer.render(R.sc,R.cam);const a=R.s[0];R.s[0]=R.s[1];R.s[1]=R.s[2];R.s[2]=a;hPrev=h}
-    R.quad.material=R.dispM;R.dispM.uniforms.tC.value=R.s[1].texture;R.dispM.uniforms.uP.value.y=K.farBoost;OU.uOcB.value.set(K.farBoostH,C.size);renderer.setRenderTarget(R.d);renderer.render(R.sc,R.cam)});
-  const q=R.q[0];R.q[0]=R.q[1];R.q[1]=q;shiftX=shiftZ=0;SPn=0;OU.tOcS.value=R.s[1].texture;O.stat.steps+=n;if(O.sync)renderer.readRenderTargetPixels(R.d,0,0,1,1,O.sync);O.stat.ms+=performance.now()-t0}   // O.sync＝量測用：等 GPU 做完再計時
+// v0.52：固定步長 STEP（與畫面幀率無關），餘數留到下一幀；畫面用 view 貼圖在「上一步」與「這一步」之間內插。
+//   舊版每幀一個可變步長的 Verlet：步長忽長忽短會一直灌進能量；而且補片跟船移動時，上上步的貼圖少平移一次（lastSh），每搬一次就多一筆假速度 → 手機 60 fps 必然發散（浪高 30 m、全是泡沫、溢位變黑）
+const STEP=1/60;let acc=0,lastX=0,lastZ=0;
+function gpuStep(dt){if(!R||!R.s)return;const C=R.C,h=STEP,U=R.stepM.uniforms,t0=performance.now();acc+=dt;let n=Math.floor(acc/h+1e-3);if(n>10){n=10;acc=10*h}acc=Math.max(0,acc-n*h);
+  gpu(()=>{const sx=shiftX/C.n,sz=shiftZ/C.n;
+    if(n>0){if(SPn){R.splI.addUpdateRange(0,SPn*12);R.splI.needsUpdate=true}R.splG.instanceCount=SPn;O.stat.splats=SPn;R.splM.uniforms.uQs.value=1/(n*h);renderer.setRenderTarget(R.q[0]);renderer.clear(true,false,false);if(SPn)renderer.render(R.splSc,R.cam);
+      R.quad.material=R.stepM;U.uShQ.value.set(sx,sz);const lx=lastX/C.n,lz=lastZ/C.n,k=h*h/(C.dx*C.dx);
+      U.uK.value.set(K.c1*K.c1*k,K.c2*K.c2*k,1,h);U.uD.value.set(Math.exp(-K.d1*h),Math.exp(-K.d2*h),h/n,5.5*h/(2*C.dx*C.size));U.uF.value.set(K.fo1,K.fo2,.0035,.06);U.uV.value.set(K.visc*h/(C.dx*C.dx),K.fdif*h/(C.dx*C.dx));
+      for(let i=0;i<n;i++){U.tC.value=R.s[1].texture;U.tP.value=R.s[0].texture;U.tQ.value=R.q[0].texture;U.tQp.value=R.q[1].texture;
+        if(i===0){U.uShC.value.set(sx,sz);U.uShP.value.set(sx+lx,sz+lz)}else{U.uShC.value.set(0,0);U.uShP.value.set(i===1?sx:0,i===1?sz:0)}
+        renderer.setRenderTarget(R.s[2]);renderer.render(R.sc,R.cam);const a=R.s[0];R.s[0]=R.s[1];R.s[1]=R.s[2];R.s[2]=a}
+      const q=R.q[0];R.q[0]=R.q[1];R.q[1]=q;lastX=n===1?shiftX:0;lastZ=n===1?shiftZ:0;shiftX=shiftZ=0;SPn=0;O.stat.steps+=n}
+    const V=R.viewM.uniforms,px=shiftX/C.n,pz=shiftZ/C.n;V.tC.value=R.s[1].texture;V.tP.value=R.s[0].texture;V.uShC.value.set(px,pz);V.uShP.value.set(px+lastX/C.n,pz+lastZ/C.n);V.uA.value=clamp(acc/h,0,1);
+    R.quad.material=R.viewM;renderer.setRenderTarget(R.v);renderer.render(R.sc,R.cam);
+    R.quad.material=R.dispM;R.dispM.uniforms.tC.value=R.v.texture;R.dispM.uniforms.uP.value.y=K.farBoost;OU.uOcB.value.set(K.farBoostH,C.size);renderer.setRenderTarget(R.d);renderer.render(R.sc,R.cam)});
+  OU.tOcS.value=R.v.texture;if(O.sync)renderer.readRenderTargetPixels(R.d,0,0,1,1,O.sync);O.stat.ms+=performance.now()-t0}   // O.sync＝量測用：等 GPU 做完再計時
 // 補片中心跟著關注點（以格為單位吸附；移動時狀態貼圖在下一步取樣時平移）
 function recenter(x,z){if(!R||!R.s)return;const dx=R.C.dx,ix=Math.round((x-O.cx)/dx),iz=Math.round((z-O.cz)/dx);if(Math.abs(ix)<6&&Math.abs(iz)<6)return;
   O.cx+=ix*dx;O.cz+=iz*dx;shiftX+=ix;shiftZ+=iz;OU.uOcC.value.set(O.cx,O.cz,1/R.C.size,1)}
@@ -5443,7 +5454,7 @@ const SFX={ev(e,ctx){begin();sfPre(ctx);dispatch(e,ctx)},
   reset(){reset();needPre=true;evI=0},waterH:(x,z,t)=>waterHeight(x,z,t)};
 O.onSf=[];window.SINK_FX=SFX;
 // 檢查用：讀回模擬貼圖，回傳 {bad：NaN／Inf 的個數, max：最大絕對波高}
-function probe(){if(!R||!R.s)return null;const n=R.C.n,b=new Uint16Array(n*n*4),h=v=>{const e=v>>10&31,m=v&1023;return e===31?NaN:(v&32768?-1:1)*(e?Math.pow(2,e-15)*(1+m/1024):m*5.9604645e-8)};const o={bad:0,max:0};for(const t of [R.s[1],R.d]){renderer.readRenderTargetPixels(t,0,0,n,n,b);for(let i=0;i<b.length;i++){if((b[i]&31744)===31744){o.bad++;continue}if(t===R.s[1]&&i%4<2)o.max=Math.max(o.max,Math.abs(h(b[i])))}}return o}
+function probe(){if(!R||!R.s)return null;const n=R.C.n,b=new Uint16Array(n*n*4),h=v=>{const e=v>>10&31,m=v&1023;return e===31?NaN:(v&32768?-1:1)*(e?Math.pow(2,e-15)*(1+m/1024):m*5.9604645e-8)};const o={bad:0,max:0,foam:0,oil:0};for(const t of [R.s[1],R.d]){renderer.readRenderTargetPixels(t,0,0,n,n,b);for(let i=0;i<b.length;i++){if((b[i]&31744)===31744){o.bad++;continue}if(t===R.d&&i%4===3){const f=h(b[i]);if(f>.25)o.foam+=100/(n*n);if(f<-.2)o.oil+=100/(n*n)}if(t===R.s[1]&&i%4<2)o.max=Math.max(o.max,Math.abs(h(b[i])))}}return o}
 return Object.assign(O,{probe,advance,GLH:GL_H,GLU:OU,_adv:dt=>advance(dt,null),begin,end,reset,frame,drive,onEvent,dispatch,addBody,setBody,removeBody,waterHeight,waterNormal,follow,recCtx,
   fx:{crown,jet,column,surge,wall,bubbles,suction,airJet,blastWater,oilLeak,foamAdd,oilAdd,pulse,osc,spray,mist,jetStep,drainStep,debrisRain},
   _:{get R(){return R},rnd,rs,rr,cnt,later,emitter,shipToWorld,bodyAtZ,outDir,nearSt,BS,GB,OU,splat,velAt,sectClip,get needPre(){return needPre}}})})();
@@ -5826,7 +5837,7 @@ const CREWH={"NZ":526,"NX":80,"z0":-131.5,"x0":-20,"cs":0.5,"b64":"AAAAAAAAAAAAA
 // ---------- 水兵：程式產生的人形（15 根骨、三級細節）＋動作貼圖（17 種動作 × 32 格）----------
 const CRB={};
 // 跟著畫面上的海面起伏：和海水補片讀同一張 GPU 高度圖（OCEAN 的 ocnH）＋同一組湧浪
-const CRSEA=`uniform float uT,uAmp,uHt;\n${SEAW}\n${OCEAN.GLH}\nuniform vec2 uOcB;\nfloat crO(vec2 p){vec2 u=(p-uOcC.xy)*uOcC.z+.5,b=min(u,1.-u);float f=smoothstep(0.,.09,min(b.x,b.y))*uOcC.w;if(f<=0.)return 0.;vec4 s=texture2D(tOcS,u);if(ocBad(s))return 0.;float h=(s.r+s.g)*(1.+uOcB.x*smoothstep(70.,360.,length(u-.5)*uOcB.y)),a=abs(h),k=max(a-2.5,0.);return sign(h)*(min(a,2.5)+k/(1.+k*.4))*f;}\nfloat crSea(vec2 p){float sr=length(p-cameraPosition.xz)/max(uAmp,.001);return crO(p)+(uAmp>0.?seaWave(p,uT,uHt*(1.-smoothstep(vec4(.55),vec4(1.),sr/vec4(74.4,47.3,31.5,19.2)))).x:0.);}`;
+const CRSEA=`uniform float uT,uAmp,uHt;\n${SEAW}\n${OCEAN.GLH}\nuniform vec2 uOcB;\nfloat crO(vec2 p){vec2 u=(p-uOcC.xy)*uOcC.z+.5,b=min(u,1.-u);float f=smoothstep(0.,.09,min(b.x,b.y))*uOcC.w;if(f<=0.)return 0.;vec4 s=texture2D(tOcS,u);if(ocBad(s))return 0.;float h=(s.r+s.g)*(1.+uOcB.x*smoothstep(70.,360.,length(u-.5)*uOcB.y)),a=abs(h),k=max(a-1.1,0.);return sign(h)*(min(a,1.1)+k/(1.+k*.8))*f;}\nfloat crSea(vec2 p){float sr=length(p-cameraPosition.xz)/max(uAmp,.001);return crO(p)+(uAmp>0.?seaWave(p,uT,uHt*(1.-smoothstep(vec4(.55),vec4(1.),sr/vec4(74.4,47.3,31.5,19.2)))).x:0.);}`;
 const crSeaU=sh=>{const u=sh.uniforms;u.uT=SEAU.uT;u.uAmp=SEAU.uAmp;u.uHt=SEAU.uHt;u.tOcS=OCEAN.GLU.tOcS;u.uOcC=OCEAN.GLU.uOcC;u.uOcB=OCEAN.GLU.uOcB};
 {const NB=15,NFm=32,D=Math.PI/180,s=Math.sin,c=Math.cos,T2=Math.PI*2;
 // 骨：0 骨盆 1 胸 2 頭 3 左上臂 4 左前臂 5 右上臂 6 右前臂 7 左大腿 8 左小腿 9 右大腿 10 右小腿 11 左腳 12 右腳 13 左手 14 右手
