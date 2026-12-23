@@ -14,6 +14,7 @@ var H=null,HZ=CREWH.NZ,HX=CREWH.NX,Z0=CREWH.z0,X0=CREWH.x0,CS=CREWH.cs,YD=null,o
 function dec(){if(H)return;var b=typeof atob==='function'?atob(CREWH.b64):Buffer.from(CREWH.b64,'base64').toString('latin1'),n=HZ*HX,i,k,c;H=new Float32Array(n);YD=new Float32Array(HZ);
   for(i=0;i<HZ;i++){YD[i]=YPH.stp(Z0+(i+.5)*CS,o7)[3];for(k=0;k<HX;k++){c=b.charCodeAt(i*HX+k);H[i*HX+k]=c===0?-99:c<=120?YD[i]-1+(c-1)*.05:YD[i]+5+(c-121)*.3}}}
 function hAt(x,z){var i=Math.floor((z-Z0)/CS),k=Math.floor((x-X0)/CS);return i<0||k<0||i>=HZ||k>=HX?-99:H[i*HX+k]}
+var OV=null;function ovAt(x,z){if(!OV)OV=typeof atob==='function'?atob(CREWH.ov||''):Buffer.from(CREWH.ov||'','base64').toString('latin1');var i=Math.floor((z-Z0)/CS),k=Math.floor((x-X0)/CS);if(i<0||k<0||i>=HZ||k>=HX)return 0;var n=i*HX+k;return OV.charCodeAt(n>>3)>>(n&7)&1}
 function rng(s){return function(){s=s+0x6D2B79F5|0;var t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 // 舷側剖面折線：u=7 舷側甲板邊 → 0 龍骨平底外緣 → −1 中線
 function sect(z,sg,u,o){var MD=YPH.model(),NV=16,i=0,NS=MD.NS;while(i<NS-1&&MD.E[i+1]<z)i++;var b=i*NV;if(u<0){o[0]=sg*MD.PX[b]*(1+u);o[1]=MD.PY[b];o[2]=0;o[3]=-1;o[4]=max(.5,MD.PX[b]);return o}
@@ -235,5 +236,5 @@ function begin(rec,opt){dec();opt=opt||{};var N=opt.n||N0,R=rng((rec.seed|0)*791
         // 不穿進船體
         for(q=0;q<BO.length;q++){bb=BO[q];if(!bb.on)continue;W2L(bb.m,f.x,0,f.z);if(T3[2]<bb.z0||T3[2]>bb.z1||T3[1]>o7[3]+12)continue;hw=YPH.hb(T3[2],T3[1]);if(hw>0&&abs(T3[0])<hw+1){var sg=T3[0]>=0?1:-1,pl=hyp(bb.m[0],bb.m[2])||1;f.x+=bb.m[0]*sg/pl*.5;f.z+=bb.m[2]*sg/pl*.5}}}}}
   return {crew:c,steps:nS,get at(){return step},run:function(nst){for(var q=0;q<nst&&step<nS;q++){stepOne();if(step%2===0&&step/2<nT)out(step/2);step++}if(step>=nS){var s={jump:0,left:0,sw:0,gone:0,on:0};for(i=0;i<N;i++){if(st[i]===S_GONE)s.gone++;else if(st[i]===S_SWIM||st[i]===S_FLOAT)s.sw++;else if(st[i]<=S_HSLIDE)s.on++;else s.left++}s.thr=nThr;s.sweep=c.stat.sweep||0;s.sp=c.sp.length;c.stat=s;return true}return false}}}
-return {begin:begin,A:A,NF:NF,guns:guns,main5:main5,hAt:function(X,Z){dec();return hAt(X,Z)}}}
+return {begin:begin,ovAt:ovAt,A:A,NF:NF,guns:guns,main5:main5,hAt:function(X,Z){dec();return hAt(X,Z)}}}
 /*==CREWSIM_END==*/
