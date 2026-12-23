@@ -106,6 +106,8 @@ ext_parts = [world_copy(o) for o in statics] + [world_copy(nodes["fine"])]
 HAPO_ = nodes.get("HA127o")
 def place(proto, x, y, z, r):
     d = world_copy(proto); M = Matrix.Translation(B(x, y, z)) @ Matrix.Rotation(r, 4, 'Z'); d.data.transform(M); return d
+# v0.50：機砲、高角砲不再烘進殘骸（否則斷裂瞬間會跳回原方位），改由遊戲端用同一批實例擺在各段上（p3_play.js 的 wreckMounts）；WRECK_AA=1 可恢復舊法
+if os.environ.get("WRECK_AA") != "1": mounts = {"aa": [], "ha": []}
 for x, y, z, r, zn, ty in mounts["aa"]: ext_parts.append(place(AA_PROTO[ty], x, y, z, r))
 for x, y, z, r, sd, ty in mounts["ha"]: ext_parts.append(place(HAPO_ if (ty == "o" and HAPO_) else HAP, x, y, z, r))
 EXT = join_list(ext_parts, "ext_all")
