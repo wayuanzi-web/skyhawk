@@ -19,8 +19,8 @@ ACC.load();
 // ---------- 情境按鈕：起降鍵只在起降時出現，空戰最多 8 顆 ----------
 const CTX={man:0,k:'',t:0,
   land(){return P.onDeck||P.state==='cat'||P.state==='trap'||P.gear||P.flaps||P.hook||M.mode==='land'||(M.mode==='mission'&&M.phase===4&&M.stage==='rtb')||!!this.man},
-  upd(){if(M.mode==='menu')return;const L=this.land(),ar=M.arena||M.tut,o={ctxAir:!L,ctxNoLdg:!!ar,ctxNoBomb:!!ar||(P.bombs<=0&&!WPN.inf&&M.mode!=='yamato'),ctxNoMc:!MCAM.on&&!pickMsl(),ctxNoTk:L||M.mode==='yamato'||(M.mode==='mission'&&M.phase===2)||!!M.tut,ctxMnx:MNX.on,ctxTut:!!M.tut},k=JSON.stringify(o)+this.man;
-    if(k===this.k)return;this.k=k;for(const n in o)document.body.classList.toggle(n,o[n]);$('bLdg').classList.toggle('on',!!this.man)}};
+  upd(){if(M.mode==='menu')return;const L=this.land(),ar=M.arena||M.tut,o={ctxAir:!L,ctxNoLdg:!!ar,ctxNoYLdg:M.mode==='yamato'&&!P.gear&&!P.flaps&&!P.hook&&!this.man,ctxNoBomb:!!ar||(P.bombs<=0&&!WPN.inf&&M.mode!=='yamato'),ctxNoMc:!MCAM.on&&!pickMsl(),ctxNoTk:L||M.mode==='yamato'||(M.mode==='mission'&&M.phase===2)||!!M.tut,ctxMnx:MNX.on,ctxTut:!!M.tut},k=JSON.stringify(o)+this.man;
+    {const d=window.__CV&&__CV.userData.deck;if(d)d.upd()}if(k===this.k)return;this.k=k;for(const n in o)document.body.classList.toggle(n,o[n]);$('bLdg').classList.toggle('on',!!this.man)}};
 $('bLdg').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audioOn();CTX.man=CTX.man?0:1;CTX.upd()});
 // ---------- 混音：音樂／音效／警告 三條匯流排＋語音；警告或語音響起時壓低引擎與音樂 ----------
 const VOL={mus:2,sfx:3,wrn:3,vox:3,LV:[0,.4,.7,1],load(){for(const k of ['mus','sfx','wrn','vox'])this[k]=clamp(+LSG('skyhawk_v_'+k,this[k])||0,0,3)},g(k){return this.LV[this[k]]},
@@ -98,5 +98,42 @@ const goTrain=()=>{audioOn();$('trE').style.display='none';start('train')};
 $('mTrain').onclick=goTrain;$('mTrain2').onclick=goTrain;$('mSkip').onclick=()=>{LSS('skyhawk_tut','1');freshMenu()};$('trX').onclick=()=>{TR.stop();LSS('skyhawk_tut','1');freshMenu();M.mode='menu';M.tut=false;openMenu(false)};
 $('trY').onclick=()=>{$('trE').style.display='none';M.mode='menu';M.tut=false;openMenu(false);$('mYamato').onclick()};$('trC').onclick=()=>{$('trE').style.display='none';start('mission')};$('trH').onclick=()=>{$('trE').style.display='none';M.mode='menu';M.tut=false;openMenu(false)};
 {const seg=(a,get,set)=>{const S=()=>document.querySelectorAll('['+a+']').forEach(x=>{const [k,v]=x.getAttribute(a).split(':');x.classList.toggle('sel',get(k)===+v)});S();document.querySelectorAll('['+a+']').forEach(b=>b.onclick=()=>{const [k,v]=b.getAttribute(a).split(':');audioOn();set(k,+v);S()})};seg('data-vol',k=>VOL[k],(k,v)=>VOL.set(k,v));seg('data-acc',k=>ACC[k],(k,v)=>ACC.set(k,v))}
-Object.assign(window.__G,{beep,duck,ACC,CTX,VOL,VOX,MUS,TR,busInit});
+// ---------- 甲板人員：沿用水兵的人形（tools/crew 的骨架與外形），六種工作姿勢，每種一次繪製；彈射官在你按「彈射」時單膝跪地往前指 ----------
+{const im=window.__CV&&__CV.userData.crew;if(im&&im.userData.CR&&CRB.geo)try{
+  const PO={stand:CRB.CL[0](0),walk:CRB.CL[1](.13),
+    wait:{o:[0,0,0],b:{1:[-3,0,0],2:[-6,12,0],3:[-22,0,-14],4:[48,0,0],5:[-22,0,14],6:[48,0,0],7:[2,0,-8],9:[2,0,8]}},
+    signal:{o:[0,0,0],b:{1:[2,0,0],3:[158,0,-22],4:[14,0,0],5:[158,0,22],6:[14,0,0],7:[4,0,-9],9:[-4,0,9]}},
+    shoot:{o:[0,-.42,0],b:{0:[-8,0,0],1:[-16,0,0],2:[14,0,0],3:[42,0,-8],4:[48,0,0],5:[104,0,4],6:[2,0,0],7:[92,0,-6],8:[-92,0,0],9:[6,0,8],10:[-104,0,0],12:[-40,0,0]}},
+    crouch:{o:[0,-.46,.06],b:{0:[-16,0,0],1:[-26,0,0],2:[24,0,0],3:[56,0,-12],4:[34,0,0],5:[62,0,12],6:[28,0,0],7:[104,0,-14],8:[-124,0,0],9:[92,0,14],10:[-118,0,0],11:[22,0,0],12:[24,0,0]}},
+    lso:{o:[0,0,0],b:{1:[-6,-10,0],2:[4,0,0],3:[34,0,-10],4:[112,0,0],5:[150,0,14],6:[12,0,0],7:[10,0,-9],8:[-8,0,0],9:[-6,0,10]}}},
+   PAR=[-1,0,1,1,3,1,5,0,7,0,9,8,10,4,6],J=[[0,.9,0],[0,1.02,0],[0,1.42,0],[-.18,1.355,0],[-.2,1.1,0],[.18,1.355,0],[.2,1.1,0],[-.095,.88,0],[-.1,.48,0],[.095,.88,0],[.1,.48,0],[-.1,.09,0],[.1,.09,0],[-.21,.87,0],[.21,.87,0]],D=Math.PI/180,
+   // 部位顏色與「染背心色」比例：0 皮膚 1 上衣（職務色）2 長褲 3 靴 4 頭盔 5 綁腿 6 背心 9 腰帶
+   PC={0:[.50,.31,.21,0],1:[.92,.92,.92,1],2:[.055,.065,.09,0],3:[.02,.018,.016,0],4:[.95,.95,.95,1],5:[.055,.065,.09,0],6:[1,1,1,1],9:[.04,.04,.035,0]};
+  const src=CRB.geo(2),bp=src.attributes.position,bb=src.attributes.aB,bw=src.attributes.aW,pt=src.attributes.aP,ix=src.index.array;
+  const bake=P=>{const W=[],E=new THREE.Euler();for(let i=0;i<15;i++){const a=P.b[i]||[0,0,0],pa=PAR[i],o=pa<0?[0,.9+P.o[1],P.o[2]]:J[i].map((v,k)=>v-J[pa][k]),m=new THREE.Matrix4().makeRotationFromEuler(E.set(a[0]*D,a[1]*D,a[2]*D,'YZX')).setPosition(...o);W.push(pa<0?m:W[pa].clone().multiply(m))}
+    const S=W.map((m,i)=>m.clone().multiply(new THREE.Matrix4().makeTranslation(-J[i][0],-J[i][1],-J[i][2]))),n=bp.count,p=new Float32Array(n*3),c=new Float32Array(n*3),t=new Float32Array(n),v=V3(),a=V3(),b=V3();
+    for(let i=0;i<n;i++){v.fromBufferAttribute(bp,i);a.copy(v).applyMatrix4(S[bb.getX(i)]);b.copy(v).applyMatrix4(S[bb.getY(i)]);a.lerp(b,bw.getX(i)).toArray(p,i*3);const q=PC[pt.getX(i)]||PC[1];c.set(q.slice(0,3),i*3);t[i]=q[3]}
+    const I=[];for(let i=0;i<ix.length;i+=3){const k=pt.getX(ix[i]);if(k!==7&&k!==8)I.push(ix[i],ix[i+1],ix[i+2])}
+    const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(p,3));G.setAttribute('color',new THREE.BufferAttribute(c,3));G.setAttribute('aT',new THREE.BufferAttribute(t,1));G.setIndex(I);G.computeVertexNormals();G.computeBoundingBox();G.translate(0,-G.boundingBox.min.y,0);return G};
+  const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85});mat.onBeforeCompile=sh=>{sh.vertexShader='attribute float aT;\n'+sh.vertexShader.replace('#include <color_vertex>','#ifdef USE_INSTANCING_COLOR\nvColor=color*mix(vec3(1.),instanceColor,aT);\n#else\nvColor=color;\n#endif')};
+  const G={},put=(k,q)=>(G[k]=G[k]||[]).push(q);im.userData.CR.forEach((q,i)=>{const [,x,,,,cr,job]=q;if(i===0){put('signal',q);put('shoot',q);return}put(cr<1?'crouch':job==='W'&&x<-45?'lso':['wait','stand','walk'][i%3],q)});
+  const grp=new THREE.Group(),m4=new THREE.Matrix4(),qt=new THREE.Quaternion(),col=new THREE.Color();let tri=0;
+  for(const k in G){const g=bake(PO[k]),L=G[k],n=new THREE.InstancedMesh(g,mat,L.length);L.forEach(([c,x,y,z,ry],i)=>{const s=.97+((i*37)%7)*.012;m4.compose(_y1.set(x,y,z),qt.setFromAxisAngle(_Y,ry+(k==='shoot'?0:0)),_y2.set(s,s,s));n.setMatrixAt(i,m4);n.setColorAt(i,col.setHex(c))});n.castShadow=n.receiveShadow=true;n.computeBoundingSphere();n.name='dc_'+k;grp.add(n);tri+=g.index.count/3*L.length}
+  const lod=im.parent;lod.levels[0].object=grp;lod.remove(im);lod.add(grp);__CV.userData.deck={grp,tri,upd(){const a=grp.getObjectByName('dc_signal'),b=grp.getObjectByName('dc_shoot'),go=P.catT>0||(P.state==='cat'&&P.thrAct>.8);a.visible=!go;b.visible=go}};
+}catch(e){console.warn('deck crew',e)}}
+// ---------- 試玩紀錄：只存在這支手機，不會送出；?t=1 的連結＝全新開始＋首頁出現「試玩結果」 ----------
+const PLT={o:null,on:/[?&]t=1/.test(location.search),
+  load(){try{this.o=JSON.parse(localStorage.getItem('skyhawk_plt')||'null')}catch(e){}if(this.on&&!this.o){try{localStorage.removeItem('skyhawk_tut')}catch(e){}/* 只重置訓練，不動戰績與圖鑑 */this.o={v:1,t0:Date.now(),fk:null,fd:null,runs:[],dn:0}}if(this.on){$('mPlt').style.display='';freshMenu()}},
+  T(){return Math.round(((this.o.play||0)+(this.s0?performance.now()-this.s0:0))/1000)},
+  save(){if(this.o)LSS('skyhawk_plt',JSON.stringify(this.o))},
+  go(re){if(!this.o)return;if(!this.s0)this.s0=performance.now();this.o.runs.push({m:stKey(),re:re?1:0,at:this.T(),k:0,r:''});this.save()},
+  ev(k){const o=this.o;if(!o||!o.runs.length)return;const r=o.runs[o.runs.length-1],t=this.T();if(k==='kill'){r.k++;if(o.fk===null)o.fk=t}else if(k==='dodge'){if(o.fd===null)o.fd=t}else if(k==='die')o.dn++;this.save()},
+  end(w){if(!this.o||!this.o.runs.length)return;this.o.runs[this.o.runs.length-1].r=w?'過關':'失敗';this.save()},
+  pause(){if(this.s0){this.o.play=(this.o.play||0)+performance.now()-this.s0;this.s0=0;this.save()}},
+  text(){const o=this.o,f=t=>t===null?'沒有':(t/60|0)+' 分 '+t%60+' 秒',N={train:'訓練',yamato:'大和',mission:'峽谷',arena:'狂暴',combat:'演練',free:'自由',land:'著艦'},tr=o.runs.filter(r=>r.m!=='train');return '【怒海雄鷹 試玩結果】v0.56\n第一次擊落：'+f(o.fk)+'\n第一次躲過飛彈：'+f(o.fd)+'\n3 分鐘內兩件都做到：'+(o.fk!==null&&o.fd!==null&&Math.max(o.fk,o.fd)<=180?'是':'否')+'\n訓練後自己又玩了幾局：'+tr.length+'\n總遊玩：'+f(this.T())+'　墜毀 '+o.dn+' 次\n順序：'+o.runs.map(r=>N[r.m]+(r.r?'（'+r.r+'）':'')).join(' → ')},
+  show(){const t=this.text();$('pltT').textContent=t;$('pltP').style.display='flex'}};
+PLT.load();if(/[?&]t=0/.test(location.search))try{localStorage.removeItem('skyhawk_plt')}catch(e){}   // ?t=0 清掉試玩紀錄
+document.addEventListener('visibilitychange',()=>{if(PLT.o){if(document.hidden)PLT.pause();else if(M.mode!=='menu')PLT.s0=performance.now()}});
+$('mPlt').onclick=()=>PLT.show();$('pltX').onclick=()=>{$('pltP').style.display='none'};$('pltC').onclick=async()=>{const T=PLT.text();let ok=false;if(navigator.share&&/Mobi|iPhone|Android/.test(navigator.userAgent))try{await navigator.share({text:T});ok=true}catch(e){if(e&&e.name==='AbortError')return}if(!ok)try{await navigator.clipboard.writeText(T);ok=true}catch(e){const q=document.createElement('textarea');q.value=T;document.body.appendChild(q);q.select();ok=document.execCommand('copy');q.remove()}$('pltC').textContent=ok?'已複製，貼回給朋友':'請長按上面的字複製'};
+Object.assign(window.__G,{PLT,beep,duck,ACC,CTX,VOL,VOX,MUS,TR,busInit});
 /*==FIRST_END==*/
