@@ -24,4 +24,4 @@ for(const name of list){const C=Y.cases[name];if(!C){console.log('沒有情境',
   const J={name,label:C.label,dt:rec.dt,n,clock:C.clock||null,G:Array.from(G).map(v=>+v.toFixed(3)),ev:rec.ev.map(e=>({t:e.t,type:e.type,b:e.b})),bodies:bs,us,o};
   fs.writeFileSync(path.join(OUT,name+'.json'),JSON.stringify(J));res[name]={dur:rec.dur,us:+us.toFixed(1),mr:+mr.toFixed(1),mt:+mt.toFixed(1),flood:Math.round(mf),r90,ev:cnt,nb:rec.nb};
   if(png)cp.execFileSync('python3',[path.join(__dirname,'plot.py'),path.join(OUT,name+'.json'),path.join(OUT,name+'.png')],{stdio:'inherit'})}
-fs.writeFileSync(path.join(OUT,'summary.json'),JSON.stringify(res,null,1));
+{let old={};try{old=JSON.parse(fs.readFileSync(path.join(OUT,'summary.json'),'utf8'))}catch(e){}fs.writeFileSync(path.join(OUT,'summary.json'),JSON.stringify(Object.assign(old,res),null,1))}   // 只跑部分情境時保留其他情境的結果

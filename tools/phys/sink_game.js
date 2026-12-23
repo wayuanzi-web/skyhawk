@@ -13,18 +13,35 @@ const SPHN=['遠景全景','低角海面長焦','斷口特寫','艉段仰拍','�
 const _spq=new THREE.Quaternion(),_spv=V3(),_spv2=V3(),_spv3=V3(),_spm=new THREE.Matrix4(),_spm2=new THREE.Matrix4(),_spe=new THREE.Euler(),_spF=new Float32Array(16),_spK=new Float32Array(8),_spG=new Float32Array(6);
 // ---------- 1) 遊戲中的即時物理 ----------
 function sphLiveFor(S){if(S!==YM.bb||VW.on)return null;if(!SPH.live){SPH.live=YPH.create({tc:SPH.tcGame,lock3:1,v0:0,name:'game',torpA:7,torpY:-3},[]);SPH.live.acc=0;SPH.live.hold=0;S.sph=1}return SPH.live}
-function sphHitLive(S,w,lp){const L=sphLiveFor(S);if(!L||w==='gun')return;const m={hpn:'torp',bomb:'bomb',agm:'agm',near:'near',torp:'torp'}[w];if(m)L.hit(m,lp.x,lp.y,lp.z)}
+// v0.54 遊戲規則（只在遊戲中的即時物理套用；史實情境與 yphys.js 不動）：
+//   反向注水艙容量用完（2,000 m³）就不再扶正 → 同舷魚叉打得沉；炸彈火勢 ×0.5、每座彈藥庫旁總火勢 ≤1.8、燒久一點 → 殉爆最快約 100 秒
+// 打法表驗證：test/cine/phys_play.js（直接讀下面這段，數字改了會跟著測）
+/*==SPHG_BEGIN==*/
+const SPHG={cf:2000,bomb:.5,sum:1.8,tf:1500};
+function sphRuleHit(St,MAGS,w,n0){for(let i=St.F.length-1;i>=n0;i--){const F=St.F[i];if(w==='bomb')F.s*=SPHG.bomb;F.tf+=SPHG.tf;
+    for(const m of MAGS){const k=f=>{const d=f.z<m[1]?m[1]-f.z:f.z>m[2]?f.z-m[2]:0;return d<15?1/(1+d/6):0},wf=k(F);if(wf<=0)continue;let s=0;for(const q of St.F)if(q!==F)s+=q.s*k(q);F.s=Math.max(0,Math.min(F.s,(SPHG.sum-s)/wf))}}}
+function sphRuleStep(St){if((St.cfV||0)>=SPHG.cf)St.o.cf=0}
+/*==SPHG_END==*/
+function sphHitLive(S,w,lp){const L=sphLiveFor(S);if(!L||w==='gun')return;const m={hpn:'torp',bomb:'bomb',agm:'agm',near:'near',torp:'torp'}[w];if(!m)return;const n0=L.S.F.length;L.hit(m,lp.x,lp.y,lp.z);if(m==='bomb'||m==='agm')sphRuleHit(L.S,YPH.MAGS,w,n0)}
+// 距翻覆（0–1）：最低的甲板邊緣還剩多少乾舷、橫傾離 35° 多近，取較危險的；進水不到 1.5 萬 t 時最多 95%
+let SPHPT=null;
+function sphDanger(){const L=SPH.live;if(!L)return 0;const b=L.main();if(!b)return 1;if(!SPHPT){const M=YPH.model();SPHPT=[];for(let z=-120;z<=120;z+=40){let i=M.Z.findIndex((q,k)=>z<M.E[k+1]);if(i<0)i=M.Z.length-1;SPHPT.push([0,M.YD[i],z,.3]);if(Math.abs(z)>70)for(const s of [-1,1])SPHPT.push([s*M.RM[i],M.YD[i],z,.8])}}
+  const R=b.R,c=b.gc;let m=1;for(const [x,y,z,o] of SPHPT)m=Math.min(m,(b.X[1]+R[3]*(x-c[0])+R[4]*(y-c[1])+R[5]*(z-c[2])+o)/(y+o));
+  const q=Math.min(1,Math.max(1-Math.max(0,m),Math.abs(L.roll())/35,L.hold>0?.95:0));return L.flood()<15000?Math.min(.95,q):q}
+// 沉沒的主因（結算、圖鑑）：彈藥庫（哪一座）或進水（哪一舷、是不是艦艉）
+function sphCause(S,why){const L=SPH.live,mi=L?L.S.MG.findIndex(q=>q.st):-1;if(why==='mag'||mi>=0){let i=mi;if(i<0){const h=(S.hits||[]).slice().reverse().find(h=>h.zone==='turret'||h.zone==='mag'),z=h?h.lp.z:-27;i=z<-38?0:z<20?1:2}return 'mag'+(i+1)}
+  const H=(S.hits||[]).filter(h=>h.w==='hpn'||h.w==='near'),st=H.filter(h=>h.w==='hpn'&&h.lp.z>52).length,n=H.filter(h=>h.w==='hpn').length;if(n&&st>n/2)return 'stern';return S.roll>=0?'capR':'capL'}
 function sphPoseLive(S){const L=SPH.live;if(!L)return;const b=L.main();if(!b)return;const R=b.R,g=b.gc;
   S.roll=L.roll(b)*Math.PI/180;S.pitch=-L.trim(b)*Math.PI/180;const ty=b.X[1]-(R[3]*g[0]+R[4]*g[1]+R[5]*g[2]),tz=b.X[2]-(R[6]*g[0]+R[7]*g[1]+R[8]*g[2])-g[2]*0;S.sinkY=-ty;S.sinkZ=0;
   const p=L.side(-1),s=L.side(1),c=L.side(0);S.flL=Math.min(100,(p+c*.5)/150);S.flR=Math.min(100,(s+c*.5)/150)}
 function sphLive(dt){const S=YM.bb,L=SPH.live;if(!L||!S||S.cap===3&&!SPH.pend)return;
-  L.acc+=dt;let n=0;while(L.acc>=1/60&&n<6){L.step(1);L.acc-=1/60;n++}if(n===6)L.acc=0;
+  L.acc+=dt;let n=0;while(L.acc>=1/60&&n<6){L.step(1);sphRuleStep(L.S);L.acc-=1/60;n++}if(n===6)L.acc=0;
   if(SPH.pend){sphPoseLive(S);ymXf(S);sphPendTick();return}
   if(!S.alive)return;sphPoseLive(S);ymXf(S);
   // 判定沉沒
   const fl=L.flood(),Sx=L.S,crk=!!(Sx.cr||Sx.J.length||Sx.magN),rl=Math.abs(L.roll()),deep=L.deckUnder()&&fl>=15000;
   if(deep||rl>35)L.hold+=dt;else L.hold=Math.max(0,L.hold-dt*.5);
-  if(crk||L.hold>3||Sx.B.length>1){S.rollDir=Math.sign(S.roll)||1;ymSink(S,crk?'crack':'phys')}}
+  if(crk||L.hold>3||Sx.B.length>1){YM.st.cause=sphCause(S,crk&&Sx.magN?'mag':'');S.rollDir=Math.sign(S.roll)||1;ymSink(S,crk?'crack':'phys')}}
 // ---------- 2) 錄製（Worker＋分幀）----------
 let SPHW=null;
 function sphWorker(){if(SPHW!==null)return SPHW;try{const src=YPHYS_INIT.toString()+'\nvar YPH=YPHYS_INIT();\n'+CREWSIM_INIT.toString()+'\nvar CRS=CREWSIM_INIT(YPH,'+JSON.stringify(CREWH)+');\nonmessage=function(e){var d=e.data,R=YPH.recorder(d.o,d.hits,d.snap,20),n=0;while(!R.run(1200)){n++;postMessage({prog:R.steps})}var r=R.rec,T=[r.P.buffer,r.K.buffer,r.W.buffer,r.G.buffer,r.fl.buffer];r.tr0=d.tr0;try{var C=CRS.begin(r);while(!C.run(500));var c=r.crew=C.crew;T.push(c.P.buffer,c.Q.buffer,c.C.buffer,c.FP.buffer,c.look.buffer)}catch(e){r.crew=null;r.crewErr=String(e)}postMessage({id:d.id,rec:r},T)};';
@@ -226,7 +243,7 @@ function sphPlay(S,rec,meta){const tp0=performance.now();meta=meta||{};const sho
   P.caps=sphCaps(rec,E,meta.clock);if(E.d0<1e8){P.caps=P.caps.filter(c=>c[0]<E.d0-1);P.caps.push([E.d0+.4,meta.clock?'沉沒後　冬月、雪風、初霜救起 269 名生還者':'沉沒後　驅逐艦救起生還者',6],[E.d0+7,meta.clock?'大和乘員約 3,300 人':'',4])}P.shots=sphShots(rec,E);
   if(meta.title)P.caps.unshift([0,meta.title,3.2]);
   S.sphPlan=P;S.sinkP=P;S.sinkPlan=P;S.cap=3;S.capT=0;S.alive=false;if(S.wake)S.wake.visible=false;
-  P.how=sphHow(rec,mr);if(S===YM.bb&&YM.st&&!VW.on)YM.st.how=P.how;P.prepMs=performance.now()-tp0;SINKCIN.play(S,P);P.startMs=performance.now()-tp0;return P}
+  {let sg=mr;for(let f=0;f<rec.n;f++)if(Math.abs(rec.G[f*6])>=60){sg=rec.G[f*6];break}P.how=sphHow(rec,sg)}/* 舷別看第一次翻過 60° 的方向；翻過 180° 後正負號會跳 */if(S===YM.bb&&YM.st&&!VW.on)YM.st.how=P.how;P.prepMs=performance.now()-tp0;SINKCIN.play(S,P);P.startMs=performance.now()-tp0;return P}
 // 擊沉方式（結算頁）：依錄製結果
 function sphHow(rec,mr){const has=t=>rec.ev.some(e=>e.type===t),parts=rec.bodies.filter(b=>b&&b.kind!=='turret'&&b.t1<0).length,mg=rec.ev.filter(e=>e.type==='mag').map(e=>e.id.replace('M',''));const o=[];
   if(has('keelBlast'))o.push('龍骨下爆炸');if(has('capsize'))o.push((mr<0?'左':'右')+'舷翻覆');else if(!mg.length&&!has('split'))o.push('進水沉沒');if(mg.length)o.push(mg[0]+'番彈藥庫殉爆');if(parts>1)o.push('艦體斷成 '+parts+' 段');return o.join('・')+'（物理）'}
@@ -247,7 +264,7 @@ function sphReset(){SPH.live=null;SPH.pend=null;SPH.active=false;SPH.t=0;if(YM.b
 {const _cb=ymCinBusy;ymCinBusy=function(){return !!SPH.pend||_cb()}}
 {const _r=ymReset;ymReset=function(){sphReset();return _r.apply(this,arguments)}}
 {const _u=updYM;updYM=function(dt){_u.apply(this,arguments);if(YM.on)sphLive(dt)}}
-{const _m=ymMag;ymMag=function(S){if(S===YM.bb&&SPH.live&&!S.magd&&!S.sinkP&&!VW.on){S.magd=1;S.alive=false;YM.st.how=YM.st.how?YM.st.how+'後彈藥庫殉爆':'彈藥庫殉爆';for(const u of S.gu)u.alive=false;if(sinkStart(S,'mag')){say('彈藥庫殉爆！大和爆沉！',6);return}}return _m.apply(this,arguments)}}
+{const _m=ymMag;ymMag=function(S){if(S===YM.bb&&!S.magd&&YM.st&&!VW.on)YM.st.cause=sphCause(S,'mag');if(S===YM.bb&&SPH.live&&!S.magd&&!S.sinkP&&!VW.on){S.magd=1;S.alive=false;YM.st.how=YM.st.how?YM.st.how+'後彈藥庫殉爆':'彈藥庫殉爆';for(const u of S.gu)u.alive=false;if(sinkStart(S,'mag')){say('彈藥庫殉爆！大和爆沉！',6);return}}return _m.apply(this,arguments)}}
 // 錄製進行中：每幀推進（遊戲暫停或模型庫時也要）
 {const _f=SINKCIN.upd.bind(SINKCIN);SINKCIN.upd=function(dt){if(SPH.pend)sphPendTick();return _f(dt)}}
 queueMicrotask(()=>{if(typeof SINKS!=='undefined')SINKS.bb=SPHDEF});

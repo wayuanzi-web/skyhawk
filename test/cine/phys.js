@@ -11,7 +11,7 @@ if(on('static')){const Y=require(path.join(R,'tools/phys/yphys.js'));const ex=t=
   const S=JSON.parse(fs.readFileSync(path.join(R,'out/phys/summary.json'),'utf8')||'{}');const has=(k,t)=>S[k]&&S[k].ev&&S[k].ev[t]>0;
   if(Object.keys(S).length>=8){ok(S.hist.r90>0&&has('hist','mag'),'史實：翻覆＋殉爆',{r90:S.hist.r90});ok(has('bow2','crackStart')&&has('bow2','split')&&has('bow2','breakDone'),'艏兩舷：起裂→分段→撕離');ok(S.stern2.r90>0,'艉兩舷：側翻');ok(S.one.r90>0&&S.one.r90<S.hist.r90,'單舷：比史實更快翻覆',{one:S.one.r90});
     ok(has('keel1','crackStart')&&has('keel1','crackArrest')&&!has('keel1','split'),'龍骨下 1 發：只裂');ok(has('keel2','split')&&has('keel2','breakDone'),'龍骨下 2 發：斷背');ok(Math.abs(S.light.mr)<9&&S.light.flood<15000,'輕傷：不沉',{mr:S.light.mr});ok(has('mag2','mag')&&S.mag2.nb>=5,'二番直擊：瞬間斷段',{nb:S.mag2.nb})}
-  else console.log('（先跑 node tools/phys/run_case.js 產生 out/phys/summary.json）')}
+  else ok(false,'summary.json 缺情境（先跑 node tools/phys/run_case.js）',Object.keys(S))}
 if(on('game')||on('viewer')){const {open}=require('../lib');const boot=async()=>{const o=await open({viewport:{width:844,height:390},hasTouch:true,isMobile:true});await o.p.waitForFunction(()=>window.__G&&__G.PARTS&&__G.YM.bb.lods,null,{timeout:120000});return o};
   const SET={
     port6:`for(const z of [-60,-30,0,30,60,-45])G.ymHit(S,'hpn',new T(-18.5,1.6,z))`,
