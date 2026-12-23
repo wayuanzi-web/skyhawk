@@ -1,8 +1,8 @@
 // ---------- 水兵：程式產生的人形（15 根骨、三級細節）＋動作貼圖（17 種動作 × 32 格）----------
 const CRB={};
 // 跟著畫面上的海面起伏：和海水補片讀同一張 GPU 高度圖（OCEAN 的 ocnH）＋同一組湧浪
-const CRSEA=`uniform float uT,uAmp,uHt;\n${SEAW}\n${OCEAN.GLH}\nfloat crSea(vec2 p){float sr=length(p-cameraPosition.xz)/max(uAmp,.001);return ocnH(p)+(uAmp>0.?seaWave(p,uT,uHt*(1.-smoothstep(vec4(.55),vec4(1.),sr/vec4(74.4,47.3,31.5,19.2)))).x:0.);}`;
-const crSeaU=sh=>{const u=sh.uniforms;u.uT=SEAU.uT;u.uAmp=SEAU.uAmp;u.uHt=SEAU.uHt;u.tOcS=OCEAN.GLU.tOcS;u.uOcC=OCEAN.GLU.uOcC};
+const CRSEA=`uniform float uT,uAmp,uHt;\n${SEAW}\n${OCEAN.GLH}\nuniform vec2 uOcB;\nfloat crO(vec2 p){vec2 u=(p-uOcC.xy)*uOcC.z+.5,b=min(u,1.-u);float f=smoothstep(0.,.09,min(b.x,b.y))*uOcC.w;if(f<=0.)return 0.;vec4 s=texture2D(tOcS,u);float h=(s.r+s.g)*(1.+uOcB.x*smoothstep(70.,360.,length(u-.5)*uOcB.y)),a=abs(h),k=max(a-2.5,0.);return sign(h)*(min(a,2.5)+k/(1.+k*.4))*f;}\nfloat crSea(vec2 p){float sr=length(p-cameraPosition.xz)/max(uAmp,.001);return crO(p)+(uAmp>0.?seaWave(p,uT,uHt*(1.-smoothstep(vec4(.55),vec4(1.),sr/vec4(74.4,47.3,31.5,19.2)))).x:0.);}`;
+const crSeaU=sh=>{const u=sh.uniforms;u.uT=SEAU.uT;u.uAmp=SEAU.uAmp;u.uHt=SEAU.uHt;u.tOcS=OCEAN.GLU.tOcS;u.uOcC=OCEAN.GLU.uOcC;u.uOcB=OCEAN.GLU.uOcB};
 {const NB=15,NFm=32,D=Math.PI/180,s=Math.sin,c=Math.cos,T2=Math.PI*2;
 // 骨：0 骨盆 1 胸 2 頭 3 左上臂 4 左前臂 5 右上臂 6 右前臂 7 左大腿 8 左小腿 9 右大腿 10 右小腿 11 左腳 12 右腳 13 左手 14 右手
 const PAR=[-1,0,1,1,3,1,5,0,7,0,9,8,10,4,6],J=[[0,.9,0],[0,1.02,0],[0,1.42,0],[-.18,1.355,0],[-.2,1.1,0],[.18,1.355,0],[.2,1.1,0],[-.095,.88,0],[-.1,.48,0],[.095,.88,0],[.1,.48,0],[-.1,.09,0],[.1,.09,0],[-.21,.87,0],[.21,.87,0]];
@@ -76,7 +76,7 @@ const POS=`
 CRB.mat=()=>{const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9,metalness:0,envMapIntensity:.7});m.onBeforeCompile=sh=>{sh.uniforms.uBn={value:CRB.tex};crSeaU(sh);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+HEAD).replace('#include <beginnormal_vertex>',NRM).replace('#include <begin_vertex>',POS);
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCC;varying vec2 vCW;varying vec3 vCP;').replace('#include <color_fragment>',`#include <color_fragment>
-   {float fo=sin(vCP.y*70.+sin(vCP.x*40.)*2.)*sin(vCP.x*52.+vCP.z*47.+vCP.y*18.);diffuseColor.rgb=vCC*(vCW.y>.5?1.+.13*fo:1.);
+   {float fo=sin(vCP.y*70.+sin(vCP.x*40.)*2.)*sin(vCP.x*52.+vCP.z*47.+vCP.y*18.);diffuseColor.rgb=vCC*(vCW.y>.5?1.+.055*fo:1.);
     if(vCW.y<.5&&vCP.y>0.){}}`).replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(roughness,.32,vCW.x);if(vCW.y<.5)roughnessFactor*=.75;')};m.customProgramCacheKey=()=>'crew1';return m};
 }
 // ---------- 漂浮物幾何：0 圓木 1 吊床捲 2 柔道墊 3 木箱 4 救生圈 5 油桶 6 木板（一個幾何，依型別收合）----------
@@ -94,7 +94,7 @@ function crFloatMat(){const m=new THREE.MeshStandardMaterial({color:0xffffff,rou
    .replace('#include <beginnormal_vertex>','vec3 objectNormal=crQ(iQ,normal);').replace('#include <begin_vertex>','vec3 pI=iP.xyz;if(iL.w>.5)pI.y+=crSea(pI.xz);vec3 transformed=abs(aK-iL.x)<.5?pI+crQ(iQ,position*iP.w):pI;vCC=.5*aC*(.8+.4*iL.y)*(1.-.6*iL.z);');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCC;').replace('#include <color_fragment>','diffuseColor.rgb=vCC;')};m.customProgramCacheKey=()=>'crewF1';return m}
 // 貼地暗影（甲板）／水面泡沫圈（海上）：一次繪製的方片
-function crDiscMat(){return new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,uniforms:Object.assign({uS:{value:.8}},{uT:SEAU.uT,uAmp:SEAU.uAmp,uHt:SEAU.uHt,tOcS:OCEAN.GLU.tOcS,uOcC:OCEAN.GLU.uOcC}),vertexShader:`attribute vec4 iP,iQ,iL;\n${CRSEA}\nvarying vec2 vU;varying vec4 vL;vec3 crQ(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
+function crDiscMat(){return new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,uniforms:Object.assign({uS:{value:.8}},{uT:SEAU.uT,uAmp:SEAU.uAmp,uHt:SEAU.uHt,tOcS:OCEAN.GLU.tOcS,uOcC:OCEAN.GLU.uOcC,uOcB:OCEAN.GLU.uOcB}),vertexShader:`attribute vec4 iP,iQ,iL;\n${CRSEA}\nvarying vec2 vU;varying vec4 vL;vec3 crQ(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
   void main(){vU=position.xz;vL=iL;vec3 p=iP.xyz+crQ(iQ,position*iP.w);if(iL.x>.5)p.y+=crSea(p.xz);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
   fragmentShader:`varying vec2 vU;varying vec4 vL;uniform float uS;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
   void main(){float r=length(vU);if(r>1.)discard;if(vL.x<.5){gl_FragColor=vec4(0.,0.,0.,vL.y*(1.-r)*(1.-r));}else{float t=vL.z,w=n(vU*7.+vL.w*9.+t*.7)*.6+n(vU*17.-t)*.4,q=fract(t*.33+vL.w),rg=smoothstep(.13,.0,abs(r-q))*(1.-q)*.8,core=smoothstep(.62,.12,r)*smoothstep(.4,.75,w);gl_FragColor=vec4(vec3(.78,.84,.87)*uS,clamp(core*.75+rg*smoothstep(.3,.7,w),0.,1.)*vL.y);}

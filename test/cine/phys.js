@@ -32,7 +32,7 @@ if(on('game')||on('viewer')){const {open}=require('../lib');const boot=async()=>
       // 跳過 → 結算
       C.skip();G.M.paused=true;G.run(4);o.vis=S.root.visible;o.result=document.getElementById('result').style.display==='flex';return o},SET[k]);
     console.log(k,JSON.stringify(r));ok(!r.err&&r.mode==='phys','遊戲 '+k+'：判定沉沒並播放物理過場',r.err?r:{i:r.i,how:r.how});if(r.err){await b.close();continue}
-    ok(r.dur>=60&&r.dur<=100.01,'遊戲 '+k+'：完整版片長 60–100 s',r.dur);ok(r.start<500,'遊戲 '+k+'：過場開場同步時間 <0.5 s（剪輯＋導演＋第一幀姿態）',{prep:r.prep,start:r.start});ok(r.cams>=9&&r.shots>=4,'遊戲 '+k+'：導演＋8 種鏡頭',{cams:r.cams,shots:r.shots});ok(!r.camBad.length,'遊戲 '+k+'：鏡頭全程有效',r.camBad);
+    ok(r.dur>=60&&r.dur<=146,'遊戲 '+k+'：完整版片長 60–146 s（含船員鏡頭與尾聲）',r.dur);ok(r.start<500,'遊戲 '+k+'：過場開場同步時間 <0.5 s（剪輯＋導演＋第一幀姿態）',{prep:r.prep,start:r.start});ok(r.cams>=9&&r.shots>=4,'遊戲 '+k+'：導演＋8 種鏡頭',{cams:r.cams,shots:r.shots});ok(!r.camBad.length,'遊戲 '+k+'：鏡頭全程有效',r.camBad);
     ok(r.scrub,'遊戲 '+k+'：拖時間軸前跳／回跳／播放一致');if(r.lamp)ok(r.lamp[0]===0&&(r.lamp[1]===r.lamp[3]||r.lamp[4]<1.6)&&r.lamp[2]===0,'遊戲 '+k+'：停電 ymLamp(0)、往回拖恢復',r.lamp);
     ok(!r.vis&&r.result,'遊戲 '+k+'：跳過後結算');ok(!errs.length,'遊戲 '+k+'：頁面錯誤 0',errs.slice(0,3));await b.close()}
   if(on('viewer')){const {b,p,errs}=await boot();await p.evaluate(()=>__G.vwOpen('menu','bb'));await p.waitForFunction(()=>__G.VW.rdy,null,{timeout:120000});

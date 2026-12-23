@@ -187,7 +187,7 @@ body.skon .btn,body.skon #thr,body.skon #thrLbl,body.skon #col,body.skon #stickB
     <div class="tag"><span class="dot"></span>CVN-09 ◆ 第七艦載機聯隊 ◆ <b>機密</b></div>
     <h1 class="logo">怒海雄鷹</h1>
     <div class="logoE">OPERATION&nbsp;SEA&nbsp;HAWK</div>
-    <div class="sub">試飛版 0.48 ｜ F/A-18E 超級大黃蜂</div>
+    <div class="sub">試飛版 0.49 ｜ F/A-18E 超級大黃蜂</div>
     <div class="sl" style="margin-top:12px">作戰難度 / DIFFICULTY</div>
     <div class="seg diff"><button class="mb sel" data-d="0">簡單</button><button class="mb" data-d="1">普通</button><button class="mb" data-d="2">擬真</button></div>
     <div class="hLinks"><button class="mb ghost" id="mSet">⚙ 設定</button><button class="mb ghost" id="mHelp">操作說明</button><button class="mb ghost" id="mStat">★ 戰績</button><button class="mb ghost" id="mView">◈ 模型庫<small>　戰艦・飛機 3D</small></button></div>
@@ -3579,6 +3579,9 @@ function sphEdit(rec,short){const n=rec.n,dt=rec.dt,K=rec.K,nb=rec.nbMax,G=rec.G
     for(let g=0;g<40&&dur()>hi2-4;g++){let bi=-1,bl=0;for(let i=0;i<segs.length;i++){const s=segs[i];if(s.sp>=8&&!s.skip&&s.r1-s.r0>4&&!(lo&&lo.t>=s.r0&&lo.t<=s.r1)&&s.r1-s.r0>bl){bl=s.r1-s.r0;bi=i}}if(bi<0)break;
       const s=segs[bi],a={r0:s.r0,r1:s.r0+.8,sp:s.sp,cut:s.cut,cap:s.cap},c={r0:s.r1-.8,r1:s.r1,sp:s.sp,cut:1,cap:'',skip:1};segs.splice(bi,1,a,c)}
     for(const s of segs)if(s.sp>=8&&dur()<lo2)s.sp=4;for(const s of segs)if(s.sp>=4&&dur()<lo2)s.sp=2;for(const s of segs)if(s.sp>=2&&dur()<lo2)s.sp=1.2;for(const s of segs)if(s.sp>1&&dur()<lo2)s.sp=1;
+    if(CW.length)for(let g=0;g<24&&dur()>hi2;g++){// 還太長：沒有關鍵事件、也不是船員鏡頭的長段改跳剪
+      let bi=-1,bl=4.5;for(let i=0;i<segs.length;i++){const s=segs[i],L=(s.r1-s.r0)/s.sp;if(L<=bl||s.sp<1||CW.some(w=>w.t1>s.r0+1&&w.t0<s.r1-1)||near((s.r0+s.r1)/2/dt,KEY,(s.r1-s.r0)/2+1,(s.r1-s.r0)/2+1)||(lo&&lo.t>=s.r0&&lo.t<=s.r1))continue;bl=L;bi=i}if(bi<0)break;
+      const s=segs[bi],h=Math.max(1,Math.min(bl/2-.4,(bl-(dur()-hi2))/2))*s.sp;segs.splice(bi,1,{r0:s.r0,r1:s.r0+h,sp:s.sp,cut:s.cut,cap:s.cap},{r0:s.r1-h,r1:s.r1,sp:s.sp,cut:1,cap:''})}
     for(let g=0;g<20&&dur()>hi2;g++){const last=segs[segs.length-1];if(last.r1-last.r0>1.5)last.r1-=Math.min(last.r1-last.r0-1,(dur()-hi2)*last.sp);else segs.pop()}}
   // 跳剪字幕「約 N 分鐘後」（進水時鐘）
   const tfAt=r=>{YPH.glob(rec,r,_spG);return _spG[4]};for(let i=1;i<segs.length;i++){const s=segs[i];if(!s.cut)continue;const m=(tfAt(s.r0)-tfAt(segs[i-1].r1))/60;s.cap=m>=1.5?'約 '+Math.round(m)+' 分鐘後':m>=.25?'片刻之後':'';}
@@ -5812,8 +5815,8 @@ const CREWH={"NZ":526,"NX":80,"z0":-131.5,"x0":-20,"cs":0.5,"b64":"AAAAAAAAAAAAA
 // ---------- 水兵：程式產生的人形（15 根骨、三級細節）＋動作貼圖（17 種動作 × 32 格）----------
 const CRB={};
 // 跟著畫面上的海面起伏：和海水補片讀同一張 GPU 高度圖（OCEAN 的 ocnH）＋同一組湧浪
-const CRSEA=`uniform float uT,uAmp,uHt;\n${SEAW}\n${OCEAN.GLH}\nfloat crSea(vec2 p){float sr=length(p-cameraPosition.xz)/max(uAmp,.001);return ocnH(p)+(uAmp>0.?seaWave(p,uT,uHt*(1.-smoothstep(vec4(.55),vec4(1.),sr/vec4(74.4,47.3,31.5,19.2)))).x:0.);}`;
-const crSeaU=sh=>{const u=sh.uniforms;u.uT=SEAU.uT;u.uAmp=SEAU.uAmp;u.uHt=SEAU.uHt;u.tOcS=OCEAN.GLU.tOcS;u.uOcC=OCEAN.GLU.uOcC};
+const CRSEA=`uniform float uT,uAmp,uHt;\n${SEAW}\n${OCEAN.GLH}\nuniform vec2 uOcB;\nfloat crO(vec2 p){vec2 u=(p-uOcC.xy)*uOcC.z+.5,b=min(u,1.-u);float f=smoothstep(0.,.09,min(b.x,b.y))*uOcC.w;if(f<=0.)return 0.;vec4 s=texture2D(tOcS,u);float h=(s.r+s.g)*(1.+uOcB.x*smoothstep(70.,360.,length(u-.5)*uOcB.y)),a=abs(h),k=max(a-2.5,0.);return sign(h)*(min(a,2.5)+k/(1.+k*.4))*f;}\nfloat crSea(vec2 p){float sr=length(p-cameraPosition.xz)/max(uAmp,.001);return crO(p)+(uAmp>0.?seaWave(p,uT,uHt*(1.-smoothstep(vec4(.55),vec4(1.),sr/vec4(74.4,47.3,31.5,19.2)))).x:0.);}`;
+const crSeaU=sh=>{const u=sh.uniforms;u.uT=SEAU.uT;u.uAmp=SEAU.uAmp;u.uHt=SEAU.uHt;u.tOcS=OCEAN.GLU.tOcS;u.uOcC=OCEAN.GLU.uOcC;u.uOcB=OCEAN.GLU.uOcB};
 {const NB=15,NFm=32,D=Math.PI/180,s=Math.sin,c=Math.cos,T2=Math.PI*2;
 // 骨：0 骨盆 1 胸 2 頭 3 左上臂 4 左前臂 5 右上臂 6 右前臂 7 左大腿 8 左小腿 9 右大腿 10 右小腿 11 左腳 12 右腳 13 左手 14 右手
 const PAR=[-1,0,1,1,3,1,5,0,7,0,9,8,10,4,6],J=[[0,.9,0],[0,1.02,0],[0,1.42,0],[-.18,1.355,0],[-.2,1.1,0],[.18,1.355,0],[.2,1.1,0],[-.095,.88,0],[-.1,.48,0],[.095,.88,0],[.1,.48,0],[-.1,.09,0],[.1,.09,0],[-.21,.87,0],[.21,.87,0]];
@@ -5887,7 +5890,7 @@ const POS=`
 CRB.mat=()=>{const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9,metalness:0,envMapIntensity:.7});m.onBeforeCompile=sh=>{sh.uniforms.uBn={value:CRB.tex};crSeaU(sh);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+HEAD).replace('#include <beginnormal_vertex>',NRM).replace('#include <begin_vertex>',POS);
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCC;varying vec2 vCW;varying vec3 vCP;').replace('#include <color_fragment>',`#include <color_fragment>
-   {float fo=sin(vCP.y*70.+sin(vCP.x*40.)*2.)*sin(vCP.x*52.+vCP.z*47.+vCP.y*18.);diffuseColor.rgb=vCC*(vCW.y>.5?1.+.13*fo:1.);
+   {float fo=sin(vCP.y*70.+sin(vCP.x*40.)*2.)*sin(vCP.x*52.+vCP.z*47.+vCP.y*18.);diffuseColor.rgb=vCC*(vCW.y>.5?1.+.055*fo:1.);
     if(vCW.y<.5&&vCP.y>0.){}}`).replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(roughness,.32,vCW.x);if(vCW.y<.5)roughnessFactor*=.75;')};m.customProgramCacheKey=()=>'crew1';return m};
 }
 // ---------- 漂浮物幾何：0 圓木 1 吊床捲 2 柔道墊 3 木箱 4 救生圈 5 油桶 6 木板（一個幾何，依型別收合）----------
@@ -5905,7 +5908,7 @@ function crFloatMat(){const m=new THREE.MeshStandardMaterial({color:0xffffff,rou
    .replace('#include <beginnormal_vertex>','vec3 objectNormal=crQ(iQ,normal);').replace('#include <begin_vertex>','vec3 pI=iP.xyz;if(iL.w>.5)pI.y+=crSea(pI.xz);vec3 transformed=abs(aK-iL.x)<.5?pI+crQ(iQ,position*iP.w):pI;vCC=.5*aC*(.8+.4*iL.y)*(1.-.6*iL.z);');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCC;').replace('#include <color_fragment>','diffuseColor.rgb=vCC;')};m.customProgramCacheKey=()=>'crewF1';return m}
 // 貼地暗影（甲板）／水面泡沫圈（海上）：一次繪製的方片
-function crDiscMat(){return new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,uniforms:Object.assign({uS:{value:.8}},{uT:SEAU.uT,uAmp:SEAU.uAmp,uHt:SEAU.uHt,tOcS:OCEAN.GLU.tOcS,uOcC:OCEAN.GLU.uOcC}),vertexShader:`attribute vec4 iP,iQ,iL;\n${CRSEA}\nvarying vec2 vU;varying vec4 vL;vec3 crQ(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
+function crDiscMat(){return new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,uniforms:Object.assign({uS:{value:.8}},{uT:SEAU.uT,uAmp:SEAU.uAmp,uHt:SEAU.uHt,tOcS:OCEAN.GLU.tOcS,uOcC:OCEAN.GLU.uOcC,uOcB:OCEAN.GLU.uOcB}),vertexShader:`attribute vec4 iP,iQ,iL;\n${CRSEA}\nvarying vec2 vU;varying vec4 vL;vec3 crQ(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
   void main(){vU=position.xz;vL=iL;vec3 p=iP.xyz+crQ(iQ,position*iP.w);if(iL.x>.5)p.y+=crSea(p.xz);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
   fragmentShader:`varying vec2 vU;varying vec4 vL;uniform float uS;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
   void main(){float r=length(vU);if(r>1.)discard;if(vL.x<.5){gl_FragColor=vec4(0.,0.,0.,vL.y*(1.-r)*(1.-r));}else{float t=vL.z,w=n(vU*7.+vL.w*9.+t*.7)*.6+n(vU*17.-t)*.4,q=fract(t*.33+vL.w),rg=smoothstep(.13,.0,abs(r-q))*(1.-q)*.8,core=smoothstep(.62,.12,r)*smoothstep(.4,.75,w);gl_FragColor=vec4(vec3(.78,.84,.87)*uS,clamp(core*.75+rg*smoothstep(.3,.7,w),0.,1.)*vL.y);}
@@ -5964,16 +5967,16 @@ const CREW=(()=>{const cA=CREWS.A,O={on:true,ok:false,g:null,n:[0,0,0],ms:0,spl:
     if(typeof AX!=='undefined'&&AX&&d<260&&vOK('crs',5,AX.currentTime,.5)){const t=AX.currentTime+d/340,s=AX.createBufferSource(),f=AX.createBiquadFilter(),g=AX.createGain(),vv=.16*clamp(1-d/260,0,1)*Math.min(1,.4+v*.05);s.buffer=AX._buf;f.type='bandpass';f.frequency.setValueAtTime(1500,t);f.frequency.exponentialRampToValueAtTime(420,t+.4);f.Q.value=.6;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vv,t+.02);g.gain.exponentialRampToValueAtTime(.0008,t+.45);s.connect(f).connect(g).connect(AX.destination);s.start(t,Math.random());s.stop(t+.5)}}
   // ---- 挑鏡頭：每種情節找人最密的時刻與主角（錄製時間）----
   function windows(rec){const c=rec.crew;if(!c)return [];if(c.win)return c.win;const W=c.win=[],N=c.n,key=rec.ev.filter(e=>/^(crackStart|split|breakDone|mag)$/.test(e.type)).map(e=>e.t),mg=rec.ev.filter(e=>e.type==='mag').map(e=>e.t),bad=(a,b)=>key.some(t=>t>a-1.2&&t<b+.6)||mg.some(t=>t>a-5&&t<a);
-    const cat=(f,i)=>{const o=(f*N+i)*4,fl=c.C[o+2],k=c.C[o];if(!(fl&2))return -1;if(fl&1){const y=c.P[(f*N+i)*3+1],z=c.P[(f*N+i)*3+2];if(y<YPHD(z)-.5)return 2;if(k===cA.slide||k===cA.cling)return 1;return 0}if(fl&4)return 3;return -1};
+    const cat=(f,i)=>{const o=(f*N+i)*4,fl=c.C[o+2],k=c.C[o];if(!(fl&2))return -1;if(fl&1){const y=c.P[(f*N+i)*3+1],z=c.P[(f*N+i)*3+2],hh=CREWS.hAt(c.P[(f*N+i)*3],z);if(y<(hh>-50?hh-1:YPHD(z)-.5))return 2;if(k===cA.slide||k===cA.cling)return 1;return 0}if(fl&4)return 3;return -1};
     const M=new Float32Array(16),big=rec.bodies.map((b,i)=>[b,i]).filter(q=>q[0]&&q[0].kind!=='turret'&&q[0].z1-q[0].z0>60),shipP=t=>{let best=null;for(const [b,i] of big){if(!YPH.alive(rec,i,t))continue;YPH.sample(rec,i,t,M);const z=(b.z0+b.z1)/2;let top=-99;for(const [x,y,zz] of [[0,14,z],[19,0,z],[-19,0,z],[0,-10,z],[0,8,b.z0],[0,8,b.z1]])top=Math.max(top,M[1]*x+M[5]*y+M[9]*zz+M[13]);if(!best||top>best[3])best=[M[8]*z+M[12],0,M[10]*z+M[14],top]}return best};
-    const calm=(a,b)=>!mg.some(t=>b>t-2&&a<t+(t<rec.dur-60?34:24))&&!rec.ev.some(e=>e.type==='impact'&&b>e.t-.5&&a<e.t+9);const find=(k,len,lo,hi,score)=>{let B=null;for(let t=Math.max(.6,lo);t<=Math.min(rec.dur-len-.2,hi);t+=1){if(bad(t,t+len))continue;if(W.some(w=>t<w.t1+1&&t+len>w.t0-1))continue;const f=Math.round((t+len*.4)/c.dt),f1=Math.min(c.nT-1,Math.round((t+len*.95)/c.dt)),I=[];for(let i=0;i<N;i++)if(cat(f,i)===k)I.push(i);if(I.length<3)continue;
+    const calm=(a,b)=>!mg.some(t=>b>t-2&&a<t+(t<rec.dur-60?34:24))&&!rec.ev.some(e=>e.type==='impact'&&b>e.t-.5&&a<e.t+9);const shipLX=(t,X,Z)=>{let m=1e9;for(const [b,i] of big){if(!YPH.alive(rec,i,t))continue;YPH.sample(rec,i,t,M);const ax=M[8],az=M[10],l=Math.hypot(ax,az);if(l<.2){m=Math.min(m,Math.hypot(X-M[12],Z-M[14]));continue}const u=clamp(((X-M[12])*ax+(Z-M[14])*az)/(l*l),b.z0,b.z1);m=Math.min(m,Math.hypot(X-M[12]-ax*u,Z-M[14]-az*u))}return m};const find=(k,len,lo,hi,score)=>{let B=null;for(let t=Math.max(.6,lo);t<=Math.min(rec.dur-len-.2,hi);t+=1){if(bad(t,t+len))continue;if(W.some(w=>t<w.t1+1&&t+len>w.t0-1))continue;const f=Math.round((t+len*.4)/c.dt),f1=Math.min(c.nT-1,Math.round((t+len*.95)/c.dt)),I=[];for(let i=0;i<N;i++)if(cat(f,i)===k)I.push(i);if(I.length<3)continue;
         let bi=-1,bs=0;for(const i of I){const kk=cat(f1,i);if(kk!==k)continue;const o=(f*N+i)*3;let s=0;for(const j of I){const q=(f*N+j)*3,d=Math.hypot(c.P[o]-c.P[q],c.P[o+2]-c.P[q+2]);if(d<12)s+=1-d/12}if(s>bs){bs=s;bi=i}}if(bi<0)continue;
         const sc=score?score(t,bi,bs,I.length,f):Math.min(bs,9)+I.length*.05;if(sc>0&&(!B||sc>B.sc))B={k,i:bi,t0:t,t1:t+len,sc,nm:CRN[k]}}if(B)W.push(B);return B};
     // 主砲甩動：主砲塔角速度的高峰（還沒脫落、砲塔在水面上）
-    if(rec.gun){const g=rec.gun,H=5;let bw=.055,bf=-1,bq=0;for(let f=0;f<g.nT;f+=5){const t=f*g.dt;for(let q=0;q<3;q++){const w=Math.abs(g.W[f*H+q]);if(w<=bw)continue;const z=[-49.8,-27.2,63][q],id=bodyZ(rec,0,t,z);if(id<0||rec.bodies.some(b=>b&&b.name===['T1','T2','T3'][q]&&t>b.t0-4))continue;YPH.sample(rec,id,t,M);if(M[5]*8+M[9]*z+M[13]<6)continue;const a=Math.max(.3,t-3.2);if(bad(a,a+7))continue;bw=w;bf=f;bq=q}}
+    if(rec.gun){const g=rec.gun,H=5;let bw=.055,bf=-1,bq=0;for(let f=0;f<g.nT;f+=5){const t=f*g.dt;for(let q=0;q<3;q++){const w=Math.abs(g.W[f*H+q]);if(w<=bw)continue;const z=[-49.8,-27.2,63][q],id=bodyZ(rec,0,t,z);if(id<0||rec.bodies.some(b=>b&&b.name===['T1','T2','T3'][q]&&t>b.t0-4))continue;YPH.sample(rec,id,t,M);if(Math.abs(M[1])*11+M[5]*8+M[9]*z+M[13]<8)continue;const a=Math.max(.3,t-3.2);if(bad(a,a+7))continue;bw=w;bf=f;bq=q}}
       if(bf>=0){const a=Math.max(.3,bf*g.dt-3.2);W.push({k:5,i:bq,t0:a,t1:Math.min(rec.dur-.2,a+7),sc:bw*10,nm:CRN[5]})}}
     if(c.tAb<1e8){const a=c.tAb;find(1,5,a,rec.dur);find(2,5,a,rec.dur);find(0,4.5,a+4,Math.min(rec.dur,a+36));
-      find(3,6,a+8,rec.dur-10,(t,i,bs,n,f)=>{if(!calm(t,t+6))return 0;const s=shipP(t+3);if(!s||s[3]<14)return 0;const o=(f*N+i)*3,d=Math.hypot(c.P[o]-s[0],c.P[o+2]-s[2]);return d>170||d<22?0:Math.min(bs,6)+Math.min(s[3],70)*.08+(1-d/170)*2});
+      find(3,6,a+8,rec.dur-10,(t,i,bs,n,f)=>{if(!calm(t,t+6))return 0;const s=shipP(t+3);if(!s||s[3]<14)return 0;const o=(f*N+i)*3,d=Math.hypot(c.P[o]-s[0],c.P[o+2]-s[2]);const lx=shipLX(t+3,c.P[o],c.P[o+2]);return d>170||lx<38?0:Math.min(bs,6)+Math.min(s[3],70)*.08+(1-d/170)*2});
       const e=find(3,6,rec.dur-9,rec.dur);if(e){e.k=4;e.nm=CRN[4]}}
     else find(0,5,6,rec.dur);
     W.sort((a,b)=>a.t0-b.t0);return W}
@@ -6016,7 +6019,7 @@ const CREW=(()=>{const cA=CREWS.A,O={on:true,ok:false,g:null,n:[0,0,0],ms:0,spl:
       else if(u.k==='rail'){cv1.set(u.x,u.y,u.z);yaw=-Math.PI/2;wet=oil=0}else{const s=a===cA.breast?Math.max(1.4,u.x-EP.bw(u.z)[2]-.5*t):u.x-EP.bw(u.z)[2];if(a===cA.breast&&s<1.6)a=cA.tread;cv1.set(EP.bw(u.z)[2]+s,0,u.z);sea=1;fl=u.sd<.35?2:0}
       cq.setFromEuler(face.set(0,yaw+(u.sd-.5)*.5,0));cq.premultiply(cq2.setFromRotationMatrix(m));cv1.applyMatrix4(m);if(sea)cv1.y=0;const d=cv1.distanceTo(cam.position);add(d<26?0:d<90?1:2,cv1,cq,a,a,0,ph,fl|(sea?8:0),u.sd*200,wet,oil);if(sea)disc(cv1.x,.05,cv1.z,_id,1,1,.45,t+i,u.sd)});
     EP.fl.forEach(([x,z,ty,sd],i)=>{cv1.set(x,0,z).applyMatrix4(m);cq.setFromEuler(face.set(.05*Math.sin(t+i),sd*6,.05*Math.cos(t*.8+i)));putF(cv1.x,.03,cv1.z,cq,1,ty,sd,.6)})}
-  function epiCam(P,t){const e=epiPos(P),u=clamp((t-(P.edit.d0??0))/11.5,0,1),c=Math.cos(e[2]),s=Math.sin(e[2]),L=(x,y,z,o)=>o.set(e[0]+x*c+z*s,y,e[1]-x*s+z*c),k=u*u*(3-2*u);return {p:L(lerp(21,34,k),lerp(1.7,7.5,k),lerp(-13,-34,k),V3()),l:L(lerp(5,2,k),lerp(2.6,5,k),lerp(0,4,k),V3()),fov:lerp(44,48,k)}}
+  function epiCam(P,t){const e=epiPos(P),u=clamp((t-(P.edit.d0??0))/11.5,0,1),c=Math.cos(e[2]),s=Math.sin(e[2]),L=(x,y,z,o)=>o.set(e[0]+x*c+z*s,y,e[1]-x*s+z*c),k=u*u*(3-2*u);return {p:L(lerp(17,27,k),lerp(1.7,5.5,k),lerp(-10,-24,k),V3()),l:L(lerp(5,2,k),lerp(2.6,5,k),lerp(0,4,k),V3()),fov:lerp(44,48,k)}}
   // ---- 艦砲甩動：套到遊戲／近景模型、殘骸段、拋飛砲塔 ----
   const TN=['T1','T2','T3','S1','S2'],TB=[0,0,Math.PI,0,Math.PI];
   function gA(g,i,r){const f=clamp(r/g.dt,0,g.nT-1.001),j=f|0,u=f-j;return [lerp(g.A[j*g.n+i],g.A[(j+1)*g.n+i],u),lerp(g.E[j*g.n+i],g.E[(j+1)*g.n+i],u)]}

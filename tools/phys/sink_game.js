@@ -69,6 +69,9 @@ function sphEdit(rec,short){const n=rec.n,dt=rec.dt,K=rec.K,nb=rec.nbMax,G=rec.G
     for(let g=0;g<40&&dur()>hi2-4;g++){let bi=-1,bl=0;for(let i=0;i<segs.length;i++){const s=segs[i];if(s.sp>=8&&!s.skip&&s.r1-s.r0>4&&!(lo&&lo.t>=s.r0&&lo.t<=s.r1)&&s.r1-s.r0>bl){bl=s.r1-s.r0;bi=i}}if(bi<0)break;
       const s=segs[bi],a={r0:s.r0,r1:s.r0+.8,sp:s.sp,cut:s.cut,cap:s.cap},c={r0:s.r1-.8,r1:s.r1,sp:s.sp,cut:1,cap:'',skip:1};segs.splice(bi,1,a,c)}
     for(const s of segs)if(s.sp>=8&&dur()<lo2)s.sp=4;for(const s of segs)if(s.sp>=4&&dur()<lo2)s.sp=2;for(const s of segs)if(s.sp>=2&&dur()<lo2)s.sp=1.2;for(const s of segs)if(s.sp>1&&dur()<lo2)s.sp=1;
+    if(CW.length)for(let g=0;g<24&&dur()>hi2;g++){// 還太長：沒有關鍵事件、也不是船員鏡頭的長段改跳剪
+      let bi=-1,bl=4.5;for(let i=0;i<segs.length;i++){const s=segs[i],L=(s.r1-s.r0)/s.sp;if(L<=bl||s.sp<1||CW.some(w=>w.t1>s.r0+1&&w.t0<s.r1-1)||near((s.r0+s.r1)/2/dt,KEY,(s.r1-s.r0)/2+1,(s.r1-s.r0)/2+1)||(lo&&lo.t>=s.r0&&lo.t<=s.r1))continue;bl=L;bi=i}if(bi<0)break;
+      const s=segs[bi],h=Math.max(1,Math.min(bl/2-.4,(bl-(dur()-hi2))/2))*s.sp;segs.splice(bi,1,{r0:s.r0,r1:s.r0+h,sp:s.sp,cut:s.cut,cap:s.cap},{r0:s.r1-h,r1:s.r1,sp:s.sp,cut:1,cap:''})}
     for(let g=0;g<20&&dur()>hi2;g++){const last=segs[segs.length-1];if(last.r1-last.r0>1.5)last.r1-=Math.min(last.r1-last.r0-1,(dur()-hi2)*last.sp);else segs.pop()}}
   // 跳剪字幕「約 N 分鐘後」（進水時鐘）
   const tfAt=r=>{YPH.glob(rec,r,_spG);return _spG[4]};for(let i=1;i<segs.length;i++){const s=segs[i];if(!s.cut)continue;const m=(tfAt(s.r0)-tfAt(segs[i-1].r1))/60;s.cap=m>=1.5?'約 '+Math.round(m)+' 分鐘後':m>=.25?'片刻之後':'';}
