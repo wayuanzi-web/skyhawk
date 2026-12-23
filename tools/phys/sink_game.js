@@ -37,6 +37,7 @@ function sphRecord(o,hits,snap,done){const tr0=[];for(const n of ['T1','T2','T3'
 // 每幀：Worker 0.6 s 沒回 → 主執行緒分幀（≤4 ms）
 function sphPendTick(){const P=SPH.pend;if(!P)return;if(!P.rec){if(!P.R&&performance.now()-P.t0>600)P.R=YPH.recorder(P.o,P.hits,P.snap,20);
     if(P.R){const t=performance.now();while(performance.now()-t<4){if(P.C){let ok=true;try{ok=P.C.run(4)}catch(e){console.warn('crew',e);P.C.crew=null}if(ok){P.R.rec.crew=P.C.crew;P.rec=P.R.rec;P.via=P.via||'main';break}}else if(P.R.run(60)){P.R.rec.tr0=P.tr0;try{P.C=CREWS.begin(P.R.rec)}catch(e){console.warn('crew',e);P.rec=P.R.rec;P.via=P.via||'main';break}}}}}
+  if(P.rec&&!P.fired&&P.rec.crew&&(P.wn|0)<2){P.wn=(P.wn|0)+1;try{P.wn===1?CREW.windows(P.rec):CREW.gunPrep(YM.bb,P.rec)}catch(e){console.warn('crew win',e)}return}   // 開場前分兩幀先算好鏡頭與機砲甩動，過場第一幀不卡
   if(P.rec&&!P.fired){P.fired=1;SPH.pend=null;try{P.done(P.rec)}catch(e){console.warn('sph done',e)}}}
 // ---------- 3) 剪輯時間軸 ----------
 const SPHKEY={crackStart:1,split:1,breakDone:1,mag:1};
