@@ -13,7 +13,7 @@ function spark(x,y,z,vx,vy,vz,life,s,heat,cool){F().add(x,y,z,vx,vy,vz,life,s,s*
 const SCR=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,uniforms:{k:{value:0},c:{value:new THREE.Color(1,.9,.72)}},
   vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform float k;uniform vec3 c;varying vec2 vU;void main(){gl_FragColor=vec4(c*k*(1.-.4*length(vU-.5)),1.);}'}));
 SCR.frustumCulled=false;SCR.visible=false;SCR.renderOrder=9;scene.add(SCR);
-let flT=-1e9,flK=0,flD=.6;function flash(k,d){if(O.pre)return;flT=O.T;flK=k;flD=d||.6}
+let flT=-1e9,flK=0,flD=.6;function flash(k,d){if(O.pre)return;flT=O.T;flK=k*(window.__ACCF??1);flD=d||.6}
 // 一般爆炸：閃光 → 火球（多層、溫度帶噪聲）→ 黑煙 → 火星
 function boomFx(x,y,z,r,o){o=o||{};const n=o.n||1;
   for(let i=fc(2);i>0;i--)fire(x,y,z,0,2,0,.3,r*1.1,r*2.4,1.9,6,.3,1,0);
