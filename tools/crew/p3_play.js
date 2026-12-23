@@ -1,12 +1,12 @@
 // ---------- 船員播放：讀 rec.crew（tools/crew/crewsim.js 烘好的軌跡）逐幀擺放；同一時刻必定同一畫面（可拖時間軸）----------
 const CREWS=CREWSIM_INIT(YPH,CREWH);
 const CRN=['甲板集合','甲板滑落','攀上艦底','海面求生','生還者','主砲甩動'];
-const CREW=(()=>{const cA=CREWS.A,O={on:true,ok:false,g:null,n:[0,0,0],ms:0,spl:0,rate:[.45,.8,1]},cv1=V3(),cv2=V3(),cv3=V3(),cq=new THREE.Quaternion(),cq2=new THREE.Quaternion(),cm=new THREE.Matrix4(),MF=new Float32Array(16),YP=V3(0,1,0);
-  const CAP=[90,240,460];let L=[],FL=null,DS=null;
+const CREW=(()=>{const cA=CREWS.A,O={on:true,ok:false,g:null,n:[0,0,0,0],ms:0,spl:0,rate:[.45,.8,1]},cv1=V3(),cv2=V3(),cv3=V3(),cq=new THREE.Quaternion(),cq2=new THREE.Quaternion(),cm=new THREE.Matrix4(),MF=new Float32Array(16),YP=V3(0,1,0);
+  const CAP=[26,80,240,460];let L=[],FL=null,DS=null;
   const inst=(g,n,names)=>{const o={g,cap:n,n:0};for(const k of names){const a=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,a);o[k]=a.array;o['_'+k]=a}return o};
   const put=(o,m)=>{o.g.instanceCount=o.n;m.visible=o.n>0;if(!o.n)return;for(const k of ['iP','iQ','iA','iL']){const a=o['_'+k];if(a){a.clearUpdateRanges();a.addUpdateRange(0,o.n*4);a.needsUpdate=true}}};
-  function build(){if(O.ok)return;O.ok=true;O.g=new THREE.Group();O.g.name='crew';scene.add(O.g);const mt=CRB.mat();
-    for(let l=0;l<3;l++){const g=CRB.geo(l),o=inst(g,CAP[l],['iP','iQ','iA','iL']);o.m=new THREE.Mesh(g,mt);o.m.frustumCulled=false;o.tri=g.index.count/3;O.g.add(o.m);L.push(o)}
+  function build(){if(O.ok)return;O.ok=true;O.g=new THREE.Group();O.g.name='crew';scene.add(O.g);
+    const mt=[0,1,2].map(l=>CRB.mat(l));for(let l=0;l<4;l++){const g=CRB.geo(l),o=inst(g,CAP[l],['iP','iQ','iA','iL']);o.m=new THREE.Mesh(g,mt[Math.min(l,2)]);o.m.frustumCulled=false;o.tri=g.index.count/3;O.g.add(o.m);L.push(o)}
     FL=inst(crFloatGeo(),160,['iP','iQ','iL']);FL.m=new THREE.Mesh(FL.g,crFloatMat());FL.m.frustumCulled=false;O.g.add(FL.m);
     const q=new THREE.InstancedBufferGeometry(),pg=new THREE.PlaneGeometry(2,2);pg.rotateX(-Math.PI/2);q.setAttribute('position',pg.attributes.position);q.setIndex(pg.index);DS=inst(q,420,['iP','iQ','iL']);DS.m=new THREE.Mesh(q,crDiscMat());DS.m.frustumCulled=false;DS.m.renderOrder=3;O.g.add(DS.m);O.L=L;O.FL=FL;O.DS=DS}
   // 某人在錄製時間 r 的世界位置與朝向；回傳旗標（0＝看不到）
@@ -24,7 +24,7 @@ const CREW=(()=>{const cA=CREWS.A,O={on:true,ok:false,g:null,n:[0,0,0],ms:0,spl:
     const Q=c.Q;S.q.set(Q[o1*4]/32767,Q[o1*4+1]/32767,Q[o1*4+2]/32767,Q[o1*4+3]/32767);if(f2&2){cq.set(Q[o2*4]/32767,Q[o2*4+1]/32767,Q[o2*4+2]/32767,Q[o2*4+3]/32767);if(S.q.dot(cq)<0)cq.set(-cq.x,-cq.y,-cq.z,-cq.w);S.q.set(lerp(S.q.x,cq.x,u),lerp(S.q.y,cq.y,u),lerp(S.q.z,cq.z,u),lerp(S.q.w,cq.w,u)).normalize()}S.q.premultiply(P.crQ);
     S.a=c.C[o1*4];S.b=f2&2?c.C[o2*4]:S.a;S.k=S.a===S.b?0:u;const p1=c.C[o1*4+1],p2=f2&2?c.C[o2*4+1]:p1,d=(p2-p1+256)%256;S.ph=((p1+(d<140?d:0)*u)/255.9)%1;return f1}
   const frus=new THREE.Frustum(),fm=new THREE.Matrix4(),sph=new THREE.Sphere(V3(),1.6);
-  function add(l,p,q,a,b,k,ph,fl,sd,wet,oil,sc=1){let o=L[l];while(o.n>=o.cap&&l<2)o=L[++l];if(o.n>=o.cap)return;const i=o.n++*4;o.iP[i]=p.x;o.iP[i+1]=p.y;o.iP[i+2]=p.z;o.iP[i+3]=sc;o.iQ[i]=q.x;o.iQ[i+1]=q.y;o.iQ[i+2]=q.z;o.iQ[i+3]=q.w;o.iA[i]=a;o.iA[i+1]=b;o.iA[i+2]=k;o.iA[i+3]=ph;o.iL[i]=fl;o.iL[i+1]=sd;o.iL[i+2]=wet;o.iL[i+3]=oil}
+  function add(l,p,q,a,b,k,ph,fl,sd,wet,oil,sc=1){let o=L[l];while(o.n>=o.cap&&l<3)o=L[++l];if(o.n>=o.cap)return;const i=o.n++*4;o.iP[i]=p.x;o.iP[i+1]=p.y;o.iP[i+2]=p.z;o.iP[i+3]=sc;o.iQ[i]=q.x;o.iQ[i+1]=q.y;o.iQ[i+2]=q.z;o.iQ[i+3]=q.w;o.iA[i]=a;o.iA[i+1]=b;o.iA[i+2]=k;o.iA[i+3]=ph;o.iL[i]=fl;o.iL[i+1]=sd;o.iL[i+2]=wet;o.iL[i+3]=oil}
   function disc(x,y,z,q,r,kind,al,t,sd){if(DS.n>=DS.cap)return;const i=DS.n++*4;DS.iP[i]=x;DS.iP[i+1]=y;DS.iP[i+2]=z;DS.iP[i+3]=r;DS.iQ[i]=q.x;DS.iQ[i+1]=q.y;DS.iQ[i+2]=q.z;DS.iQ[i+3]=q.w;DS.iL[i]=kind;DS.iL[i+1]=al;DS.iL[i+2]=t;DS.iL[i+3]=sd}
   const _id=new THREE.Quaternion(),wh=(x,z)=>OCEAN.waterHeight(x,z);
   function draw(){const C=SINKCIN,P=C.P;if(!O.on||!C.active||!P||!P.rec||!P.rec.crew){if(O.g&&O.g.visible)O.g.visible=false;return}build();O.g.visible=true;const T0=performance.now(),rec=P.rec,c=rec.crew,r=SPH.t,tail=Math.max(0,C.t-(P.edit.d0??1e9));
@@ -32,7 +32,7 @@ const CREW=(()=>{const cA=CREWS.A,O={on:true,ok:false,g:null,n:[0,0,0],ms:0,spl:
     cam.updateMatrixWorld();fm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);frus.setFromProjectionMatrix(fm);const kpx=renderer.domElement.clientHeight/(2*Math.tan(cam.fov*Math.PI/360))*1.7,n=Math.round(c.n*O.rate[LOOK.q]),q0=LOOK.q;
     for(let i=0;i<n;i++){const fl=sample(P,i,r);if(!fl)continue;const p=S.p;const sea=fl&4;
       if(p.y<-9)continue;sph.center.copy(p);sph.center.y+=.6;if(!frus.intersectsSphere(sph))continue;const d=p.distanceTo(cam.position),px=kpx/d;if(px<.9)continue;
-      const lod=px>(q0>1?64:90)?0:px>15?1:2,k4=i*4,lk=c.look,wet=fl&16?1:0;let oil=0;if(fl&8)oil=.25+.75*(lk[k4+3]/255);
+      const lod=px>[1e9,130,95][q0]?0:px>(q0>1?52:80)?1:px>15?2:3,k4=i*4,lk=c.look,wet=fl&16?1:0;let oil=0;if(fl&8)oil=.25+.75*(lk[k4+3]/255);
       let sf=lk[k4+2]|(sea||S.a===10?8:0);if(wet&&lk[k4+3]<150)sf&=~1;   // 落水後多半丟掉鐵帽
       if(S.a===cA.tumble||S.b===cA.tumble){cv2.set(0,.95,0).applyQuaternion(S.q);p.sub(cv2);p.y+=.95}
       add(lod,p,S.q,S.a,S.b,S.k,S.ph,sf,lk[k4]+lk[k4+1]*.37,wet,oil);
@@ -57,7 +57,7 @@ const CREW=(()=>{const cA=CREWS.A,O={on:true,ok:false,g:null,n:[0,0,0],ms:0,spl:
         let bi=-1,bs=0;for(const i of I){const kk=cat(f1,i);if(kk!==k)continue;const o=(f*N+i)*3;let s=0;for(const j of I){const q=(f*N+j)*3,d=Math.hypot(c.P[o]-c.P[q],c.P[o+2]-c.P[q+2]);if(d<12)s+=1-d/12}if(s>bs){bs=s;bi=i}}if(bi<0)continue;
         const sc=score?score(t,bi,bs,I.length,f):Math.min(bs,9)+I.length*.05;if(sc>0&&(!B||sc>B.sc))B={k,i:bi,t0:t,t1:t+len,sc,nm:CRN[k]}}if(B)W.push(B);return B};
     // 主砲甩動：主砲塔角速度的高峰（還沒脫落、砲塔在水面上）
-    if(rec.gun){const g=rec.gun,H=5;let bw=.055,bf=-1,bq=0;for(let f=0;f<g.nT;f+=5){const t=f*g.dt;for(let q=0;q<3;q++){const w=Math.abs(g.W[f*H+q]);if(w<=bw)continue;const z=[-49.8,-27.2,63][q],id=bodyZ(rec,0,t,z);if(id<0||rec.bodies.some(b=>b&&b.name===['T1','T2','T3'][q]&&t>b.t0-4))continue;YPH.sample(rec,id,t,M);if(Math.abs(M[1])*11+M[5]*8+M[9]*z+M[13]<8)continue;const a=Math.max(.3,t-3.2);if(bad(a,a+7))continue;bw=w;bf=f;bq=q}}
+    if(rec.gun){const g=rec.gun,H=5;let bw=.055,bf=-1,bq=0;for(let f=0;f<g.nT;f+=5){const t=f*g.dt;for(let q=0;q<3;q++){const w=Math.abs(g.W[f*H+q]);const wq=w+.04*Math.min(6,(rec.crew.swp||[]).filter(e=>e[1]===q&&Math.abs(e[0]-t)<3).length);if(w<.05||wq<=bw)continue;const z=[-49.8,-27.2,63][q],id=bodyZ(rec,0,t,z);if(id<0||rec.bodies.some(b=>b&&b.name===['T1','T2','T3'][q]&&t>b.t0-4))continue;YPH.sample(rec,id,t,M);if(Math.abs(M[1])*11+M[5]*8+M[9]*z+M[13]<8)continue;const a=Math.max(.3,t-3.2);if(bad(a,a+7))continue;bw=wq;bf=f;bq=q}}
       if(bf>=0){const a=Math.max(.3,bf*g.dt-3.2);W.push({k:5,i:bq,t0:a,t1:Math.min(rec.dur-.2,a+7),sc:bw*10,nm:CRN[5]})}}
     if(c.tAb<1e8){const a=c.tAb;find(1,5,a,rec.dur);find(2,5,a,rec.dur);find(0,4.5,a+4,Math.min(rec.dur,a+36));
       find(3,6,a+8,rec.dur-10,(t,i,bs,n,f)=>{if(!calm(t,t+6))return 0;const s=shipP(t+3);if(!s||s[3]<14)return 0;const o=(f*N+i)*3,d=Math.hypot(c.P[o]-s[0],c.P[o+2]-s[2]);const lx=shipLX(t+3,c.P[o],c.P[o+2]);return d>170||lx<38?0:Math.min(bs,6)+Math.min(s[3],70)*.08+(1-d/170)*2});
@@ -101,7 +101,7 @@ const CREW=(()=>{const cA=CREWS.A,O={on:true,ok:false,g:null,n:[0,0,0],ms:0,spl:
   function epilogue(P,t){if(!EP.g)epiBuild();const e=epiPos(P);EP.g.visible=true;EP.g.position.set(e[0],Math.sin(t*.7)*.07,e[1]);EP.g.rotation.set(0,e[2],Math.sin(t*.55)*.013,'YXZ');EP.g.updateMatrixWorld(true);const m=EP.g.matrixWorld,cA=CREWS.A,q=cq,face=new THREE.Euler();
     EP.men.forEach((u,i)=>{let a=u.cl,ph=(t*.35+u.sd)%1,fl=u.fl|0,wet=1,oil=.45+.5*u.sd,yaw=Math.PI/2,sea=0;if(u.k==='net'){const h=u.h+u.sp*t;const k=clamp(1-(h+.0)/u.top,0,1.3);cv1.set(lerp(u.x0,u.x1,k)+.16,Math.min(h,u.top-.1),u.z);a=cA.cling;ph=(t*u.sp*1.3+u.sd)%1}
       else if(u.k==='rail'){cv1.set(u.x,u.y,u.z);yaw=-Math.PI/2;wet=oil=0}else{const s=a===cA.breast?Math.max(1.4,u.x-EP.bw(u.z)[2]-.5*t):u.x-EP.bw(u.z)[2];if(a===cA.breast&&s<1.6)a=cA.tread;cv1.set(EP.bw(u.z)[2]+s,0,u.z);sea=1;fl=u.sd<.35?2:0}
-      cq.setFromEuler(face.set(0,yaw+(u.sd-.5)*.5,0));cq.premultiply(cq2.setFromRotationMatrix(m));cv1.applyMatrix4(m);if(sea)cv1.y=0;const d=cv1.distanceTo(cam.position);add(d<26?0:d<90?1:2,cv1,cq,a,a,0,ph,fl|(sea?8:0),u.sd*200,wet,oil);if(sea)disc(cv1.x,.05,cv1.z,_id,1,1,.45,t+i,u.sd)});
+      cq.setFromEuler(face.set(0,yaw+(u.sd-.5)*.5,0));cq.premultiply(cq2.setFromRotationMatrix(m));cv1.applyMatrix4(m);if(sea)cv1.y=0;const d=cv1.distanceTo(cam.position);add(LOOK.q>0&&d<15?0:d<34?1:d<90?2:3,cv1,cq,a,a,0,ph,fl|(sea?8:0),u.sd*200,wet,oil);if(sea)disc(cv1.x,.05,cv1.z,_id,1,1,.45,t+i,u.sd)});
     EP.fl.forEach(([x,z,ty,sd],i)=>{cv1.set(x,0,z).applyMatrix4(m);cq.setFromEuler(face.set(.05*Math.sin(t+i),sd*6,.05*Math.cos(t*.8+i)));putF(cv1.x,.03,cv1.z,cq,1,ty,sd,.6)})}
   function epiCam(P,t){const e=epiPos(P),u=clamp((t-(P.edit.d0??0))/11.5,0,1),c=Math.cos(e[2]),s=Math.sin(e[2]),L=(x,y,z,o)=>o.set(e[0]+x*c+z*s,y,e[1]-x*s+z*c),k=u*u*(3-2*u);return {p:L(lerp(17,27,k),lerp(1.7,5.5,k),lerp(-10,-24,k),V3()),l:L(lerp(5,2,k),lerp(2.6,5,k),lerp(0,4,k),V3()),fov:lerp(44,48,k)}}
   // ---- 艦砲甩動：套到遊戲／近景模型、殘骸段、拋飛砲塔 ----
@@ -114,8 +114,17 @@ const CREW=(()=>{const cA=CREWS.A,O={on:true,ok:false,g:null,n:[0,0,0],ms:0,spl:
     const roots=intact?[S.tilt]:SPHR.groups;for(let i=0;i<5;i++){const B=rec.bodies.find(b=>b&&b.name===TN[i]&&b.kind==='turret'),q=gA(rec.gun,i,B?Math.min(r,B.t0):r),y=(t0[i*2]||0)+q[0];
       if(intact){const z=S.zones.find(z=>z.id===TN[i]);if(z&&z.node){z.node.rotation.y=z.base+y;for(const g of z.guns)g.rotation.x=q[1]}}
       else for(const G of roots){let L=G.tn;if(!L){L=G.tn={};G.g.traverse(o=>{if(TN.includes(o.name))(L[o.name]||(L[o.name]=[])).push([o,o.rotation.y])})}for(const [o] of L[TN[i]]||[]){const bs=o.userData.base??0;if(o.matrixAutoUpdate===false){cv1.setFromMatrixPosition(o.matrix);cv2.setFromMatrixScale(o.matrix);o.matrix.compose(cv1,cq.setFromAxisAngle(YP,bs+y),cv2);o.matrixWorldNeedsUpdate=true}else o.rotation.y=bs+y;for(const g of o.children)if(g.userData.gun||/g\d$/.test(g.name))g.rotation.x=q[1];o.updateMatrixWorld(true)}}}
-    if(intact&&rec.gunA){const g=rec.gunA,n=S.aa.length;P.gl=P.gl||new Float32Array(g.n).fill(0);for(let i=0;i<g.n;i++){const v=gA(g,i,r)[0];if(Math.abs(v-P.gl[i])<.012)continue;P.gl[i]=v;const key=i<n?'aa':'ha',j=i<n?i:i-n,m=S[key][j],a0=m.a;m.a=a0+v;ymMountSet(S,key,j);m.a=a0}}}
-  function gunsReset(S,P){if(P.gl){const n=S.aa.length;for(let i=0;i<P.gl.length;i++)if(P.gl[i])ymMountSet(S,i<n?'aa':'ha',i<n?i:i-n)}for(const z of S.zones||[])if(z.node&&z.guns){z.node.rotation.y=z.base+(z.yaw||0);for(const g of z.guns)g.rotation.x=z.el||0}if(EP.g)EP.g.visible=false}
+    if(intact&&rec.gunA){const g=rec.gunA,n=S.aa.length;P.gl=P.gl||new Float32Array(g.n).fill(0);for(let i=0;i<g.n;i++){const v=gA(g,i,r)[0];if(Math.abs(v-P.gl[i])<.012)continue;P.gl[i]=v;const key=i<n?'aa':'ha',j=i<n?i:i-n,m=S[key][j],a0=m.a;m.a=a0+v;ymMountSet(S,key,j);m.a=a0}}
+    wreckMounts(S,P,r,!intact)}
+  // 斷裂後：機砲、高角砲用同一批實例擺到各段上，方位沿用甩動結果（殘骸模型本身不含機砲）
+  const WM={g:null,L:[],S:null};
+  function wreckMounts(S,P,r,on){if(!on||!S.inst){if(WM.g)WM.g.visible=false;return}
+    const key=(S.cineOn?1:0)+'|'+(S.inst.aa||[]).length;if(WM.S!==S||WM.key!==key){if(WM.g)scene.remove(WM.g);WM.g=new THREE.Group();scene.add(WM.g);WM.S=S;WM.key=key;WM.L.length=0;
+      for(const k of ['aa','ha'])for(const im of S.inst[k]||[]){let v=im.visible;for(let q=im.parent;q&&q!==S.root;q=q.parent)v=v&&q.visible;if(!v)continue;const c=new THREE.InstancedMesh(im.geometry,im.material,im.count);c.frustumCulled=false;c.castShadow=false;c.renderOrder=im.renderOrder;WM.g.add(c);WM.L.push({c,k,im,idx:im.userData.idx,m0:im.userData.m0,o:im.userData.o})}}
+    WM.g.visible=true;const rec=P.rec,g=rec.gunA,n=S.aa.length;bodies(P,r);const mz=new THREE.Matrix4().makeScale(0,0,0),mt={aa:[],ha:[]};
+    for(const k of ['aa','ha'])for(let i=0;i<S[k].length;i++){const m=S[k][i],id=bodyZ(rec,-1,r,m.p.z);if(id<0){mt[k].push(null);continue}cq.setFromAxisAngle(YP,m.a+(g?gA(g,k==='aa'?i:n+i,r)[0]:0));mt[k].push(new THREE.Matrix4().compose(m.p,cq,cv2.set(1,m.alive?1:.55,1)).premultiply(bodyM(P,id)))}
+    for(const q of WM.L){if(q.im.instanceColor&&!q.c.instanceColor){q.c.instanceColor=q.im.instanceColor.clone()}for(let i=0;i<S[q.k].length;i++){const j=q.idx?q.idx[i]:i;if(j==null||j<0)continue;const M=mt[q.k][i];q.c.setMatrixAt(j,!M||(q.k==='ha'&&!!q.o!==!!S.ha[i].o)?mz:cm.multiplyMatrices(M,q.m0))}q.c.instanceMatrix.needsUpdate=true}}
+  function gunsReset(S,P){if(WM.g)WM.g.visible=false;if(P.gl){const n=S.aa.length;for(let i=0;i<P.gl.length;i++)if(P.gl[i])ymMountSet(S,i<n?'aa':'ha',i<n?i:i-n)}for(const z of S.zones||[])if(z.node&&z.guns){z.node.rotation.y=z.base+(z.yaw||0);for(const g of z.guns)g.rotation.x=z.el||0}if(EP.g)EP.g.visible=false}
   function clang(S,P,h){if(SINKCIN.rep)return;const z=[-49.8,-27.2,63][h[1]];cv1.set(0,9,z);const id=bodyZ(P.rec,0,SPH.t,z);if(id<0)return;YPH.sample(P.rec,id,SPH.t,MF);cv1.applyMatrix4(cm.fromArray(MF)).applyMatrix4(P.base);if(cv1.y>0)beepBoom(10+h[2]*40,cv1.distanceTo(cam.position))}
   return Object.assign(O,{draw,build,sample,S,windows,shots,camFn,splash1,EP,epiCam,dd,guns,gunPrep,gunsReset,clang,add,disc,putF})})();
 window.__CREW=CREW;

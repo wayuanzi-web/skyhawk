@@ -36,7 +36,7 @@ function guns(rec,mt){var n=mt.length,nT=Math.floor(rec.dur/DT)+1,o={n:n,dt:DT,n
 var MAIN5=[{x:0,y:6.85,z:-49.8,a:0,k:0,lim:2.6},{x:0,y:9.8,z:-27.2,a:0,k:0,lim:2.35},{x:0,y:8.9,z:63,a:PI,k:0,lim:2.6},{x:0,y:14,z:-12.7,a:0,k:1,lim:2.1},{x:0,y:13.4,z:49,a:PI,k:1,lim:2.1}];
 function main5(rec){return MAIN5.map(function(q,i){var t0=rec.tr0||[];return {x:q.x,y:q.y,z:q.z,a:q.a+(t0[i*2]||0),e:t0[i*2+1]||0,k:q.k,lim:q.lim}})}
 function begin(rec,opt){dec();opt=opt||{};var N=opt.n||N0,R=rng((rec.seed|0)*7919+13),nT=Math.floor(rec.dur/SDT)+1,i,j,k,g6=new Float32Array(6);
-  var c={ver:1,n:N,nf:NF,dt:SDT,nT:nT,P:new Float32Array(nT*N*3),Q:new Int16Array(nT*N*4),C:new Uint8Array(nT*N*4),FP:new Float32Array(nT*NF*3),fl:[],sp:[],tAb:1e9,look:new Uint8Array(N*4),stat:{}};
+  var c={ver:1,n:N,nf:NF,dt:SDT,nT:nT,P:new Float32Array(nT*N*3),Q:new Int16Array(nT*N*4),C:new Uint8Array(nT*N*4),FP:new Float32Array(nT*NF*3),fl:[],sp:[],swp:[],tAb:1e9,look:new Uint8Array(N*4),stat:{}};
   // 棄艦令：最後一次「傾斜不再恢復」之前幾秒
   var nq=Math.floor(rec.dur*2),bad=-1;for(i=nq;i>=0;i--){YPH.glob(rec,i*.5,g6);if(max(abs(g6[0])/13,abs(g6[1])/7,g6[2]/9)<1){bad=i;break}}
   var tAb=bad>=nq-2?1e9:max(0,(bad+1)*.5-14);for(i=0;i<rec.ev.length;i++){var e0=rec.ev[i];if(tAb<1e8&&(e0.type==='split'||e0.type==='mag'))tAb=min(tAb,max(0,e0.t-10))}c.tAb=tAb;
@@ -47,7 +47,7 @@ function begin(rec,opt){dec();opt=opt||{};var N=opt.n||N0,R=rng((rec.seed|0)*791
   var SK=[];for(i=0;i<rec.ev.length;i++){var e=rec.ev[i];if(e.type==='submerged'&&e.p)SK.push({t:e.t,x:e.p[0],z:e.p[2],r:min(60,max(18,e.r||30))})}
   var EV=rec.ev.filter(function(e){return /^(mag|hit|keelBlast|crackStart|split|breakDone|impact)$/.test(e.type)}),ei=0;
   // ---- 人 ----
-  var F=function(){return new Float32Array(N)},x=F(),y=F(),z=F(),vx=F(),vy=F(),vz=F(),fx=F(),fz=F(),ux=F(),uy=F(),uz=F(),hx=F(),hz=F(),tS=F(),tm=F(),mu=F(),nerve=F(),holdA=F(),holdT=F(),gx=F(),gz=F(),ph=F(),uu=F(),sd=F(),wrk=F(),wx=F(),wz=F(),spN=F(),bk=F(),dl=F();
+  var F=function(){return new Float32Array(N)},x=F(),y=F(),z=F(),vx=F(),vy=F(),vz=F(),fx=F(),fz=F(),ux=F(),uy=F(),uz=F(),hx=F(),hz=F(),tS=F(),tm=F(),mu=F(),nerve=F(),holdA=F(),holdT=F(),gx=F(),gz=F(),ph=F(),uu=F(),gunr=F(),sd=F(),wrk=F(),wx=F(),wz=F(),spN=F(),bk=F(),dl=F();
   var st=new Uint8Array(N),cl=new Uint8Array(N),fate=new Uint8Array(N),fi=new Int16Array(N).fill(-1),stuck=new Uint8Array(N),bq=new Float32Array(N*4);
   function flat(X,Z,r){var h=hAt(X,Z);if(h<-50)return false;var q;for(q=0;q<8;q++){var a=q*PI/4,h2=hAt(X+cos(a)*r,Z+sin(a)*r);if(h2<-50||abs(h2-h)>.35)return false}return true}
   function deckish(X,Z){var h=hAt(X,Z),d=YD[max(0,min(HZ-1,Math.floor((Z-Z0)/CS)))];return h-d<1}
@@ -55,6 +55,7 @@ function begin(rec,opt){dec();opt=opt||{};var N=opt.n||N0,R=rng((rec.seed|0)*791
   for(i=0;i<N;i++){var kind=i%10,ok=0,t=0,X=0,Z=0;   // 0–5 主甲板、6–8 上層結構、9 稍後從艙口出來
     for(t=0;t<400&&!ok;t++){Z=kind<6||kind===9?-112+R()*234:-6+R()*46;X=(R()-.5)*(kind<6||kind===9?38:26);if(!flat(X,Z,.8)||roof(X,Z))continue;var dk=deckish(X,Z);if((kind<6||kind===9)!==dk)continue;
       if(kind===9&&!(abs(Z)<62))continue;ok=1}
+    if(i%14===3){for(t=0;t<200;t++){var q1=i%28===3?0:2,ra=9+R()*13,an=(q1?0:PI)+(R()-.5)*2.6,X1=sin(an)*ra,Z1=[-49.8,0,63][q1]+cos(an)*ra;if(!flat(X1,Z1,.6)||!deckish(X1,Z1))continue;X=X1;Z=Z1;gunr[i]=1;break}}
     x[i]=X;z[i]=Z;y[i]=hAt(X,Z);var a=R()*6.283;fx[i]=sin(a);fz[i]=cos(a);uy[i]=1;hx[i]=X;hz[i]=Z;gx[i]=X;gz[i]=Z;ph[i]=R();mu[i]=(25+R()*15)*PI/180;nerve[i]=R();holdA[i]=(52+R()*42)*PI/180;holdT[i]=6+R()*R()*60;spN[i]=.85+R()*.4;dl[i]=R();
     st[i]=S_DECK;wrk[i]=R()*6;c.look[i*4]=R()*256;c.look[i*4+1]=R()*256;c.look[i*4+2]=(R()<.62?1:0)|(R()<.38?2:0)|(R()<.3?4:0);c.look[i*4+3]=R()*256;   // 旗標：1 鐵帽、2 救生衣、4 白色作業服
     if(kind===9){st[i]=S_WAIT;tm[i]=tAb>1e8?R()*rec.dur*.6:max(0,tAb-6+R()*34)}bq[i*4+3]=1}
@@ -97,8 +98,8 @@ function begin(rec,opt){dec();opt=opt||{};var N=opt.n||N0,R=rng((rec.seed|0)*791
   var dY=F(),oil=F(),wet=new Uint8Array(N);
   // 主砲甩動時砲管（離甲板 1–2 m）掃過甲板：來不及趴下的人被掃飛
   var M5=main5(rec);rec.gun=guns(rec,M5);
-  function sweep(){var g=rec.gun,f=min(g.nT-1,step),q,i;for(q=0;q<3;q++){var w=g.W[f*5+q];if(abs(w)<.09)continue;var a=M5[q].a+g.A[f*5+q],dx=-sin(a),dz=-cos(a),by=M5[q].y+2;for(i=0;i<N;i++){var s=st[i];if(s>S_CLING)continue;var X=x[i]-M5[q].x,Z=z[i]-M5[q].z,al=X*dx+Z*dz,la=X*dz-Z*dx;if(al<8||al>23.5||abs(la)>4.4)continue;if(y[i]+1.5<by-.3||y[i]>by)continue;
-        if(!duck[i]){duck[i]=R()<.55?1:2}if(duck[i]===1){if(s===S_DECK){cl[i]=A.brace;wrk[i]=-.6}continue}var v=max(2.2,abs(w)*al*1.1),sg=w>0?1:-1,b=bodyAt(z[i]);if(!b)continue;var tx=-cos(a)*sg*v,tz=sin(a)*sg*v,m=b.m;c.stat.sweep=(c.stat.sweep||0)+1;detach(i,b,m[0]*tx+m[8]*tz+m[4]*2,m[1]*tx+m[9]*tz+2,m[2]*tx+m[10]*tz+m[6]*2,A.tumble);duck[i]=0}}}
+  function sweep(){var g=rec.gun,f=min(g.nT-1,step),q,i;for(q=0;q<3;q++){var w=g.W[f*5+q];if(abs(w)<.09)continue;var a=M5[q].a+g.A[f*5+q],dx=-sin(a),dz=-cos(a),by=M5[q].y+2;for(i=0;i<N;i++){var s=st[i];if(s>S_CLING)continue;var X=x[i]-M5[q].x,Z=z[i]-M5[q].z,al=X*dx+Z*dz,la=X*dz-Z*dx;var rear=al<-6&&al>-11&&abs(la)<6.4;if(!rear&&(al<8||al>23.5||abs(la)>4.4))continue;var bh=rear?M5[q].y+.3:by+sin(g.E[f*5+q])*(al-2);if(y[i]+1.62<bh-(rear?0:.3)||y[i]>bh+(rear?3:.3))continue;
+        if(!duck[i]){duck[i]=R()<.35?1:2}if(duck[i]===1){if(s===S_DECK){cl[i]=A.brace;wrk[i]=-.6}continue}var v=max(2.2,abs(w)*abs(al)*1.1),sg=w>0?1:-1,b=bodyAt(z[i]);if(!b)continue;var tx=-cos(a)*sg*v,tz=sin(a)*sg*v,m=b.m;c.stat.sweep=(c.stat.sweep||0)+1;c.swp.push([+tt.toFixed(2),q]);if(rear)sg=-sg;detach(i,b,m[0]*tx+m[8]*tz+m[4]*2,m[1]*tx+m[9]*tz+2,m[2]*tx+m[10]*tz+m[6]*2,A.tumble);duck[i]=0}}}
   var duck=new Uint8Array(N);
   function hitEv(e){var i,p=e.p||[0,0,0],rk=e.type==='mag'?1:0,b,d;for(i=0;i<N;i++){var s=st[i];if(s===S_GONE||s===S_WAIT&&!rk)continue;var att=s<=S_HSLIDE||s===S_DOWN,X=x[i],Y=y[i],Zz=z[i];if(att){b=bodyAt(z[i]);if(!b)continue;L2W(b.m,x[i],y[i],z[i]);X=T3[0];Y=T3[1];Zz=T3[2]}
       d=hyp(X-p[0],Y-p[1],Zz-p[2]);
@@ -148,7 +149,7 @@ function begin(rec,opt){dec();opt=opt||{};var N=opt.n||N0,R=rng((rec.seed|0)*791
     var pitchy=abs(Uz)>abs(Ux)*1.25&&abs(Uz)>.07,tx,tz;
     if(pitchy){tz=z[i]+(Uz>0?1:-1)*40;tx=x[i]+(W*.75*(dl[i]<.5?-1:1)*(.55+.4*nerve[i])-x[i])*.6;sp=(steep?1.5:3)*spN[i]}
     else{tx=side*(W-.75);tz=z[i]+(dl[i]-.5)*3;sp=(steep?1.25:2.8)*spN[i]}
-    if(dl[i]*20>tt-tAb){cl[i]=th>.3?A.brace:A.idle;ph[i]+=DT/4;return}   // 反應時間不同
+    if(gunr[i]?th<.3&&tt-tAb<60:dl[i]*20>tt-tAb){cl[i]=th>.3?A.brace:A.idle;ph[i]+=DT/4;return}   // 反應時間不同
     var atRail=abs(x[i])>W-1.35&&deckish(x[i],z[i]);
     // 跳海：離水面夠近、或膽子大、或水快淹到
     var lowSide=x[i]*Ux<0,jh=5+nerve[i]*11;if(atRail&&h<jh&&h>.4&&(lowSide?h<4.5:true)&&tS[i]>1.2&&R()<(h<4?.05:.018)&&(pitchy||abs(Ux)<.5)){jump(i,b,m);return}

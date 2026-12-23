@@ -1,0 +1,12 @@
+// 水兵特寫定裝照：node test/cine/sailor.js → out/crew/sailor_*.jpg（不開過場，直接擺姿勢、單張算圖）
+const {open}=require('../lib');const fs=require('fs'),path=require('path');const OUT=path.join(__dirname,'../../out/crew');fs.mkdirSync(OUT,{recursive:true});
+(async()=>{const {b,p,errs}=await open({viewport:{width:1000,height:560}});p.on('console',m=>{const t=m.text();if(/error|THREE/i.test(m.type()+t)&&!/GPU stall/.test(t))console.log(t.slice(0,900))});await p.waitForFunction(()=>window.__G&&__G.PARTS&&__G.YM.bb.lods&&window.__CREW,null,{timeout:120000});
+ await p.evaluate(()=>{__G.vwOpen('menu','bb')});await p.waitForFunction(()=>__G.VW.rdy,null,{timeout:120000});await p.waitForTimeout(1500);
+ const S=await p.evaluate(()=>{window.requestAnimationFrame=()=>0;const C=__CREW,T=__G.THREE,R=__G.renderer,sc=__G.scene;C.build();C.g.visible=true;const base=new T.Vector3(0,40,0),q=new T.Quaternion(),cam=new T.PerspectiveCamera(30,1000/560,.05,4000),out=[];
+  const shot=(list,cp,cl,fov)=>{for(const o of C.L)o.n=0;C.DS.n=C.FL.n=0;for(const u of list){q.setFromAxisAngle(new T.Vector3(0,1,0),u.y||0);C.add(u.l||0,base.clone().add(new T.Vector3(...u.p)),q,u.a|0,u.a|0,0,u.ph||.1,u.f|0,u.s,u.w||0,u.o||0)}for(const o of C.L){o.g.instanceCount=o.n;o.m.visible=o.n>0;for(const k of ['iP','iQ','iA','iL']){o['_'+k].clearUpdateRanges();o['_'+k].needsUpdate=true}}cam.fov=fov;cam.updateProjectionMatrix();cam.position.copy(base).add(new T.Vector3(...cp));cam.lookAt(base.clone().add(new T.Vector3(...cl)));cam.updateMatrixWorld();R.setRenderTarget(null);R.render(sc,cam);out.push(R.domElement.toDataURL('image/jpeg',.92))};
+  shot([0,1,2,3].map(i=>({p:[(i-1.5)*.42,0,0],s:11+i*37,f:[1,0,3,4][i],y:(i-1.5)*-.18})),[0,1.62,-1.5],[0,1.5,0],36);
+  shot([0,1,2,3,4,5].map(i=>({p:[(i-2.5)*.8,0,0],s:5+i*23,f:[1,2,0,3,4,1][i],y:[.3,-.4,0,.5,-.2,2.6][i],a:[0,1,14,3,15,0][i],ph:[.1,.2,.55,.1,.1,.1][i]})),[0,1.2,-4.6],[0,.88,0],32);
+  shot([0,1,2,3].map(i=>({p:[(i-1.5)*.5,0,0],s:71+i*13,f:[0,1,2,0][i],w:1,o:[.2,.55,.9,0][i],a:[15,7,0,2][i],y:0})),[0,1.6,-2],[0,1.4,0],36);
+  shot([0,1,2,3].map(i=>({p:[(i-1.5)*.8,0,0],s:11,f:1,l:i})),[0,1.2,-3.4],[0,.88,0],34);
+  return {out,tri:C.L.map(o=>o.tri)}});
+ console.log('面數',S.tri);S.out.forEach((d,i)=>fs.writeFileSync(path.join(OUT,`sailor_${i}.jpg`),Buffer.from(d.split(',')[1],'base64')));console.log('頁面錯誤',errs.length,errs.slice(0,2));await b.close()})().catch(e=>{console.error(e);process.exit(1)});
