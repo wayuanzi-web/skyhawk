@@ -9,5 +9,6 @@ open('dist2/m/yamato_cine.js','w').write('window.__GLB11="'+base64.b64encode(ope
 # 殘骸（yamato_wreck.glb）：m/yamato_wreck.js（window.__GLB12），第一次沉沒才動態載入
 open('dist2/m/yamato_wreck.js','w').write('window.__GLB12="'+base64.b64encode(open('assets/yamato_wreck.glb','rb').read()).decode()+'";')
 for f in os.listdir('dist2/m'):assert os.path.getsize('dist2/m/'+f)<30e6,f
-s=s.replace(tag,''.join(f'<script src="m/{n}.js"></script>' for v,n in M)+'\n'+tag)
+HEAD=('fa18e','cvn','ddg','mig29')   # 其他（大和組、Su-27）遊戲用到才由 MDL 動態載入
+s=s.replace(tag,'<script>window.__SPLIT=1</script>'+''.join(f'<script src="m/{n}.js"></script>' for v,n in M if n in HEAD)+'\n'+tag)
 open('dist2/index.html','w').write(s);print('ok')
