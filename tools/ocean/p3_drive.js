@@ -94,7 +94,7 @@ const SFX={ev(e,ctx){begin();sfPre(ctx);dispatch(e,ctx)},
     for(const f of O.onSf)f(ctx,t,dt)},
   reset(){reset();needPre=true;evI=0},waterH:(x,z,t)=>waterHeight(x,z,t)};
 O.onSf=[];window.SINK_FX=SFX;
-return Object.assign(O,{_adv:dt=>advance(dt,null),begin,end,reset,frame,drive,onEvent,dispatch,addBody,setBody,removeBody,waterHeight,waterNormal,follow,recCtx,
+return Object.assign(O,{GLH:GL_H,GLU:OU,_adv:dt=>advance(dt,null),begin,end,reset,frame,drive,onEvent,dispatch,addBody,setBody,removeBody,waterHeight,waterNormal,follow,recCtx,
   fx:{crown,jet,column,surge,wall,bubbles,suction,airJet,blastWater,oilLeak,foamAdd,oilAdd,pulse,osc,spray,mist,jetStep,drainStep,debrisRain},
   _:{get R(){return R},rnd,rs,rr,cnt,later,emitter,shipToWorld,bodyAtZ,outDir,nearSt,BS,GB,OU,splat,velAt,sectClip,get needPre(){return needPre}}})})();
 window.__OCEAN=OCEAN;window.__OCW=OCW;
