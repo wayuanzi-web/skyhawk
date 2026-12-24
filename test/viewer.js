@@ -126,7 +126,7 @@ if(!NOTOD){await p.tap('#bPause');await p.waitForTimeout(200);await p.tap('#mHom
 ok('844：無頁面錯誤',!errs.length,errs.slice(0,5));await b.close();
 // ---- 667×375 ----
 {const {b,p,errs}=await open({viewport:{width:667,height:375},hasTouch:true,isMobile:true});await p.waitForFunction(loaded,null,{timeout:150000});await p.waitForTimeout(400);
-  {const r=await p.evaluate(()=>['mArena','mYamato','mMission','mCombat','mFree','mLand','mSet','mHelp','mStat','mView'].map(id=>{const e=document.getElementById(id).getBoundingClientRect(),el=document.elementFromPoint(e.x+e.width/2,e.y+e.height/2);return [id,e.bottom<=innerHeight&&!!el&&!!el.closest('#'+id)]}).filter(x=>!x[1]));ok('667 主選單全部點得到',!r.length,r)}
+  {const r=await p.evaluate(()=>['mArena','mYamato','mCamp','mCombat','mFree','mLand','mSet','mHelp','mStat','mView'].map(id=>{const e=document.getElementById(id).getBoundingClientRect(),el=document.elementFromPoint(e.x+e.width/2,e.y+e.height/2);return [id,e.bottom<=innerHeight&&!!el&&!!el.closest('#'+id)]}).filter(x=>!x[1]));ok('667 主選單全部點得到',!r.length,r)}
   await p.tap('#mView');await p.waitForTimeout(400);
   for(const id of ['fa18','bb','shokaku','ddg']){await pick(p,id);await p.waitForTimeout(500);await fr(p,3);const r=await layout(p);ok('版面 667×375 '+id,!r.bad.length&&!r.scroll,r);if(id==='bb'||id==='fa18')await p.screenshot({path:`test/view_667_${id}.png`})}
   await p.tap('#vwPick');await p.waitForTimeout(200);{const r=await p.evaluate(()=>[...document.querySelectorAll('#vwList [data-m]')].filter(b=>{const e=b.getBoundingClientRect(),el=document.elementFromPoint(e.x+e.width/2,e.y+e.height/2);return !(e.height>=40&&e.bottom<=innerHeight&&el&&el.closest('[data-m]')===b)}).map(b=>b.dataset.m));ok('667 模型清單點得到',!r.length,r)}
