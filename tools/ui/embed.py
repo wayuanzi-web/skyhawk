@@ -5,7 +5,7 @@ def put(s,f,n,after=None):
     g=open(os.path.join(D,f),encoding='utf-8').read().rstrip()+'\n';A,B=f'/*=={n}_BEGIN==*/',f'/*=={n}_END==*/'
     if A in s:i=s.index(A);j=s.index(B)+len(B)+1;return s[:i]+g+s[j:]
     i=s.rindex('</script>');return s[:i]+g+s[i:]
-s=put(s,'first.js','FIRST');s=put(s,'camp.js','CAMP');s=put(s,'arena.js','ARN');s=put(s,'base.js','BASE')
+s=put(s,'first.js','FIRST');s=put(s,'camp.js','CAMP');s=put(s,'order.js','ORD');s=put(s,'arena.js','ARN');s=put(s,'base.js','BASE')
 av={f[:-4]:[hashlib.sha1(open(os.path.join(R,'assets',f),'rb').read()).hexdigest()[:8],os.path.getsize(os.path.join(R,'assets',f))//1024] for f in sorted(os.listdir(os.path.join(R,'assets'))) if f.endswith('.glb')}
 s,n=re.subn(r'const AV=\{.*?\};',lambda m:'const AV='+json.dumps(av,separators=(',',':'))+';',s,count=1);assert n==1
 open(h,'w',encoding='utf-8').write(s);print('ui ok',len(av),'models')

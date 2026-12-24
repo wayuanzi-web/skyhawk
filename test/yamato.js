@@ -6,7 +6,7 @@ const {open}=require('./lib');(async()=>{
   console.log('hud 667',JSON.stringify(await p.evaluate(()=>{const ids=['bTgt','bHpn','bMsl','bBomb','bFlr','bBrake','bFire','bView','bMcam','bGear','bFlap','bHook','bAT','bPause'];const R=ids.map(i=>{const b=document.getElementById(i).getBoundingClientRect();return [i,b.x,b.y,b.width,b.height]}).filter(r=>r[3]>0);const ov=[];for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const a=R[i],c=R[j];if(a[1]<c[1]+c[3]&&c[1]<a[1]+a[3]&&a[2]<c[2]+c[4]&&c[2]<a[2]+a[4])ov.push(a[0]+'/'+c[0])}return {overlaps:ov,tgt:getComputedStyle(document.getElementById('bTgt')).display,hpn:getComputedStyle(document.getElementById('bHpn')).display}})));
   await p.waitForTimeout(500);await p.screenshot({path:'test/yam_hud_667.png'});console.log(errs.join('|')||'no errors');await b.close()}
 const {b,p,errs}=await open({viewport:{width:844,height:390},hasTouch:true,isMobile:true});await p.waitForFunction(()=>window.__G&&__G.PARTS,{timeout:30000});
-await p.waitForFunction(()=>__G.YM.bb.lods,{timeout:30000});await p.waitForTimeout(800);
+await p.waitForFunction(()=>__G.YM.bb.lods,null,{timeout:120000});await p.waitForTimeout(800);
 await p.tap('#mYamato');await p.waitForTimeout(300);await p.screenshot({path:'test/yam_brief.png'});await p.tap('#ybGo');await p.waitForTimeout(1200);
 const st=await p.evaluate(()=>{const G=__G,Y=G.YM;return {mode:G.M.mode,on:Y.on,ships:Y.ships.length,hpn:G.P.hpn,bb:Y.bb.pos.toArray().map(v=>v|0),aa:Y.bb.aa.length,ha:Y.bb.ha.length,btn:getComputedStyle(document.getElementById('bHpn')).display,dist:(Y.bb.pos.distanceTo(G.P.pos)/1000).toFixed(1)}});console.log('start',JSON.stringify(st));
 await p.screenshot({path:'test/yam_game_start.png'});

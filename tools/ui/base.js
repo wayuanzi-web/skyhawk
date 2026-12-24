@@ -3,7 +3,7 @@
 // ---------- 接著玩：每 5 秒、切到背景、回主選單時記下這一局（localStorage skyhawk_run，只存在這支手機） ----------
 const SAV={K:'skyhawk_run',last:0,N:{raid:'攔截來襲機群',dd:'驅逐艦隊',sead:'防空壓制',cv:'擊沉翔鶴',sup:'黃昏補給線',mission:'峽谷突襲',yamato:'擊沉大和',arena:'狂暴空戰',combat:'實戰演練'},D:['簡單','普通','擬真'],
   R:(x,k=1000)=>Math.round(x*k)/k,A(v){return[this.R(v.x),this.R(v.y),this.R(v.z)]},V:a=>V3(a[0],a[1],a[2]),
-  SF:['hd','spd','alive','cap','roll','pitch','sinkY','sinkZ','flL','flR','frL','frR','hp','hp0','mag','magd','magT','eng','rud','engSay','sternN','hzN','rollDir','lT','why','deckSay'],
+  SF:['hd','spd','alive','cap','roll','pitch','sinkY','sinkZ','flL','flR','frL','frR','hp','hp0','mag','magd','magT','magI','eng','rud','engSay','sternN','hzN','rollDir','lT','why','deckSay'],
   PF:['hp','bombs','ammo','m9','m120','agm','cm','hpn'],MF:['t','waveT','supT','samT','reviveT','wN'],CF:['kills','kt','kb','dodged','shot','hit','sb','best','crash'],
   can(){if(M.mode==='menu'||M.over||M.tut||SINKCIN.active||SPH.pend||VW.on)return false;if(M.mode==='mission')return M.cp>0;
     if(P.state!=='fly'||P.hp<=0)return false;if(M.ms)return !!CAMP.S&&!CAMP.S.end&&!CAMP.S.over;return M.mode==='combat'||(M.mode==='yamato'&&YM.on&&MDL.done('yam')&&YM.bb.alive&&!YM.res)},
@@ -11,7 +11,7 @@ const SAV={K:'skyhawk_run',last:0,N:{raid:'攔截來襲機群',dd:'驅逐艦隊'
   ship(S){const o=this.pick(S,this.SF);if(o.cap===1||o.cap===2)o.cap=3;o.p=this.A(S.pos);
     o.f=S.fires.map(f=>[...this.A(f.p),this.R(f.t,10),this.R(f.T,10),f.s]);o.h=(S.hits||[]).map(h=>Object.assign({},h,{lp:this.A(h.lp)}));
     for(const k of ['aa','ha'])o[k]=S[k].map((m,i)=>m.alive?-1:i).filter(i=>i>=0);
-    o.z=S.zones.map(z=>[z.hp,z.dead?1:0,z.t0??null]);
+    o.z=S.zones.map(z=>[z.hp,z.dead?1:0,z.t0??null,z.mg||0]);
     if(S.kind==='cv'){o.pk=S.park.map(k=>(k.alive?1:0)+(k.burnt?2:0));o.sc=S.scor.map(m=>[...this.A(m.position),this.R(m.rotation.y),this.R(m.scale.x)])}return o},
   take(){try{if(!this.can())return false;const o={v:1,at:Date.now(),m:stKey(),d:M.diff,w:WPN.mode,cp:M.cp,M:this.pick(M,this.MF),C:this.pick(CB,this.CF),ga:GA.kills,P:this.pick(P,this.PF),p:this.A(P.pos),psi:Math.atan2(-P.vel.x,-P.vel.z)};
       if(M.ms){if(CAMP.S.end||CAMP.S.over)return false;o.ms=CAMP.ck;o.C=CAMP.ck.C}
@@ -41,7 +41,7 @@ const SAV={K:'skyhawk_run',last:0,N:{raid:'攔截來襲機群',dd:'驅逐艦隊'
     YM.ships.forEach((S,i)=>{const o=y.S[i];if(!o)return;for(const k of this.SF)if(o[k]!==undefined)S[k]=o[k];S.pos.copy(this.V(o.p));
       S.hits=o.h.map(h=>Object.assign({},h,{lp:this.V(h.lp)}));S.fires.length=0;for(const f of o.f)S.fires.push({p:V3(f[0],f[1],f[2]),t:f[3],T:f[4],s:f[5]});
       for(const k of ['aa','ha'])for(const j of o[k])if(S[k][j]){S[k][j].alive=false;ymMountSet(S,k,j)}
-      S.zones.forEach((z,j)=>{const q=o.z[j];if(!q)return;z.hp=q[0];z.t0=q[2];if(q[1]){z.dead=true;if(z.mats)for(const m of z.mats){if(!m.userData.mat0)m.userData.mat0=m.material;m.material=m.material.clone();m.material.color.multiplyScalar(.22)}if(z.guns)for(const g of z.guns)g.rotation.x=-.08}});
+      S.zones.forEach((z,j)=>{const q=o.z[j];if(!q)return;z.hp=q[0];z.t0=q[2];z.mg=q[3]||0;if(q[1]){z.dead=true;if(z.mats)for(const m of z.mats){if(!m.userData.mat0)m.userData.mat0=m.material;m.material=m.material.clone();m.material.color.multiplyScalar(.22)}if(z.guns)for(const g of z.guns)g.rotation.x=-.08}});
       if(o.pk){o.pk.forEach((k,j)=>{if(S.park[j]){S.park[j].alive=!!(k&1);S.park[j].burnt=!!(k&2)}});cvPark(S);for(const q of o.sc){const m=new THREE.Mesh(CVSC.g,CVSC.m);m.position.set(q[0],q[1],q[2]);m.rotation.y=q[3];m.scale.setScalar(q[4]);m.renderOrder=1;S.tilt.add(m);S.scor.push(m)}}
       if(!S.alive){S.cap=3;S.capT=999;S.root.visible=false;if(S.wake)S.wake.visible=false;for(const u of S.gu)u.alive=false}ymXf(S)});
     YM.st=y.st;if(y.L){const S=YM.bb,L=YPH.create(null,[],y.L.s);L.acc=0;L.hold=Math.min(1,y.L.h||0);SPH.live=L;S.sph=1;sphPoseLive(S);ymXf(S)}}};
@@ -53,7 +53,7 @@ $('mCont').onclick=()=>{audioOn();SAV.go(false)};
 const OFF={C:'skyhawk-1',BOOT:['fa18e','cvn','ddg','mig29','su27','kagero'],busy:false,
   ok:!window.__SPLIT&&!window.__GLB&&'serviceWorker'in navigator&&'caches'in window&&window.isSecureContext,
   async has(n){const c=await caches.open(this.C);return!!(await c.match(AU(n)))},
-  async list(){const L=[];for(const n of Object.keys(AV))if(!(await this.has(n)))L.push(n);return L},
+  async list(){const K=new Set((await(await caches.open(this.C)).keys()).map(q=>q.url));return Object.keys(AV).filter(n=>!K.has(new URL(AU(n),location.href).href))},   // 一次查完整份目錄（逐檔查在畫面很慢時要等很久）
   mb:L=>(L.reduce((a,n)=>a+AV[n][1],0)/1024).toFixed(0),
   async put(n){const r=await fetch(AU(n));if(!r.ok)throw new Error(n+' '+r.status);const b=await r.blob();if(b.size<1000)throw new Error('empty '+n);await(await caches.open(this.C)).put(AU(n),new Response(b,{headers:{'Content-Type':'model/gltf-binary'}}))},
   async draw(t){const tx=$('offT'),b=$('offB');if(!this.ok){tx.textContent='這個版本不支援離線，請改用正式網址遊玩。';b.style.display='none';return}
@@ -73,7 +73,7 @@ const BAK={K:['skyhawk_tut','skyhawk_wpn','skyhawk_sens','skyhawk_turn','skyhawk
   sum(s){let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return(h>>>0).toString(36)},
   num(o,F){const r={};for(const k of F)r[k]=Math.max(0,Math.min(1e9,+(o&&o[k])||0));return r},
   // 只留認得的欄位，全部轉成數字（備份碼可能來自別人）
-  stats(s){const o={v:1,m:{},kt:{},gk:0,fly:0};if(!s||s.v!==1)return o;for(const k of ['train','raid','dd','sead','cv','sup','mission','combat','arena','yamato','free','land'])if(s.m&&s.m[k])o.m[k]=this.num(s.m[k],['best','plays','clears','kills','stk','bestT','star','wv']);o.kt=this.num(s.kt,Object.keys(ENE));return Object.assign(o,this.num(s,s.xp===undefined?['gk','fly']:['gk','fly','xp']))},
+  stats(s){const o={v:1,m:{},kt:{},gk:0,fly:0};if(!s||s.v!==1)return o;for(const k of ['train','raid','dd','sead','cv','sup','mission','combat','arena','yamato','free','land'])if(s.m&&s.m[k])o.m[k]=this.num(s.m[k],['best','plays','clears','kills','stk','bestT','star','wv','od']);o.kt=this.num(s.kt,Object.keys(ENE));return Object.assign(o,this.num(s,s.xp===undefined?['gk','fly']:['gk','fly','xp']))},
   skb(s){const o={};for(const q of SKB.L){const n=+(s&&s[q[0]])||0;if(n>0)o[q[0]]=Math.min(1e6,n|0)}return o},
   make(){stSave();const c={};for(const k of this.K){const v=LSG(k,null);if(v!==null)c[k]=v}const j=JSON.stringify({v:1,s:this.stats(ST),b:this.skb(SKB.get()),c});return'SKY1.'+btoa(unescape(encodeURIComponent(j)))+'.'+this.sum(j)},
   read(t){const m=/SKY1\.([A-Za-z0-9+/=\s]+)\.([a-z0-9]+)/.exec(t||'');if(!m)return null;try{const j=decodeURIComponent(escape(atob(m[1].replace(/\s/g,''))));if(this.sum(j)!==m[2])return null;const o=JSON.parse(j);return o&&o.v===1?o:null}catch(e){return null}},

@@ -29,7 +29,7 @@ function sphDanger(){const L=SPH.live;if(!L)return 0;const b=L.main();if(!b)retu
   const R=b.R,c=b.gc;let m=1;for(const [x,y,z,o] of SPHPT)m=Math.min(m,(b.X[1]+R[3]*(x-c[0])+R[4]*(y-c[1])+R[5]*(z-c[2])+o)/(y+o));
   const q=Math.min(1,Math.max(1-Math.max(0,m),Math.abs(L.roll())/35,L.hold>0?.95:0));return L.flood()<15000?Math.min(.95,q):q}
 // 沉沒的主因（結算、圖鑑）：彈藥庫（哪一座）或進水（哪一舷、是不是艦艉）
-function sphCause(S,why){const L=SPH.live,mi=L?L.S.MG.findIndex(q=>q.st):-1;if(why==='mag'||mi>=0){let i=mi;if(i<0){const h=(S.hits||[]).slice().reverse().find(h=>h.zone==='turret'||h.zone==='mag'),z=h?h.lp.z:-27;i=z<-38?0:z<20?1:2}return 'mag'+(i+1)}
+function sphCause(S,why){const L=SPH.live,mi=L?L.S.MG.findIndex(q=>q.st):-1;if(why==='mag'||mi>=0){let i=mi;if(i<0&&S.magI)i=S.magI-1;if(i<0){const h=(S.hits||[]).slice().reverse().find(h=>h.zone==='turret'||h.zone==='mag'),z=h?h.lp.z:-27;i=z<-38?0:z<20?1:2}return 'mag'+(i+1)}
   const H=(S.hits||[]).filter(h=>h.w==='hpn'||h.w==='near'),st=H.filter(h=>h.w==='hpn'&&h.lp.z>52).length,n=H.filter(h=>h.w==='hpn').length;if(n&&st>n/2)return 'stern';return S.roll>=0?'capR':'capL'}
 function sphPoseLive(S){const L=SPH.live;if(!L)return;const b=L.main();if(!b)return;const R=b.R,g=b.gc;
   S.roll=L.roll(b)*Math.PI/180;S.pitch=-L.trim(b)*Math.PI/180;const ty=b.X[1]-(R[3]*g[0]+R[4]*g[1]+R[5]*g[2]),tz=b.X[2]-(R[6]*g[0]+R[7]*g[1]+R[8]*g[2])-g[2]*0;S.sinkY=-ty;S.sinkZ=0;
@@ -249,7 +249,7 @@ function sphHow(rec,mr){const has=t=>rec.ev.some(e=>e.type===t),parts=rec.bodies
   if(has('keelBlast'))o.push('龍骨下爆炸');if(has('capsize'))o.push((mr<0?'左':'右')+'舷翻覆');else if(!mg.length&&!has('split'))o.push('進水沉沒');if(mg.length)o.push(mg[0]+'番彈藥庫殉爆');if(parts>1)o.push('艦體斷成 '+parts+' 段');return o.join('・')+'（物理）'}
 // 遊戲中沉沒：快照 → 錄製 → 播放（sinkStart 的大和分支）
 function sphStart(S,why){if(SPH.pend)return true;let L=SPH.live;if(!L){L=sphLiveFor(S)||YPH.create({tc:SPH.tcGame,lock3:1,v0:0},[]);SPH.live=L;L.acc=0;L.hold=0;for(const h of S.hits||[])sphHitLive(S,h.w,h.lp)}
-  let hits=[];if(why==='mag'){const h=(S.hits||[]).slice().reverse().find(h=>h.zone==='turret'||h.zone==='mag');const z=h?h.lp.z:-27;hits=[['t',L.S.t+.4,'mag',0,10,z<-38?-48:z<20?-27:63]]}
+  let hits=[];if(why==='mag'){const h=(S.hits||[]).slice().reverse().find(h=>h.zone==='turret'||h.zone==='mag');const z=S.magI?[-50,-27,63][S.magI-1]:h?h.lp.z:-27;hits=[['t',L.S.t+.4,'mag',0,10,z<-38?-48:z<20?-27:63]]}
   const snap=L.snap();for(const b of snap.B)if(b.kind!=='turret')b.V[2]-=(S.spd||0);
   const o={tc:SPH.tcRec,lock3:0,tMax:200,name:'game',seed:(Math.random()*1e6)|0};const meta={p0:S.root.position.clone(),hd0:S.hd,label:why==='mag'?'彈藥庫殉爆・艦體斷裂（物理）':'進水沉沒（物理模擬）',note:'依命中位置以物理計算',why};
   sphLoadWreck();sphRecord(o,hits,snap,rec=>{if(SINKCIN.active&&SINKCIN.S===S)return;if(!YM.on&&!VW.on)return;S.root.visible=true;sphPlay(S,rec,meta)});S.cap=3;S.alive=false;return true}

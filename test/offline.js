@@ -18,6 +18,6 @@ const ready=p=>p.waitForFunction(()=>window.__G&&__G.OFF&&__G.PARTS&&__G.ENE.mig
  // 新版：頁面與 ddg 模型換版
  edit=s=>s.replace(/"ddg":\["\w+"/,'"ddg":["deadbeef"').replace('<title>','<title>新版 ');hits=[];await p.evaluate(()=>{__G.M.mode='menu'});await p.goto(U);await ready(p);await p.waitForTimeout(2500);
  const k=await p.evaluate(async()=>{const c=await caches.open('skyhawk-1');return(await c.keys()).map(q=>q.url).filter(u=>/ddg|fa18e/.test(u)).map(u=>u.split('/').pop())});ck('更新後拿到新頁面、只抓換過的模型、舊的刪掉',(await p.title()).startsWith('新版')&&k.length===2&&k.includes('ddg.glb?v=deadbeef')&&!hits.some(h=>/fa18e/.test(h)),[k,hits.filter(h=>/glb/.test(h))]);
- slow=15000;const t0=Date.now();await p.goto(U);ck('網路很慢時約 4 秒改用存檔',Date.now()-t0<9000,Date.now()-t0);slow=0;
+ slow=15000;await p.goto(U);{const t=await p.evaluate(()=>Math.round(performance.getEntriesByType('navigation')[0].responseStart));ck('網路很慢時約 4 秒改用存檔',t>3500&&t<9000,t)}slow=0;
  await p.goto(U+'?nosw=1');await ready(p);await p.waitForTimeout(8000);ck('?nosw=1 移除',await p.evaluate(async()=>(await navigator.serviceWorker.getRegistrations()).length===0&&!(await caches.has('skyhawk-1'))),await p.evaluate(async()=>[(await navigator.serviceWorker.getRegistrations()).length,await caches.keys()]));
  ck('頁面錯誤 0',!errs.length,errs.slice(0,3));await b.close();srv.close();srv.closeAllConnections();process.exit(bad?1:0)})().catch(e=>{console.error(e);process.exit(1)});
