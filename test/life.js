@@ -3,9 +3,9 @@ process.env.LAZY='1';const {open}=require('./lib');let bad=0;const ck=(n,ok,x)=>
 const ready=p=>p.waitForFunction(()=>window.__G&&__G.PARTS&&__G.ENE.mig29.src,null,{timeout:90000});
 const hide=(p,h)=>p.evaluate(h=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>h});document.dispatchEvent(new Event('visibilitychange'))},h);
 (async()=>{const {b,p,errs}=await open({hasTouch:true,isMobile:true});
- const got=[];let block=null;await p.route(u=>/\.glb$|\/m\/.*\.js$/.test(u.pathname),r=>{if(block&&block.test(r.request().url()))return r.abort();return r.fallback()});p.on('request',r=>{if(/\.glb$|\/m\//.test(r.url()))got.push(r.url().split('/').pop())});
+ const got=[];let block=null;await p.route(u=>/\.glb$|\/m\/.*\.js$/.test(u.pathname),r=>{if(block&&block.test(r.request().url()))return r.abort();return r.fallback()});p.on('request',r=>{if(/\.glb|\/m\//.test(r.url()))got.push(r.url().split('/').pop())});
  await p.reload();await ready(p);await p.waitForTimeout(1500);
- const mods=await p.evaluate(()=>performance.getEntriesByType('resource').map(e=>e.name).filter(n=>/\.glb$|\/m\//.test(n)).map(n=>n.split('/').pop()));
+ const mods=await p.evaluate(()=>performance.getEntriesByType('resource').map(e=>e.name).filter(n=>/\.glb|\/m\//.test(n)).map(n=>n.split('/').pop().split('?')[0]));
  ck('首頁只載四個模型',new Set(mods).size===4&&!mods.some(m=>/yamato|kaku|kagero|a6m5|su27/.test(m)),[...new Set(mods)]);
  // 暫停
  await p.evaluate(()=>{localStorage.setItem('skyhawk_tut','1');__G.start('arena');__G.audioOn()});await p.waitForTimeout(800);
