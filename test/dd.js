@@ -2,7 +2,7 @@
 if(!process.env.EAGER)process.env.LAZY='1';const {open}=require('./lib');let bad=0;const ck=(n,ok,x)=>{if(!ok)bad++;console.log(ok?'通過':'失敗',n,x===undefined?'':JSON.stringify(x))};const N=+(process.env.N||2);
 (async()=>{const {b,p,errs}=await open({viewport:{width:+process.env.W||844,height:+process.env.H||390},hasTouch:true,isMobile:true});await p.waitForFunction(()=>window.__G&&__G.CAMP&&__G.PARTS&&__G.ENE.mig29.src,null,{timeout:90000});
  await p.tap('#mCamp');await p.waitForTimeout(200);await p.screenshot({path:'/tmp/d_menu.png'});await p.tap('#mDD');await p.waitForFunction(()=>__G.MDL.done('dd')&&!__G.M.paused,null,{timeout:60000});
- ck('只下載驅逐艦模型',await p.evaluate(()=>!__G.MDL.done('yam')&&__G.YM.ships.filter(s=>s.root.visible).length===3&&__G.YM.ships.filter(s=>s.kind==='dd').every(s=>!!s.lods)));
+ ck('只下載驅逐艦模型',await p.evaluate(()=>!__G.MDL.done('yam')&&__G.YM.ships.filter(s=>s.root.visible).length===3&&__G.YM.ships.filter(s=>s.kind==='dd'&&!s.cargo).every(s=>!!s.lods)));
  await p.waitForTimeout(1500);await p.screenshot({path:'/tmp/d_l1.png'});
  await p.evaluate(()=>{const G=__G,P=G.P,M=G.M,V=P.pos.constructor;G.SINKCIN.mode='off';const aim=v=>P.aim.copy(v).normalize();
   // 電腦：skill 1＝會選區、對準最近的艦；一次對一艘射 n 枚
@@ -18,7 +18,7 @@ if(!process.env.EAGER)process.env.LAZY='1';const {open}=require('./lib');let bad
  for(const d of [0,1,2]){const r=await p.evaluate(d=>__play(d,false),d);ck('難度'+d+' 放著不管→航母失守',!r.win&&r.hp===0,r)}
  for(const d of [0,1,2]){const R=[];for(let i=0;i<N;i++)R.push(await p.evaluate(d=>__play(d,true,d?2:1),d));const w=R.filter(r=>r.win).length;console.log('  難度'+d+' 勝 '+w+'/'+N,JSON.stringify(R));if(d<2)ck('難度'+d+' 打得贏',w>=Math.ceil(N*.6))}
  // 分區後果：減速、繞圈真的拖住
- const z=await p.evaluate(()=>{const G=__G,V=G.THREE.Vector3;G.M.diff=0;G.start('dd');G.M.paused=true;G.run(1);const D=G.YM.ships.filter(s=>s.kind==='dd'),r=()=>D.map(s=>Math.hypot(s.pos.x,s.pos.z)),a=r();G.ymHit(D[0],'hpn',new V(4,-2,-38));G.ymHit(D[1],'hpn',new V(4,-2,38));for(let i=0;i<90;i++){G.P.pos.set(0,3000,-3000);G.run(1)}const b=r();return a.map((q,i)=>Math.round(q-b[i]))});ck('打船頭明顯變慢、打船尾到不了',z[0]<z[2]*.65&&z[1]<z[2]*.3,z);
+ const z=await p.evaluate(()=>{const G=__G,V=G.THREE.Vector3;G.M.diff=0;G.start('dd');G.M.paused=true;G.run(1);const D=G.YM.ships.filter(s=>s.kind==='dd'&&!s.cargo),r=()=>D.map(s=>Math.hypot(s.pos.x,s.pos.z)),a=r();G.ymHit(D[0],'hpn',new V(4,-2,-38));G.ymHit(D[1],'hpn',new V(4,-2,38));for(let i=0;i<90;i++){G.P.pos.set(0,3000,-3000);G.run(1)}const b=r();return a.map((q,i)=>Math.round(q-b[i]))});ck('打船頭明顯變慢、打船尾到不了',z[0]<z[2]*.65&&z[1]<z[2]*.3,z);
  // 重來、接著玩
  const q=await p.evaluate(()=>{const G=__G,M=G.M,S=()=>G.CAMP.S;M.diff=1;G.start('dd');M.paused=true;G.run(2);for(const s of G.YM.ships)if(s.alive)G.ymHit(s,'hpn',new G.THREE.Vector3(4,-2,0));G.run(12);const w=S().w,sv=G.SAV.take(),raw=localStorage.getItem('skyhawk_run');S().hp=1;G.CAMP.hit({pos:G.P.pos.clone().set(0,20,0),dmg:30});G.run(6);const o={w,sv,over:M.over,b:document.getElementById('rRetry').textContent,t:document.getElementById('rBody').innerText.slice(0,90)};document.getElementById('rRetry').click();M.paused=true;G.run(1);o.re=[S().w,S().sunk,G.YM.ships.filter(s=>s.alive).length];localStorage.setItem('skyhawk_run',raw);G.SAV.draw();o.c=document.getElementById('mCont').innerText;M.mode='menu';G.SAV.go(true);o.go=[S().w,S().sunk,G.YM.ships.filter(s=>s.alive).length,M.mode];return o});
  ck('第 2 波失守→從第 2 波重來；接著玩也回第 2 波',q.w===2&&q.sv&&q.over&&/第 2 波/.test(q.b)&&q.re.join()==='2,3,3'&&q.go.join()==='2,3,3,yamato',q);

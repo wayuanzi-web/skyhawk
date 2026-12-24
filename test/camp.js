@@ -14,7 +14,7 @@ const {open}=require('./lib');let bad=0;const ck=(n,ok,x)=>{if(!ok)bad++;console
  ck('失守→失敗頁→從第 2 波重來',q.n===4&&q.sv&&q.over&&/失敗/.test(q.t)&&/第 2 波/.test(q.b)&&q.re.join()==='1,78,2'&&q.n2===4,q);
  const s=await p.evaluate(()=>{const G=__G;G.SAV.take();const a=document.getElementById('mCont');G.SAV.draw();const t=a.innerText;G.M.mode='menu';G.SAV.go(true);return{t,w:G.CAMP.S.w,k:G.CB.kills,ms:!!G.M.ms}});ck('接著玩回到第 2 波',s.w===1&&s.k===2&&s.ms&&/第 2 波/.test(s.t),s);
  // 其他模式不受影響
- ck('換到狂暴後清掉任務',await p.evaluate(()=>{__G.start('arena');const r=__G.M.ms===null&&__G.stKey?1:__G.M.ms===null;__G.run(5);return r&&__G.CB.ene.some(e=>e.alive&&!e.raid)}));
+ ck('換到狂暴後清掉任務',await p.evaluate(()=>{__G.ST.xp=0;/* 高軍階開局會先選強化 */__G.start('arena');const r=__G.M.ms===null&&__G.stKey?1:__G.M.ms===null;__G.run(5);return r&&__G.CB.ene.some(e=>e.alive&&!e.raid)}));
  // 畫面
  await p.evaluate(()=>{const G=__G;G.M.mode='menu';G.openMenu(false);document.getElementById('mCamp').click()});await p.waitForTimeout(400);await p.screenshot({path:'/tmp/c_menu.png'});await p.click('#campX');
  await p.evaluate(()=>{const G=__G;G.M.diff=1;G.start('raid');G.M.paused=true;G.run(28);const e=G.CB.ene.find(e=>e.raid===1);G.P.pos.copy(e.pos).add({x:300,y:60,z:-1500});G.P.vel.set(-30,0,240);G.P.q.setFromUnitVectors(new G.THREE.Vector3(0,0,-1),G.P.vel.clone().normalize());G.P.aim.copy(G.P.vel).normalize();G.M.paused=false});await p.waitForTimeout(1800);await p.screenshot({path:'/tmp/c_play.png'});
