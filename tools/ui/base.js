@@ -1,7 +1,7 @@
 /*==BASE_BEGIN==*/
 // v0.57 底座（tools/ui/base.js，由 tools/ui/embed.py 放進來；不要直接改 index.html 這一段）：接著玩、離線、備份、致謝
 // ---------- 接著玩：每 5 秒、切到背景、回主選單時記下這一局（localStorage skyhawk_run，只存在這支手機） ----------
-const SAV={K:'skyhawk_run',last:0,N:{raid:'攔截來襲機群',dd:'驅逐艦隊',mission:'峽谷突襲',yamato:'擊沉大和',arena:'狂暴空戰',combat:'實戰演練'},D:['簡單','普通','擬真'],
+const SAV={K:'skyhawk_run',last:0,N:{raid:'攔截來襲機群',dd:'驅逐艦隊',sead:'防空壓制',mission:'峽谷突襲',yamato:'擊沉大和',arena:'狂暴空戰',combat:'實戰演練'},D:['簡單','普通','擬真'],
   R:(x,k=1000)=>Math.round(x*k)/k,A(v){return[this.R(v.x),this.R(v.y),this.R(v.z)]},V:a=>V3(a[0],a[1],a[2]),
   SF:['hd','spd','alive','cap','roll','pitch','sinkY','sinkZ','flL','flR','frL','frR','hp','hp0','mag','magd','magT','eng','rud','engSay','sternN','hzN','rollDir','lT','why','deckSay'],
   PF:['hp','bombs','ammo','m9','m120','agm','cm','hpn'],MF:['t','waveT','supT','samT','reviveT','wN'],CF:['kills','kt','kb','dodged','shot','hit','sb','best','crash'],
@@ -21,7 +21,7 @@ const SAV={K:'skyhawk_run',last:0,N:{raid:'攔截來襲機群',dd:'驅逐艦隊'
   get(){try{const o=JSON.parse(localStorage.getItem(this.K)||'null');return o&&o.v===1&&this.N[o.m]&&Date.now()-o.at<14*864e5&&[0,1,2].includes(o.d)?o:null}catch(e){return null}},
   clear(){try{localStorage.removeItem(this.K)}catch(e){}this.draw()},
   draw(){const o=this.get(),b=$('mCont');b.style.display=o?'':'none';$('menu').classList.toggle('cont',!!o);if(!o)return;const s=Math.round(o.M.t||0),a=(Date.now()-o.at)/6e4;
-    b.querySelector('.d').textContent=this.N[o.m]+'・'+this.D[o.d]+(o.m==='mission'?'・從檢查點':o.ms?(CAMP.D[o.m].wn?(o.ms.w?'・從第 '+CAMP.D[o.m].wn(o.ms)[0]+' 波':'・從練習開始'):'・從第 '+(o.ms.w+1)+' 波'):'・已飛 '+(s/60|0)+' 分 '+s%60+' 秒')+'・'+(a<2?'剛才':a<60?Math.round(a)+' 分鐘前':a<1440?Math.round(a/60)+' 小時前':Math.round(a/1440)+' 天前')},
+    b.querySelector('.d').textContent=this.N[o.m]+'・'+this.D[o.d]+(o.m==='mission'?'・從檢查點':o.ms?(CAMP.D[o.m].cont?CAMP.D[o.m].cont(o.ms):CAMP.D[o.m].wn?(o.ms.w?'・從第 '+CAMP.D[o.m].wn(o.ms)[0]+' 波':'・從練習開始'):'・從第 '+(o.ms.w+1)+' 波'):'・已飛 '+(s/60|0)+' 分 '+s%60+' 秒')+'・'+(a<2?'剛才':a<60?Math.round(a)+' 分鐘前':a<1440?Math.round(a/60)+' 小時前':Math.round(a/1440)+' 天前')},
   // 接回：同一關重新開場，再把數值蓋回去。飛機改平、離地，敵機換成同數量的新編隊從遠處接近，空中的飛彈不接回
   go(pause){const o=this.get();if(!o){this.draw();return false}
     const mg=o.m==='yamato'?'yam':CAMP.D[o.m]&&CAMP.D[o.m].mdl;if(mg&&!MDL.done(mg)){M.mode='yamato';M.over=M.tut=M.arena=false;$('menu').style.display='none';MDL.gate(mg,()=>{this.go(pause);if(pause)setTimeout(()=>openMenu(true),0)});return true}
@@ -31,6 +31,7 @@ const SAV={K:'skyhawk_run',last:0,N:{raid:'攔截來襲機群',dd:'驅逐艦隊'
       stSave();if(pause)openMenu(true);else{audioOn();say('已接回上次的進度：'+this.N[o.m],4)}return true}
     catch(e){console.warn('resume',e);this.clear();M.mode='menu';openMenu(false);return false}},
   put(o){P.pos.copy(this.V(o.p));P.pos.y=clamp(P.pos.y,Math.max(0,groundH(P.pos.x,P.pos.z))+900,9000);setAtt(o.psi,0);P.vel.set(0,0,-1).applyQuaternion(P.q).multiplyScalar(235);P.thr=P.thrAct=.8;P.w.set(0,0,0);P.aim.copy(P.vel).normalize();camDir.copy(P.aim);
+    if(M.ms&&M.ms.at){const a=M.ms.at();P.pos.set(a[0],a[1],a[2]);setAtt(a[3],0);P.vel.set(0,0,-1).applyQuaternion(P.q).multiplyScalar(a[4]);P.aim.copy(P.vel).normalize();camDir.copy(P.aim)}
     Object.assign(P,o.P);P.hp=Math.max(35,P.hp);Object.assign(M,o.M);Object.assign(CB,o.C);CB.stk={n:0,t:-99};if(o.ms){CAMP.re=o.ms;CAMP.init();CAMP.re=0;M.waveT=M.supT=M.samT=1e9;M.reviveT=-1e9}
     if(o.gu){for(const i of o.gu){const u=GU[i];if(u&&u.type!=='ship'&&u.type!=='heli'&&u.type!=='boat')guDead(u)}FIRES.length=0;GA.kills=o.ga||0}   /* 直升機、巡邏艇會重新出現 */
     if(o.ene&&o.ene.length){spawnEne(o.ene.length,o.ene,M.arena)}
@@ -71,7 +72,7 @@ const BAK={K:['skyhawk_tut','skyhawk_wpn','skyhawk_sens','skyhawk_turn','skyhawk
   sum(s){let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return(h>>>0).toString(36)},
   num(o,F){const r={};for(const k of F)r[k]=Math.max(0,Math.min(1e9,+(o&&o[k])||0));return r},
   // 只留認得的欄位，全部轉成數字（備份碼可能來自別人）
-  stats(s){const o={v:1,m:{},kt:{},gk:0,fly:0};if(!s||s.v!==1)return o;for(const k of ['train','raid','dd','mission','combat','arena','yamato','free','land'])if(s.m&&s.m[k])o.m[k]=this.num(s.m[k],['best','plays','clears','kills','stk','bestT','star']);o.kt=this.num(s.kt,Object.keys(ENE));return Object.assign(o,this.num(s,['gk','fly']))},
+  stats(s){const o={v:1,m:{},kt:{},gk:0,fly:0};if(!s||s.v!==1)return o;for(const k of ['train','raid','dd','sead','mission','combat','arena','yamato','free','land'])if(s.m&&s.m[k])o.m[k]=this.num(s.m[k],['best','plays','clears','kills','stk','bestT','star']);o.kt=this.num(s.kt,Object.keys(ENE));return Object.assign(o,this.num(s,['gk','fly']))},
   skb(s){const o={};for(const q of SKB.L){const n=+(s&&s[q[0]])||0;if(n>0)o[q[0]]=Math.min(1e6,n|0)}return o},
   make(){stSave();const c={};for(const k of this.K){const v=LSG(k,null);if(v!==null)c[k]=v}const j=JSON.stringify({v:1,s:this.stats(ST),b:this.skb(SKB.get()),c});return'SKY1.'+btoa(unescape(encodeURIComponent(j)))+'.'+this.sum(j)},
   read(t){const m=/SKY1\.([A-Za-z0-9+/=\s]+)\.([a-z0-9]+)/.exec(t||'');if(!m)return null;try{const j=decodeURIComponent(escape(atob(m[1].replace(/\s/g,''))));if(this.sum(j)!==m[2])return null;const o=JSON.parse(j);return o&&o.v===1?o:null}catch(e){return null}},
