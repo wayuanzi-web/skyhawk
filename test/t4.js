@@ -5,7 +5,7 @@ const ctx=await b.newContext({viewport:{width:844,height:390},hasTouch:true,isMo
 const errs=[];p.on('pageerror',e=>errs.push('PAGEERR '+e.message));
 await p.route('https://cdn.jsdelivr.net/npm/three@0.160.0/**',r=>r.fulfill({path:path.join(__dirname,'../node_modules/three',r.request().url().split('three@0.160.0/')[1]),contentType:'application/javascript'}));await p.route('http://sky.test/**',r=>r.fulfill({path:path.join(__dirname,'..',new URL(r.request().url()).pathname)}));
 await p.goto('http://sky.test/index.html');await p.waitForFunction(()=>window.__G);
-await p.tap('#mMission');await p.waitForTimeout(300);
+await p.tap('#mCamp');await p.waitForTimeout(200);await p.tap('#mMission');await p.waitForTimeout(300);
 const st=()=>p.evaluate(()=>({st:__G.P.state,thr:+__G.P.thr.toFixed(2),gear:__G.P.gear,aimx:+__G.P.aim.x.toFixed(3),aimy:+__G.P.aim.y.toFixed(3),v:__G.P.V|0,y:__G.P.pos.y|0,ph:__G.M.phase,paused:__G.M.paused}));
 console.log('start',JSON.stringify(await st()));
 await p.tap('#bLaunch');console.log('launch w/o thr',JSON.stringify(await st()));
