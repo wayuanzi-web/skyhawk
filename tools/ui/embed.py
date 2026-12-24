@@ -1,7 +1,11 @@
-# tools/ui/first.js → index.html 的 FIRST 區塊（放在 window.__G 掛鉤之後）
-import os
-R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..');h=os.path.join(R,'index.html');s=open(h,encoding='utf-8').read();g=open(os.path.join(R,'tools/ui/first.js'),encoding='utf-8').read().rstrip()+'\n'
-A,B='/*==FIRST_BEGIN==*/','/*==FIRST_END==*/'
-if A in s:i=s.index(A);j=s.index(B)+len(B)+1;s=s[:i]+g+s[j:]
-else:i=s.rindex('</script>');s=s[:i]+g+s[i:]
-open(h,'w',encoding='utf-8').write(s);print('ui',len(g))
+# tools/ui/first.js、base.js → index.html；並把模型內容雜湊寫進 AV（網址 ?v=，換模型後離線快取會自動更新）
+import os,hashlib,json,re
+D=os.path.dirname(os.path.abspath(__file__));R=os.path.join(D,'..','..');h=os.path.join(R,'index.html');s=open(h,encoding='utf-8').read()
+def put(s,f,n,after=None):
+    g=open(os.path.join(D,f),encoding='utf-8').read().rstrip()+'\n';A,B=f'/*=={n}_BEGIN==*/',f'/*=={n}_END==*/'
+    if A in s:i=s.index(A);j=s.index(B)+len(B)+1;return s[:i]+g+s[j:]
+    i=s.rindex('</script>');return s[:i]+g+s[i:]
+s=put(s,'first.js','FIRST');s=put(s,'base.js','BASE')
+av={f[:-4]:[hashlib.sha1(open(os.path.join(R,'assets',f),'rb').read()).hexdigest()[:8],os.path.getsize(os.path.join(R,'assets',f))//1024] for f in sorted(os.listdir(os.path.join(R,'assets'))) if f.endswith('.glb')}
+s,n=re.subn(r'const AV=\{.*?\};',lambda m:'const AV='+json.dumps(av,separators=(',',':'))+';',s,count=1);assert n==1
+open(h,'w',encoding='utf-8').write(s);print('ui ok',len(av),'models')

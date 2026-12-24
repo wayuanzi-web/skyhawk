@@ -2,7 +2,8 @@
 __GLB＝玩家 F/A-18E、__GLB2＝敵機 MiG-29、__GLB3＝敵機 Su-27、__GLB4＝戰艦大和（擊沉大和模式）
 __GLB5＝航母翔鶴、__GLB6＝航母瑞鶴、__GLB7＝零式艦戰 A6M5（擊沉大和模式）、__GLB8＝護航驅逐艦（陽炎型）、__GLB11＝大和近景（電影級）模型（任務開始才解碼）"""
 import base64,os
-s=open('index.html').read()
+from tools.ui.portable import portable
+s=portable(open('index.html').read())
 b64=lambda f:base64.b64encode(open(f,'rb').read()).decode()
 tag='<script type="importmap">'
 assert s.count(tag)==1

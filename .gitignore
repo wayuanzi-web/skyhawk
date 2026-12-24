@@ -5,3 +5,4 @@ test/agentA/*.out
 out/ocean/**/*.png
 out/audit/**/*.png
 out/audit/parts_[gc]*.json
+__pycache__/
