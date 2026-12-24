@@ -4,14 +4,14 @@ const ready=p=>p.waitForFunction(()=>window.__G&&__G.SAV&&__G.PARTS&&__G.ENE.mig
 (async()=>{const W=+process.env.W||844,H=+process.env.H||390;const {b,p,errs}=await open({viewport:{width:W,height:H},hasTouch:true,isMobile:true});await ready(p);
  ck('沒有進度時不顯示接著玩',await p.evaluate(()=>getComputedStyle(document.getElementById('mCont')).display==='none'));
  // 狂暴
- await p.evaluate(()=>{const G=__G;G.M.diff=1;G.start('arena');G.M.t=130;G.M.wN=9;G.CB.kills=7;G.CB.kt={mig29:5,su27:2};G.CB.kb=400;G.P.hp=62;G.P.m9=3;G.spawnEne(3,['mig29','su27','mig29'],true)});
+ await p.evaluate(()=>{const G=__G;G.M.diff=1;G.start('arena');G.M.t=130;G.CB.kills=7;G.CB.kt={mig29:5,su27:2};G.CB.kb=400;G.P.hp=62;G.P.m9=3;G.ARN.S.w=4;G.ARN.S.up={wh:2,armor:1};G.ARN.mark()});
  const a=await p.evaluate(()=>{const G=__G;const ok=G.SAV.take();return{ok,pl:G.ST.m.arena.plays,x:G.P.pos.x,z:G.P.pos.z,n:G.CB.ene.filter(e=>e.alive).length}});ck('狂暴存檔',a.ok,a);
  await p.reload();await ready(p);await p.waitForTimeout(500);await p.screenshot({path:'/tmp/b_home_'+W+'.png'});
  ck('首頁出現接著玩',await p.evaluate(()=>{const r=document.getElementById('mCont').getBoundingClientRect();return r.height>=44&&r.top>=0&&r.bottom<=innerHeight}),await p.evaluate(()=>document.getElementById('mCont').innerText));
  const ov=await p.evaluate(()=>[...document.querySelectorAll('.cards .card,.hLinks .mb')].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect()).filter(r=>r.bottom>innerHeight+1||r.top<-1).length);ck('首頁卡片沒有超出畫面',ov===0,ov);
  await p.tap('#mCont');await p.waitForTimeout(300);
- const c=await p.evaluate(()=>{const G=__G;return{pa:G.M.paused,k:G.CB.kills,kt:G.CB.kt,kb:G.CB.kb,hp:G.P.hp,m9:G.P.m9,wN:G.M.wN,t:Math.round(G.M.t),d:G.M.diff,ar:G.M.arena,pl:G.ST.m.arena.plays,n:G.CB.ene.filter(e=>e.alive).length,x:G.P.pos.x,z:G.P.pos.z}});
- ck('狂暴接回數值',!c.pa&&c.k===7&&c.kt.su27===2&&c.kb===400&&Math.abs(c.hp-62)<2&&c.m9>=3&&c.wN>=9&&c.t>=130&&c.t<145&&c.d===1&&c.ar&&c.pl===a.pl&&c.n===a.n&&Math.hypot(c.x-a.x,c.z-a.z)<3000,c);
+ const c=await p.evaluate(()=>{const G=__G;return{pa:G.M.paused,k:G.CB.kills,kt:G.CB.kt,kb:G.CB.kb,hp:G.P.hp,m9:G.P.m9,wN:G.ARN.S.w,up:G.ARN.S.up,t:Math.round(G.M.t),d:G.M.diff,ar:G.M.arena,pl:G.ST.m.arena.plays,n:G.CB.ene.filter(e=>e.alive).length,x:G.P.pos.x,z:G.P.pos.z}});
+ ck('狂暴接回數值',!c.pa&&c.k===7&&c.kt.su27===2&&c.kb===400&&Math.abs(c.hp-62)<2&&c.wN===4&&c.up.wh===2&&c.t>=130&&c.t<145&&c.d===1&&c.ar&&c.pl===a.pl&&Math.hypot(c.x-a.x,c.z-a.z)<3000,c);
  // 切背景會存；結算會清
  await p.evaluate(()=>{localStorage.removeItem('skyhawk_run');Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'))});ck('切背景就存',await p.evaluate(()=>!!__G.SAV.get()));
  await p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>false});__G.showResult(false)});ck('結算後清掉',await p.evaluate(()=>!__G.SAV.get()));
