@@ -1,0 +1,60 @@
+/*==KIT_BEGIN==*/
+// v0.66 艦上零件（tools/ui/kit.js；由 embed.py 放進來）：載入後掃一次船的外形（高度圖），自動在平面上擺儲物箱、通風筒、救生筏、艙口，在直牆上擺水密門、爬梯、消防箱、百葉窗、管線，並加上會飄的旗
+// 位置全由外形算出，不增加下載量；掛在最近一層精細度底下，遠看自動消失，沉沒時跟著船走
+const KIT=(()=>{const st={ms:0,n:0,tri:0,ships:0,by:{}},done=new Set(),CS=.3;
+  const BX=new THREE.BoxGeometry(1,1,1),CY=n=>new THREE.CylinderGeometry(1,1,1,n),C8=CY(8),C12=CY(12),DOME=new THREE.SphereGeometry(1,9,4,0,6.283,0,1.57),TR=new THREE.TorusGeometry(1,.16,5,14);
+  function scan(root,holder){root.updateWorldMatrix(true,true);const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(),R=new THREE.Matrix4(),v=V3(),T=[];let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
+    holder.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||m.name==='kit'||m.name==='ddk'||m.userData.kit||!m.material||!/^(vc|hull|deck|dd)$/.test(m.material.name))return;R.multiplyMatrices(inv,m.matrixWorld);const P=m.geometry.attributes.position,I=m.geometry.index,n=I?I.count:P.count,W=new Float32Array(P.count*3);
+      for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(R);W[i*3]=v.x;W[i*3+1]=v.y;W[i*3+2]=v.z;x0=Math.min(x0,v.x);x1=Math.max(x1,v.x);z0=Math.min(z0,v.z);z1=Math.max(z1,v.z)}T.push([W,I?I.array:null,n])});
+    if(!T.length)return null;x0-=1;z0-=1;const NX=Math.ceil((x1+1-x0)/CS),NZ=Math.ceil((z1+1-z0)/CS),H=new Float32Array(NX*NZ).fill(-99),BN=Array.from({length:Math.ceil((z1+1-z0)/2)+1},()=>[]);
+    for(const[W,I,n]of T)for(let t=0;t<n;t+=3){const a=(I?I[t]:t)*3,b=(I?I[t+1]:t+1)*3,c=(I?I[t+2]:t+2)*3,ax=(W[a]-x0)/CS-.5,az=(W[a+2]-z0)/CS-.5,bx=(W[b]-x0)/CS-.5,bz=(W[b+2]-z0)/CS-.5,cx=(W[c]-x0)/CS-.5,cz=(W[c+2]-z0)/CS-.5,ar=(bx-ax)*(cz-az)-(cx-ax)*(bz-az),ya=W[a+1],yb=W[b+1],yc=W[c+1];
+      if(Math.max(ya,yb,yc)-Math.min(ya,yb,yc)>.8)for(let k=Math.max(0,(Math.min(W[a+2],W[b+2],W[c+2])-z0)/2|0),e=(Math.max(W[a+2],W[b+2],W[c+2])-z0)/2|0;k<=e;k++)BN[k].push(W,a,b,c);
+      if(Math.abs(ar)<.02)continue;const X0=Math.max(0,Math.ceil(Math.min(ax,bx,cx)-.02)),X1=Math.min(NX-1,Math.floor(Math.max(ax,bx,cx)+.02)),Z0=Math.max(0,Math.ceil(Math.min(az,bz,cz)-.02)),Z1=Math.min(NZ-1,Math.floor(Math.max(az,bz,cz)+.02));
+      for(let x=X0;x<=X1;x++)for(let z=Z0;z<=Z1;z++){const u=((bx-x)*(cz-z)-(cx-x)*(bz-z))/ar,w=((cx-x)*(az-z)-(ax-x)*(cz-z))/ar,q=1-u-w;if(u<-.02||w<-.02||q<-.02)continue;const h=u*ya+w*yb+q*yc;if(h>H[x*NZ+z])H[x*NZ+z]=h}}
+    // 水平射線打牆：軸 0＝沿 x、1＝沿 z
+    const hit=(ax,s,x,y,z)=>{let best=9;const k=(z-z0)/2|0;for(const kk of ax?[k-1,k,k+1]:[k]){const B=BN[kk];if(!B)continue;for(let i=0;i<B.length;i+=4){const W=B[i],a=B[i+1],b=B[i+2],c=B[i+3],o=ax?0:2,p=ax?2:0,U=ax?x:z,P=ax?z:x;const au=W[a+o]-U,av=W[a+1]-y,bu=W[b+o]-U,bv=W[b+1]-y,cu=W[c+o]-U,cv=W[c+1]-y,d1=au*bv-av*bu,d2=bu*cv-bv*cu,d3=cu*av-cv*au;if(!(d1>=0&&d2>=0&&d3>=0||d1<=0&&d2<=0&&d3<=0))continue;const D=d1+d2+d3;if(Math.abs(D)<1e-9)continue;const h=(W[a+p]*d2+W[b+p]*d3+W[c+p]*d1)/D,t=(h-P)*s;if(t>.02&&t<best)best=t}}return best};
+    return{H,NX,NZ,x0,z0,x1,z1,hit}}
+  // 橘色方盒小艇：從最近一層的索引拿掉，回傳左右兩艘的範圍
+  function cutBoats(root,holder){const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(),R=new THREE.Matrix4(),v=V3(),B={};holder.traverse(m=>{if(!m.isMesh||m.material.name!=='vc'||!m.geometry.index||!m.geometry.attributes.color)return;const g=m.geometry,P=g.attributes.position,C=g.attributes.color,I=g.index,o=[];R.multiplyMatrices(inv,m.matrixWorld);
+      for(let t=0;t<I.count;t+=3){const a=I.getX(t);if(C.getX(a)-C.getZ(a)>.25){v.fromBufferAttribute(P,a).applyMatrix4(R);if(v.y>5){const k=v.x>0?1:0,b=B[k]=B[k]||[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let j=0;j<3;j++){v.fromBufferAttribute(P,I.getX(t+j)).applyMatrix4(R).toArray().forEach((e,i)=>{b[i]=Math.min(b[i],e);b[i+3]=Math.max(b[i+3],e)})}continue}}o.push(a,I.getX(t+1),I.getX(t+2))}if(o.length<I.count)g.setIndex(o)});return Object.values(B)}
+  function build(M,cf,sd){const Q=VCB(),{H,NX,NZ,x0,z0,x1,z1,hit}=M,R=()=>(sd=(sd*16807)%2147483647)/2147483647,US=cf.us,GR=US?0x7d858a:0x5d666c,DK=US?0x4f575c:0x3c4347,BK=0x1c1e20,WH=US?0xc9cdc9:0x8f8468,RED=0x7a1d18;let n=0;
+    const at=(x,z)=>{const i=(x-x0)/CS|0,k=(z-z0)/CS|0;return i<0||k<0||i>=NX||k>=NZ?-99:H[i*NZ+k]};
+    const flat=(x,z,rx,rz)=>{const h=at(x,z);if(h<cf.y0||h>cf.y1)return null;for(const e of cf.no||[])if(x+rx>e[0]&&x-rx<e[1]&&z+rz>e[2]&&z-rz<e[3]&&(e[4]===undefined||h<e[4]&&h>(e[5]||0)))return null;
+      for(let a=-rx;a<=rx+.01;a+=Math.min(CS,rx))for(let b=-rz;b<=rz+.01;b+=Math.min(CS,rz))if(Math.abs(at(x+a,z+b)-h)>.14)return null;return h};
+    const mark=(x,z,rx,rz)=>{for(let a=-rx;a<=rx+.01;a+=CS*.9)for(let b=-rz;b<=rz+.01;b+=CS*.9){const i=(x+a-x0)/CS|0,k=(z+b-z0)/CS|0;if(i>=0&&k>=0&&i<NX&&k<NZ)H[i*NZ+k]+=.5}};
+    const by=(x,z,h,d)=>{for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])if(at(x+a*d,z+b*d)>h+1.4)return[a,b];return null};
+    const zs=cf.zones||[[x0,x1,z0,z1,1]],zt=zs.reduce((s,z)=>s+z[4],0),pick=()=>{let r=R()*zt,z=zs[0];for(const q of zs){z=q;if((r-=q[4])<0)break}return[z[0]+R()*(z[1]-z[0]),z[2]+R()*(z[3]-z[2])]};
+    const put=(cnt,rx,rz,near,f)=>{for(let t=0,k=0;t<cnt*90&&k<cnt;t++){const[x,z]=pick(),sw=near&&R()<.5,a=sw?rz:rx,b=sw?rx:rz,h=flat(x,z,a+.1,b+.1);if(h===null)continue;let w=null;if(near&&!(w=by(x,z,h,Math.max(a,b)+.75)))continue;f(x,h,z,sw?1.571:0,w);mark(x,z,a,b);k++;n++}},c=cf.n;
+    // 直牆：離牆 0.7 m 的平地往四向打
+    const wall=(cnt,hw,hh,f)=>{for(let t=0,k=0;t<cnt*120&&k<cnt;t++){const[x,z]=pick(),h=at(x,z);if(h<cf.y0||h>cf.y1||Math.abs(at(x+.3,z)-h)>.2&&Math.abs(at(x,z+.3)-h)>.2)continue;let bd=false;for(const e of cf.no||[])if(x>e[0]&&x<e[1]&&z>e[2]&&z<e[3]&&(e[4]===undefined||h<e[4]&&h>(e[5]||0)))bd=true;if(bd)continue;
+        for(const[ax,s]of[[0,1],[0,-1],[1,1],[1,-1]]){const d=hit(ax,s,x,h+hh*.5,z);if(d>1.3||d<.25)continue;const tl=(hit(ax,s,x,h+hh,z)-hit(ax,s,x,h+.15,z))/(hh-.15);if(Math.abs(tl)>.32)continue;let ok=true;   // tl＝牆的內傾斜率
+          for(const[u,y]of[[-hw,.15],[hw,.15],[-hw,hh],[hw,hh],[0,hh]]){if(Math.abs(hit(ax,s,ax?x+u:x,h+y,ax?z:z+u)-d-tl*(y-hh*.5))>.07){ok=false;break}}if(!ok)continue;const d0=d-tl*hh*.5,wx=ax?x:x+s*d0,wz=ax?z+s*d0:z;if(US_.some(q=>Math.hypot(q[0]-wx,q[2]-wz)<q[3]+hw+.15&&Math.abs(q[1]-h)<2))continue;
+          US_.push([wx,h,wz,hw]);f(wx,h,wz,ax?(s>0?Math.PI:0):(s>0?-1.571:1.571),Math.atan(tl));k++;n++;break}}},US_=[];
+    // 以牆面為準的小座標：u 沿牆、y 高、o 離牆
+    const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_e=new THREE.Euler(),W=(x,y,z,ry,tl)=>{const E=new THREE.Euler().setFromQuaternion(_q.setFromAxisAngle(_Y,ry).multiply(_q2.setFromEuler(_e.set(-tl,0,0))));return(g,col,u,v,o,sx,sy,sz,rx=0)=>{const a=g.clone().applyMatrix4(_m.compose(V3(u,v,o),_q.setFromEuler(_e.set(rx,0,0)),V3(sx,sy,sz)));Q.add(a,col,x,y,z,E.x,E.y,E.z)}};
+    wall(c[0],.45,2.05,(x,y,z,r,l)=>{const w=W(x,y,z,r,l);w(BX,GR,0,1.1,.03,.92,1.86,.08);w(BX,DK,0,1.1,.07,.72,1.62,.06);for(const v of[.45,1.1,1.75])for(const s of[-1,1])w(BX,BK,s*.36,v,.12,.16,.05,.05);w(C8,BK,.2,1.1,.13,.11,.03,.11,1.571);w(BX,GR,0,2.16,.16,1.1,.05,.32,-.25);w(C8,WH,0,2.4,.12,.07,.16,.07)});
+    wall(c[1],.3,3.4,(x,y,z,r,l)=>{const w=W(x,y,z,r,l);for(const s of[-1,1])w(BX,DK,s*.24,1.8,.16,.05,3.5,.05);for(let i=0;i<11;i++)w(BX,DK,0,.3+i*.31,.16,.46,.035,.035);for(const v of[.6,2,3.2])for(const s of[-1,1])w(BX,DK,s*.24,v,.08,.04,.04,.16)});
+    wall(c[2],.4,1.6,(x,y,z,r,l)=>{const w=W(x,y,z,r,l),k=R();if(k<.4){w(BX,US?RED:DK,0,1.05,.1,.62,.7,.2);w(TR,US?WH:BK,0,1.05,.22,.2,.2,.3)}else if(k<.75){w(BX,GR,0,1.25,.06,.86,.62,.12);for(let i=0;i<5;i++)w(BX,BK,0,1.03+i*.11,.13,.74,.05,.03)}else{w(BX,GR,0,1.2,.12,.5,.8,.24);w(BX,DK,.12,1.2,.25,.06,.2,.03)}});
+    wall(c[3],.15,2.6,(x,y,z,r,l)=>{const w=W(x,y,z,r,l);for(let i=0;i<2;i++){const u=-.09+i*.18;w(C8,i?GR:DK,u,1.4,.12,.05,2.8,.05);for(const v of[.5,1.5,2.4])w(BX,BK,u,v,.08,.16,.05,.14)}});
+    put(c[4],.36,.85,1,(x,y,z,r)=>{Q.add(BX,GR,x,y+.42,z,0,r,0,.66,.72,1.6).add(BX,DK,x,y+.81,z,0,r,0,.72,.06,1.68);for(const s of[-.5,.5])Q.add(BX,BK,x+Math.sin(r)*s,y+.04,z+Math.cos(r)*s,0,r,0,.56,.08,.1)});
+    put(c[5],.3,.3,0,(x,y,z)=>{const h=.5+R()*.6;Q.add(C8,GR,x,y+h/2,z,0,0,0,.15,h,.15).add(C12,DK,x,y+h-.02,z,0,0,0,.32,.05,.32).add(DOME,GR,x,y+h,z,0,0,0,.33,.22,.33)});
+    put(c[6],.55,.55,0,(x,y,z)=>{Q.add(BX,GR,x,y+.16,z,0,0,0,1.05,.32,1.05).add(BX,DK,x,y+.36,z,0,0,0,1.14,.08,1.14).add(C8,BK,x,y+.43,z,0,0,0,.14,.06,.14);for(const s of[-1,1])Q.add(BX,BK,x+s*.4,y+.42,z-.5,0,0,0,.1,.08,.22)});
+    // 救生筏：美艦＝白色玻璃纖維筒；日艦＝軟木筏疊放
+    put(c[7],.45,.85,0,(x,y,z,r)=>{if(US){Q.add(C12,WH,x,y+.62,z,1.571,r,0,.38,1.5,.38,0);for(const s of[-.72,0,.72])Q.add(C12,DK,x+Math.sin(r)*s,y+.62,z+Math.cos(r)*s,1.571,r,0,.4,.05,.4);for(const s of[-.45,.45])Q.add(BX,DK,x+Math.sin(r)*s,y+.16,z+Math.cos(r)*s,0,r,0,.7,.32,.08)}else for(let i=0;i<2;i++)Q.add(TR,WH,x,y+.18+i*.26,z,1.571,0,r,.42,.75,.8)});
+    for(const b of M.boats||[]){const w=(b[3]-b[0])/2,L=b[5]-b[2],X=(b[0]+b[3])/2,Z=(b[2]+b[5])/2,y=b[4]-.2,t=.26,OR=0xb8461f;for(const s of[-1,1]){Q.add(C12,OR,X+s*(w-t),y,Z+L*.13,1.571,0,0,t,L*.74,t).add(C12,OR,X+s*(w-t)*.5,y+.1,Z-L*.36,1.571,0,-s*Math.atan((w-t)/(L*.27)),t,Math.hypot(L*.27,w-t),t);for(let i=0;i<4;i++)Q.add(C12,DK,X+s*(w-t),y,Z-L*.18+i*L*.2,1.571,0,0,t+.015,.07,t+.015);Q.add(BX,DK,X,b[1]-.1,Z+s*L*.28,0,0,0,w*2,.2,.25).add(BX,DK,X+s*w*.6,(b[1]+y)/2,Z+L*.02,0,0,0,.14,y-b[1],L*.6)}
+      Q.add(DOME,OR,X,y+.12,Z-L*.49,0,0,0,t,t,t).add(BX,GR,X,y-.12,Z+L*.08,0,0,0,(w-t)*2,.12,L*.8).add(BX,GR,X,y-.4,Z,0,0,0,w*1.1,.5,L*.8).add(BX,BK,X,y+.25,Z+L*.47,0,0,0,.5,.9,.45)}
+    if(cf.extra)cf.extra(Q,{BX,C8,C12,DOME,TR,GR,DK,BK,WH},at);const g=Q.geo();return{g,n}}
+  // 旗：日艦軍艦旗、美艦國旗（畫布即時畫，不下載）
+  const FM={};function flagMat(us){if(FM[us])return FM[us];const cv=document.createElement('canvas');cv.width=384;cv.height=us?202:256;const x=cv.getContext('2d'),w=cv.width,h=cv.height;x.fillStyle='#d9d6cc';x.fillRect(0,0,w,h);
+    if(us){x.fillStyle='#8d1f2b';for(let i=0;i<13;i+=2)x.fillRect(0,h*i/13,w,h/13);x.fillStyle='#232c4c';x.fillRect(0,0,w*.4,h*7/13);x.fillStyle='#d9d6cc';for(let r=0;r<9;r++)for(let c=0;c<(r&1?5:6);c++){x.beginPath();x.arc(w*.4*(c*2+1+(r&1))/12,h*7/13*(r+1)/10,2.6,0,7);x.fill()}}
+    else{const X=w*.42,Y=h/2;x.fillStyle='#9c1f22';for(let i=0;i<16;i++){const a=(i-.25)*Math.PI/8;x.beginPath();x.moveTo(X,Y);x.lineTo(X+Math.cos(a)*600,Y+Math.sin(a)*600);x.lineTo(X+Math.cos(a+Math.PI/16)*600,Y+Math.sin(a+Math.PI/16)*600);x.fill()}x.beginPath();x.arc(X,Y,h*.25,0,7);x.fill()}
+    const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;const m=new THREE.MeshStandardMaterial({map:t});m.name='kflag';FLAG.set(m);SHIPLK.add(m);return FM[us]=m}
+  function flag(us,L,x,y,z){const g=new THREE.PlaneGeometry(1,1,14,5),P=g.attributes.position,U=g.attributes.uv,f=new Float32Array(P.count*2),hh=L*(us?.526:.667);for(let i=0;i<P.count;i++){const u=U.getX(i),v=U.getY(i);P.setXYZ(i,x,y+(v-.5)*hh,z+u*L);f[i*2]=u;f[i*2+1]=1-L}
+    // 著色器以「旗桿側」為原點算飄動，所以旗桿位置要留在 position（hoist＝position−(0,0,uL)）
+    g.setAttribute('fuv',new THREE.BufferAttribute(f,2));g.computeBoundingSphere();const m=new THREE.Mesh(g,flagMat(us));m.name='kflag';m.userData.kit=1;m.frustumCulled=false;return m}
+  function fit(root,holder,cf,key){if(done.has(root)||!holder)return;done.add(root);const t0=performance.now();let B=fit.c[key];if(!B){const M=scan(root,holder);if(!M)return;if(cf.boats)M.boats=cutBoats(root,holder);st.boats=M.boats||st.boats;B=fit.c[key]=build(M,cf,cf.seed||97)}
+    root.updateWorldMatrix(true,true);const R=new THREE.Matrix4().copy(holder.matrixWorld).invert().multiply(root.matrixWorld),I=new THREE.Matrix4();const G=new THREE.Group();G.name='kit';R.decompose(G.position,G.quaternion,G.scale);
+    const m=new THREE.Mesh(B.g,FLT.mat(cf.F));m.name='kit';m.userData.kit=1;m.receiveShadow=true;m.castShadow=!cf.us;G.add(m);for(const f of cf.flags||[])G.add(flag(cf.us?1:0,f[0],f[1],f[2],f[3]));holder.add(G);const T=B.g.attributes.position.count/3;st.by[key]={n:B.n,tri:T,ms:performance.now()-t0|0};st.n+=B.n;st.tri+=T;st.ships++;st.ms=Math.max(st.ms,performance.now()-t0)}
+  fit.c={};return{fit,scan,st,flag}})();
+Object.assign(window.__G,{KIT});
+/*==KIT_END==*/
