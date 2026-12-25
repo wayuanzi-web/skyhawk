@@ -1,7 +1,7 @@
 // 擊沉大和：換目標按鈕可見、不重疊；依序切換前方的艦（魚叉鎖定跟著換）與敵機
 const {open}=require('./lib');(async()=>{
 const {b,p,errs}=await open({viewport:{width:844,height:390},hasTouch:true,isMobile:true});await p.waitForFunction(()=>window.__G&&__G.PARTS,{timeout:30000});
-await p.waitForFunction(()=>__G.YM.bb.lods,{timeout:30000});await p.waitForTimeout(800);await p.tap('#mYamato');await p.waitForTimeout(300);await p.tap('#ybGo');await p.waitForTimeout(1500);
+await p.waitForFunction(()=>__G.YM.bb.lods,{timeout:30000});await p.waitForTimeout(800);await p.tap('#mYamato');await p.waitForTimeout(300);await p.tap('#ybGo');{const t0=Date.now();while(Date.now()-t0<30000&&!await p.evaluate(()=>document.getElementById('bTgt').getBoundingClientRect().width>0))await p.waitForTimeout(250);console.log('按鈕出現 '+(Date.now()-t0)+' ms')}await p.waitForTimeout(300);
 const ui=await p.evaluate(()=>{const ids=['bTgt','bHpn','bMsl','bBomb','bFlr','bBrake','bFire','bView','bMcam','bGear','bFlap','bHook','bAT','bPause'];const R=ids.map(i=>{const b=document.getElementById(i).getBoundingClientRect();return [i,b.x,b.y,b.width,b.height]}).filter(r=>r[3]>0);const ov=[];for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const a=R[i],c=R[j];if(a[1]<c[1]+c[3]&&c[1]<a[1]+a[3]&&a[2]<c[2]+c[4]&&c[2]<a[2]+a[4])ov.push(a[0]+'/'+c[0])}
   const t=document.getElementById('bTgt').getBoundingClientRect(),el=document.elementFromPoint(t.x+t.width/2,t.y+t.height/2);return {ov,vis:t.width>0,top:el&&el.id==='bTgt',y:Math.round(t.y)}});
 console.log('ui',JSON.stringify(ui));
