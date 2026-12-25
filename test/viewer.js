@@ -6,7 +6,7 @@
 const {open}=require('./lib');let fail=0;const ok=(n,c,o)=>{if(!c)fail++;console.log((c?'通過':'失敗')+'  '+n+(o!==undefined?'  '+JSON.stringify(o):''))};
 const NOTOD=process.argv.includes('notod');
 const ALL=['fa18','mig29','su27','zero','bb','shokaku','zuikaku','dd','cvn','ddg'];
-const loaded=()=>{const G=window.__G;return !!(G&&G.PARTS&&G.YM.bb.lods&&G.YM.cvs.every(s=>s.lods)&&G.YM.ships.filter(s=>s.kind==='dd').every(s=>s.lods)&&G.ENE.zero.lod2&&G.ENE.mig29.near&&G.ENE.su27.near&&window.__CV.userData.glb)};
+const loaded=()=>{const G=window.__G;return !!(G&&G.PARTS&&G.YM.bb.lods&&G.YM.cvs.every(s=>s.lods)&&G.YM.ships.filter(s=>s.kind==='dd'&&!s.cargo).every(s=>s.lods)&&G.ENE.zero.lod2&&G.ENE.mig29.near&&G.ENE.su27.near&&window.__CV.userData.glb)};
 const fr=async(p,n=3)=>{for(let i=0;i<n;i++)await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>r())))};
 // 版面：可見的按鈕都 ≥40 px 高、在畫面內、中心點得到、彼此不重疊
 const layout=p=>p.evaluate(()=>{const q=[...document.querySelectorAll('#vw .vwB')].filter(b=>b.offsetParent&&getComputedStyle(b).visibility!=='hidden'&&b.closest('#vwList')===null);

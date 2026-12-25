@@ -205,7 +205,7 @@ body.skon .btn,body.skon #thr,body.skon #thrLbl,body.skon #col,body.skon #stickB
     <div class="tag"><span class="dot"></span>CVN-09 ◆ 第七艦載機聯隊 ◆ <b>機密</b></div>
     <h1 class="logo">怒海雄鷹</h1>
     <div class="logoE">OPERATION&nbsp;SEA&nbsp;HAWK</div>
-    <div class="sub">0.63 ｜ F/A-18E 超級大黃蜂</div>
+    <div class="sub">0.64 ｜ F/A-18E 超級大黃蜂</div>
     <div class="sl" style="margin-top:12px">作戰難度 / DIFFICULTY</div>
     <div class="seg diff"><button class="mb sel" data-d="0">簡單</button><button class="mb" data-d="1">普通</button><button class="mb" data-d="2">擬真</button></div>
     <div class="hLinks"><button class="mb ghost" id="mSet">⚙ 設定</button><button class="mb ghost" id="mTrain2">訓練</button><button class="mb ghost" id="mHelp">說明</button><button class="mb pri" id="mPlt" style="display:none">試玩結果</button><button class="mb ghost" id="mStat">★ 戰績</button><button class="mb ghost" id="mRank"></button><button class="mb ghost" id="mView">◈ 模型庫</button></div>
@@ -1482,18 +1482,8 @@ function updTracers(dt){const T=TRC,cp=cam.position,px=2*Math.tan(cam.fov*Math.P
   // 機砲砲口焰：每幀換一個形狀／大小（只在開火時顯示）
   {const on=P.mzT!==undefined&&CB.clk-P.mzT<.05&&P.state==='fly';MZF.visible=MZC.visible=on;if(on){const s=.8+Math.random()*1.1;MZF.scale.setScalar(s);MZF.material.rotation=Math.random()*6.3;MZC.scale.set(.6+Math.random()*.6,.6+Math.random()*.6,.7+Math.random()*1.1);MZC.rotation.z=Math.random()*6.3}}}
 // 爆炸：火球（雜訊翻滾的火焰著色器：白黃核心→橘→暗紅邊）＋衝擊波環＋火星碎片＋黑煙柱
-const BOOMF=`uniform float uK,uT;varying vec3 vN;varying vec3 vP;
-  float h3(vec3 p){return fract(sin(dot(p,vec3(17.1,31.7,11.3)))*43758.5);}
-  float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
-  void main(){float n=n3(vP*2.6+vec3(0.,-uT*2.,0.))*.6+n3(vP*5.3-vec3(uT))*.4;float rim=pow(1.-abs(vN.z),1.5);float heat=clamp(1.15-uK*1.3-rim*.5+(n-.5)*.9,0.,1.);
-    vec3 c=mix(vec3(.25,.05,.02),vec3(1.,.45,.08),smoothstep(.15,.55,heat));c=mix(c,vec3(1.,.93,.7),smoothstep(.6,.95,heat));float a=smoothstep(.05,.35,n+.4-uK*.8)*(1.-smoothstep(.7,1.,uK))*(1.-smoothstep(.25,.9,rim+(n-.5)*.4));gl_FragColor=vec4(c*1.6,a);}`;
-const booms=[];for(let i=0;i<10;i++){const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uK:{value:0},uT:{value:0}},
-    vertexShader:`uniform float uT,uK;varying vec3 vN;varying vec3 vP;
-      float h3(vec3 p){return fract(sin(dot(p,vec3(17.1,31.7,11.3)))*43758.5);}
-      float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
-      void main(){vec3 p=position*(1.+.55*(n3(position*1.7+vec3(uT*1.5))-.5)+.25*(n3(position*3.9-vec3(uT))-.5));p.y+=max(0.,position.y)*.35;vP=position;vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,fragmentShader:BOOMF});
-  const m=new THREE.Mesh(new THREE.IcosahedronGeometry(1,3),mat);m.visible=false;m.layers.enableAll();scene.add(m);
-  const ring=new THREE.Mesh(new THREE.RingGeometry(.85,1,48),new THREE.MeshBasicMaterial({color:0xffe8c8,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));ring.visible=false;scene.add(ring);booms.push({m,ring,t:9,r:1})}
+// 衝擊波：很淡的薄殼，約 0.35 秒（火球、煙、碎塊、水柱在 tools/ui/boom.js 的 BOM）
+const booms=[];{const g=new THREE.IcosahedronGeometry(1,3);for(let i=0;i<6;i++){const m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uK:{value:0}},vertexShader:'varying float r;void main(){vec4 v=modelViewMatrix*vec4(position,1.);r=1.-abs(dot(normalize(normalMatrix*normal),normalize(-v.xyz)));gl_Position=projectionMatrix*v;}',fragmentShader:'uniform float uK;varying float r;void main(){gl_FragColor=vec4(vec3(.9,.94,1.)*pow(r,4.)*(1.-smoothstep(.9,1.,r))*(1.-uK)*.13,1.);}'}));m.visible=false;m.layers.enableAll();scene.add(m);booms.push({m,t:9,r:1})}}
 // 煙霧／蒸汽粒子：柔邊貼圖精靈池（彈射蒸汽、觸艦輪煙）
 const PUFF=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=64;const x=cv.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,31);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(.5,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);
   // 效能：原本 160 個獨立精靈＝最多 160 次繪製；改成一個網格一次畫完（每幀把看得到的粒子由遠到近排序後寫進頂點），著色與 SpriteMaterial 相同（貼圖×顏色×透明度、霧、色調映射）
@@ -1524,19 +1514,15 @@ const PUFF=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=64
   return L})();
 // 池滿時回收「目前最淡」的那一顆（原本挑壽命比例最大的，長壽的爆炸黑煙常在還很濃時就被拿走）
 function puff(p,v,life,s0,s1,a,col=0xffffff,pool=PUFF){let q=pool[0],m=9;for(const x of pool){const o=x.sp.visible?x.sp.material.opacity:-1;if(o<m){m=o;q=x;if(o<0)break}}q.sp.material.opacity=a;q.sp.position.copy(p);q.v.copy(v);q.t=0;q.life=life;q.s0=s0;q.s1=s1;q.a=a;q.sp.material.color.set(col);q.sp.material.rotation=Math.random()*6.28;q.sp.visible=true}
-// 水花：水柱（底部錨定、往上長的精靈）＋平貼海面的泡沫圈，4 組輪流用
-const SPL=(()=>{const c=document.createElement('canvas');c.width=64;c.height=128;const x=c.getContext('2d');let sd=9;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
-  for(let i=0;i<900;i++){const v=Math.pow(r(),1.3),y=124-v*118,hw=(1-v)*13+7+Math.sin(v*9)*2,u=(r()-.5)*2*hw*(1-v*.3),rad=3+r()*7*(1-v*.5),g=x.createRadialGradient(32+u,y,0,32+u,y,rad);const a=(.22+.25*r())*(v>.75?(1-v)*4:1);g.addColorStop(0,`rgba(255,255,255,${a})`);g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(32+u-rad,y-rad,rad*2,rad*2)}
-  const ct=new THREE.CanvasTexture(c);ct.colorSpace=THREE.SRGBColorSpace;
+// 水花的泡沫圈（平貼海面），4 組輪流用；水柱在 BOM.water
+const SPL=(()=>{let sd=9;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
   const f=document.createElement('canvas');f.width=f.height=128;const y=f.getContext('2d');for(let i=0;i<900;i++){const a=r()*6.283,d=Math.pow(r(),.5)*58,rr=1+r()*3;y.fillStyle=`rgba(255,255,255,${(.15+.35*r())*(d>40?1:.5)})`;y.beginPath();y.arc(64+Math.cos(a)*d,64+Math.sin(a)*d,rr,0,7);y.fill()}
   const ft=new THREE.CanvasTexture(f);ft.colorSpace=THREE.SRGBColorSpace;const fg=new THREE.PlaneGeometry(2,2);fg.rotateX(-Math.PI/2);const L=[];
-  for(let i=0;i<4;i++){const col=new THREE.Sprite(new THREE.SpriteMaterial({map:ct,transparent:true,depthWrite:false,color:TOD?0xc8b8ac:0xf4f8fa}));col.center.set(.5,.02);col.visible=false;col.layers.enableAll();scene.add(col);
-    const fo=new THREE.Mesh(fg,new THREE.MeshBasicMaterial({map:ft,color:TOD?0xa89a90:0xffffff,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));fo.visible=false;fo.renderOrder=1;scene.add(fo);L.push({col,fo,t:99,r:1})}return L})();
-function splash(p,r){const q=SPL.reduce((a,b)=>b.t>a.t?b:a);q.t=0;q.r=r;q.col.position.set(p.x,0,p.z);q.fo.position.set(p.x,.25,p.z);q.fo.rotation.y=Math.random()*6.28;q.col.visible=q.fo.visible=true}
-function updSplash(dt){for(const q of SPL){if(q.t>8)continue;q.t+=dt;const k=Math.min(1,q.t/3.2),up=1-Math.pow(1-Math.min(1,q.t/1.1),3);
-  q.col.visible=k<1;q.col.scale.set(q.r*(1.6+.7*k),q.r*2.2*up*(1-.25*Math.max(0,k-.5)),1);q.col.material.opacity=Math.min(1,q.t*6)*(1-Math.max(0,(k-.35)/.65));
-  const kf=Math.min(1,q.t/8);q.fo.visible=kf<1;q.fo.scale.setScalar(q.r*(.7+1.6*Math.sqrt(kf)));q.fo.material.opacity=.85*(1-kf)}}
-function updPuffs(dt){updSplash(dt);updDebris(dt);for(const q of PUFF.all){if(!q.sp.visible)continue;q.t+=dt;if(q.t>=q.life){q.sp.visible=false;continue}const k=q.t/q.life;q.sp.position.addScaledVector(q.v,dt);q.v.multiplyScalar(Math.exp(-dt*1.5));q.v.y+=dt*.8;q.sp.scale.setScalar(q.s0+(q.s1-q.s0)*Math.sqrt(k));q.sp.material.opacity=q.a*(1-k)*(1-k)}PUFF.flush()}
+  for(let i=0;i<4;i++){
+    const fo=new THREE.Mesh(fg,new THREE.MeshBasicMaterial({map:ft,color:TOD?0xa89a90:0xffffff,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));fo.visible=false;fo.renderOrder=1;scene.add(fo);L.push({fo,t:99,r:1})}return L})();
+function splash(p,r){const q=SPL.reduce((a,b)=>b.t>a.t?b:a);q.t=0;q.r=r;q.fo.position.set(p.x,.25,p.z);q.fo.rotation.y=Math.random()*6.28;q.fo.visible=true;q.fo.material.color.setRGB(Math.min(1,FOAMC.value.r*2.6),Math.min(1,FOAMC.value.g*2.6),Math.min(1,FOAMC.value.b*2.6));BOM.water(p,r)}
+function updSplash(dt){for(const q of SPL){if(q.t>8)continue;q.t+=dt;const kf=Math.min(1,q.t/8);q.fo.visible=kf<1;q.fo.scale.setScalar(q.r*(.7+1.6*Math.sqrt(kf)));q.fo.material.opacity=.85*(1-kf)}}
+function updPuffs(dt){BOM.upd(dt);updSplash(dt);updDebris(dt);for(const q of PUFF.all){if(!q.sp.visible)continue;q.t+=dt;if(q.t>=q.life){q.sp.visible=false;continue}const k=q.t/q.life;q.sp.position.addScaledVector(q.v,dt);q.v.multiplyScalar(Math.exp(-dt*1.5));q.v.y+=dt*.8;q.sp.scale.setScalar(q.s0+(q.s1-q.s0)*Math.sqrt(k));q.sp.material.opacity=q.a*(1-k)*(1-k)}PUFF.flush()}
 // 鉤住的攔阻索：從甲板兩端拉到尾鉤的 V 形鋼索
 const WIREL=(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(9),3));const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0x2a2a2a}));l.frustumCulled=false;l.visible=false;l.layers.enableAll();scene.add(l);return l})();
 // 爆炸碎片：深色金屬片＋燃燒碎片，往外噴、受重力、翻滾，沿途拖煙（燃燒的拖火）；兩個 InstancedMesh 共兩次繪製
@@ -1552,13 +1538,10 @@ function updDebris(dt){const L=DEB.L;let na=0,nb=0;for(let i=L.length-1;i>=0;i--
     d.pf-=dt;if(d.pf<=0){const dc=d.p.distanceToSquared(cam.position);if(dc>2.25e6)d.pf=.25;else{d.pf=(d.fire?.05:.09)*(dc>3.6e5?2:1)*(LOOK.q===0?1.6:1);puff(d.p,_xv.copy(d.v).multiplyScalar(.08),d.fire?.5:.9,d.fire?.5*d.s:.6*d.s,d.fire?2.2*d.s:3.4*d.s,d.fire?.9:.55,d.fire?(Math.random()<.5?0xff8a30:0x2a2420):0x3a3632,LOOK.q===0?PUFF.D0:PUFF.D)}}
     _dq.setFromAxisAngle(d.ax,d.a);const k=d.t>d.life-.4?(d.life-d.t)/.4:1;_ds.setScalar(d.s*k);_dm.compose(d.p,_dq,_ds);const M=d.fire&&d.t<d.life*.75?DEB.b:DEB.a;const j=M===DEB.b?nb++:na++;if(j<DEB.N)M.setMatrixAt(j,_dm)}
   DEB.a.count=Math.min(na,DEB.N);DEB.b.count=Math.min(nb,DEB.N);DEB.a.instanceMatrix.needsUpdate=DEB.b.instanceMatrix.needsUpdate=true}
-function boom(p,r){if(r>=10&&!(groundH(p.x,p.z)<0&&p.y<Math.max(6,r*.6)))debris(p,null,Math.round(Math.min(22,4+r/2|0)*(LOOK.q===0?.6:1)),r);const b=booms.sort((a,b)=>b.t-a.t)[0];b.m.position.copy(p);b.t=0;b.r=r;b.m.visible=true;b.m.rotation.set(Math.random()*6,Math.random()*6,0);b.ring.position.copy(p);b.ring.visible=true;
-  const gh=Math.max(0,groundH(p.x,p.z));if(p.y-gh<r*1.2){b.ring.rotation.set(-Math.PI/2,0,0);b.ring.position.y=gh+1.5}else b.ring.lookAt(cam.position);
-  if(gh>3&&p.y-gh<r*.6){addScar(p,r);const nd=Math.min(9,3+r/7|0);for(let i=0;i<nd;i++){const a=Math.random()*6.28,h=Math.random();_xv.set(Math.cos(a)*r*.25*h,r*(.35+.5*Math.random()),Math.sin(a)*r*.25*h);puff(_x2.set(p.x,gh+r*.08,p.z),_xv,2.2+Math.random()*1.5,r*.12,r*.55,.75,TOD?0x4f4237:0x67563f)}}
-  const n=Math.min(14,4+r/4|0);for(let i=0;i<n;i++){_xv.set(Math.random()-.5,Math.random()*.9,Math.random()-.5).normalize().multiplyScalar(r*(1.2+Math.random()*1.5));puff(p,_xv,.6+Math.random()*.6,.4,1.6,1,0xffa040)}
-  for(let i=0;i<Math.min(8,2+r/6|0);i++){_xv.set((Math.random()-.5)*4,4+Math.random()*5,(Math.random()-.5)*4);puff(_x2.copy(p).add(_xv.clone().multiplyScalar(.3)),_xv,4+Math.random()*3,r*.4,r*1.4,.55,0x1e1b18)}
-  // 落海：白色水柱＋水面泡沫圈＋噴出的水霧（原本海面上只有火球）
-  if(groundH(p.x,p.z)<0&&p.y<Math.max(6,r*.6)&&!overDeck(p)){splash(p,r);b.ring.visible=false;/* 海面上不畫硬邊衝擊波環（從低角度看像一圈色差），改用泡沫圈 */for(let i=0;i<8;i++){const a=i/8*6.283+Math.random()*.5;_xv.set(Math.cos(a)*r*.9,r*(.5+Math.random()*.5),Math.sin(a)*r*.9);puff(_x2.set(p.x,1,p.z),_xv,2+Math.random(),r*.2,r*.7,1,0xeef4f6)}}
+function boom(p,r,hit){if(r>=10&&(hit||!(groundH(p.x,p.z)<0&&p.y<Math.max(6,r*.6))))debris(p,null,Math.round(Math.min(18,4+r/3|0)*(LOOK.q===0?.6:1)),r);
+  if(r>=18){const b=booms.reduce((a,b)=>b.t>a.t?b:a);b.m.position.copy(p);b.t=0;b.r=r;b.m.scale.setScalar(.01);b.m.visible=true}
+  const gh=Math.max(0,groundH(p.x,p.z));if(gh>3&&p.y-gh<r*.6)addScar(p,r);BOM.at(p,r,hit);
+  if(!hit&&groundH(p.x,p.z)<0&&p.y<Math.max(6,r*.6)&&!overDeck(p))splash(p,r);
   const d=p.distanceTo(cam.position);if(window.__CS&&d<r*25)__CS.imp=Math.max(__CS.imp||0,.02*(1-d/(r*25)));if(!window.__SKREP)beepBoom(r,d)}
 const _xv=V3(),_x2=V3();
 const bombs=[],bombGeo=new THREE.CylinderGeometry(.25,.25,2.6,6),bombMat=new THREE.MeshLambertMaterial({color:0x4b5a3a});
@@ -1841,8 +1824,7 @@ function dropBomb(){if(P.bombs<=0||P.onDeck||P.state!=='fly'||P.simT<(P.bt||0))r
 // 機砲散布：M61 約 5 mil（80% 圓），這裡用常態近似；彈道另外受重力下墜
 const _gd=V3(),_gr=V3(),_gu=V3(),_gz=V3();function gunDisp(){const r=1030*.0022*Math.sqrt(-2*Math.log(1-Math.random()*.999)),a=Math.random()*6.283;_gr.set(1,0,0).applyQuaternion(P.q);_gu.set(0,1,0).applyQuaternion(P.q);return _gd.copy(_gr).multiplyScalar(Math.cos(a)*r).addScaledVector(_gu,Math.sin(a)*r)}
 function updBooms(dt){if(!dt)return;
-  for(const b of booms)if(b.t<1.6){b.t+=dt;const k=b.t/1.6;b.m.scale.setScalar(b.r*(.25+.95*Math.pow(k,.45)));b.m.position.y+=dt*b.r*.35;b.m.material.uniforms.uK.value=k;b.m.material.uniforms.uT.value+=dt;
-    const rk=Math.min(1,b.t/.5);b.ring.scale.setScalar(b.r*(.5+5*rk));b.ring.material.opacity=.45*(1-rk);if(rk>=1)b.ring.visible=false;if(k>=1)b.m.visible=false}
+  for(const b of booms)if(b.t<.35){b.t+=dt;const k=Math.min(1,b.t/.35);b.m.scale.setScalar(b.r*(.6+3.6*k));b.m.material.uniforms.uK.value=k;b.m.visible=k<1}
 }
 const _bp0=V3(),_bpr=V3(),_bep=V3();
 function updWorld(dt){
@@ -2579,7 +2561,7 @@ const SINKCIN={active:false,S:null,P:null,t:0,spd:1,playing:true,queue:[],cam:0,
     const h=this.playing&&!this.drag?dt*this.spd:0;this.cdt=h;if(h>0)this.step(h);updBooms(h);
     this.ctr.lerp(this.ctrT,Math.min(1,dt*2.5));
     if(this.t>=this.tEnd-1e-6&&!this.drag)this.done();else skUI.tick()},
-  clearFx(){for(const q of PUFF.all)q.sp.visible=false;for(const q of SPL){q.t=99;q.col.visible=q.fo.visible=false}DEB.L.length=0;DEB.a.count=DEB.b.count=0;for(const b of booms){b.t=9;b.m.visible=b.ring.visible=false}PUFF.flush()},
+  clearFx(){for(const q of PUFF.all)q.sp.visible=false;for(const q of SPL){q.t=99;q.fo.visible=false}DEB.L.length=0;DEB.a.count=DEB.b.count=0;for(const b of booms){b.t=9;b.m.visible=false}BOM.clear();PUFF.flush()},
   seek(t){if(!this.active)return;const P=this.P;t=clamp(t,0,P.dur);const cur=this.t;let t0=cur;
     if(t<cur-1e-6||t-cur>8){t0=Math.max(0,t-8);this.clearFx();this.ei=t0<=0?0:this.ev.findIndex(e=>e.t>t0);if(this.ei<0)this.ei=this.ev.length;this.t=t0;this.apply(t0);this.fx0(t0)}
     this.rep=1;window.__SKREP=1;const st=1/30;let n=0;while(this.t<t-1e-6&&n<400){const h=Math.min(st,t-this.t);const te=this.tEnd;this.tEnd=P.dur;this.step(h);this.tEnd=te;updPuffs(h);updBooms(h);n++}
@@ -3912,7 +3894,7 @@ function stepHpn(dt){for(let i=GA.msl.length-1;i>=0;i--){const m=GA.msl[i];if(!m
     const dS=m.pos.distanceTo(S.pos);if(S.alive&&dS<2600&&dS>250&&m.t>1){const fr=S.aa.length?ymAA(S)/S.aa.length:0;m.sdT-=dt;if(m.sdT<=0&&shells.items.length<shells.n-30){m.sdT=.12;const a=S.aa.filter(x=>x.alive)[Math.random()*fr*S.aa.length|0];if(a){ymW(S,a.p,_y3);_y3.y+=1.4;_y4.copy(m.pos).sub(_y3).normalize();_y4.x+=gauss()*.02;_y4.y+=gauss()*.02;_y4.z+=gauss()*.02;shells.items.push({p:_y3.clone(),v:_y4.normalize().multiplyScalar(900).clone(),t:3,src:S.pos,sn:S.sh,nd:1})}}
       if(Math.random()<dt*YDF.hpnSD[M.diff]*(M.ms&&CAMP.S.quiet?0:1)*fr*(WPN.rage?.5:1)){scene.remove(m.mesh);GA.msl.splice(i,1);boom(m.pos,9);YM.st.hpnSD++;mslRes(m.pos,'魚叉被機砲擊落',false);continue}}
     ymL(S,m.pos,_y1);const hit=S.alive&&(yIn(S,_y1)||m.pos.distanceTo(_y2)<7),sea=m.pos.y<.3;
-    if(hit||sea||m.t>140){scene.remove(m.mesh);GA.msl.splice(i,1);if(hit){boom(m.pos,22);splash(_y3.set(m.pos.x,0,m.pos.z),26);const t=ymHit(S,'hpn',_y1);YM.st.hpnH++;mslRes(m.pos,'魚叉命中 '+t+'！',true)}else{boom(m.pos,10);mslRes(m.pos,sea?'魚叉落海':'魚叉未命中',false)}}}}
+    if(hit||sea||m.t>140){scene.remove(m.mesh);GA.msl.splice(i,1);if(hit){boom(m.pos,22,1);splash(_y3.set(m.pos.x,0,m.pos.z),18);const t=ymHit(S,'hpn',_y1);YM.st.hpnH++;mslRes(m.pos,'魚叉命中 '+t+'！',true)}else{boom(m.pos,10);mslRes(m.pos,sea?'魚叉落海':'魚叉未命中',false)}}}}
 // ---- 0.41 煙囪常駐煙（標準以上畫質；省電不畫，維持原本偶爾冒的淡煙）----
 // 每艘艦一條煙流、全部艦合成一次繪製：面向鏡頭的柔邊煙團（邊緣用海面貼圖的噪聲咬碎），位置全在頂點著色器算——煙囪口＋（風－艦速）×煙齡＋上升＋左右擺動，
 // 煙齡隨時間循環（連續流動，不必每幀更新頂點）；越老越大越淡。顏色＝煤煙反照率×（環境光＋太陽光，依煙團的球面法線有受光面）。靠近鏡頭的煙團淡出（不會整個畫面蓋一層）。
@@ -4056,7 +4038,7 @@ function ymBullet(b,dt){if(!YM.on)return false;for(const S of YM.ships){if(!S.ro
     if(yIn(S,_y1)){sparks(b.p,S.vel,3,60);if(S.kind==='dd'&&S.alive){ymHit(S,'gun',_y1);hitMark(false)}else if(S.kind==='cv'){if(!cvGun(S,_y1)&&S.alive&&(!YM.armT||YM.t-YM.armT>8)){YM.armT=YM.t;say('機砲傷不了航母艦體：掃射甲板上的零戰，或用炸彈打飛行甲板',2.2,1)}}else if(!YM.armT||YM.t-YM.armT>8){YM.armT=YM.t;say('機砲打不穿舷側裝甲：用炸彈、飛彈打上層，魚叉打水線',2.2,1)}return true}}
   return false}
 function ymBomb(b){if(!YM.on)return false;for(const S of YM.ships){if(!S.root.visible||S.cap>=2)continue;if(Math.abs(b.p.x-S.pos.x)>S.L*.55||Math.abs(b.p.z-S.pos.z)>S.L*.55||b.p.y>60)continue;ymL(S,b.p,_y1);
-    if(yIn(S,_y1)){boom(b.p,30);const t=ymHit(S,'bomb',_y1);YM.st.bombH++;mslRes(b.p,'炸彈命中'+(t?' '+t:'')+'！',true);return true}}return false}
+    if(yIn(S,_y1)){boom(b.p,30,1);const t=ymHit(S,'bomb',_y1);YM.st.bombH++;mslRes(b.p,'炸彈命中'+(t?' '+t:'')+'！',true);return true}}return false}
 function ymNear(p){if(!YM.on)return;for(const S of YM.ships){if(!S.alive)continue;ymL(S,p,_y1);if(Math.abs(_y1.z)>S.L/2)continue;const d=ydk(S,_y1.z),gap=Math.abs(_y1.x)-d[2];if(gap>0&&gap<14){YM.st.near++;const t=ymHit(S,'near',_y1);if(t)say(S.kind==='bb'?t:'近失彈・'+S.sh+'受損',1.6,1)}}}
 // 對地飛彈（AGM-65）命中艦船分區
 function ymAgm(u){const S=u.ship;if(!S.alive)return;ymL(S,u.pos,_y1);const t=ymHit(S,'agm',_y1);YM.st.agmH++;say('對地飛彈命中 '+(t||S.sh),1.6,1)}
@@ -6569,7 +6551,7 @@ function cineSync(cin){const p=CINE.pin;let n=CINE.base,az=null;
   _cso.az=az;CINE.look(n,_cso);LBX.set(cin?1:VW.on&&VW.cine&&!p?2:0)}
 // v0.53 效能報告：設定→效能報告 開；遊戲中左下角顯示，點一下複製
 const PRF=(()=>{let on=false,el=null,L=0,A=[],t0=0,tx='';try{on=/[?&]perf=1/.test(location.search)||localStorage.getItem('skyhawk_perf')==='1'}catch(e){}
-  const mk=()=>{el=document.createElement('div');el.style.cssText='position:fixed;left:60px;bottom:4px;z-index:75;font:11px/1.35 ui-monospace,monospace;color:#cfe;background:#000a;padding:3px 6px;white-space:pre;pointer-events:auto';document.body.appendChild(el);el.onclick=()=>{const T='v0.63 '+tx+'\n'+navigator.userAgent;let ok=false;try{const q=document.createElement('textarea');q.value=T;document.body.appendChild(q);q.select();ok=document.execCommand('copy');q.remove()}catch(e){}if(navigator.clipboard)navigator.clipboard.writeText(T).catch(()=>{});say(ok||navigator.clipboard?'效能報告已複製':'複製失敗，請截圖',2)}};
+  const mk=()=>{el=document.createElement('div');el.style.cssText='position:fixed;left:60px;bottom:4px;z-index:75;font:11px/1.35 ui-monospace,monospace;color:#cfe;background:#000a;padding:3px 6px;white-space:pre;pointer-events:auto';document.body.appendChild(el);el.onclick=()=>{const T='v0.64 '+tx+'\n'+navigator.userAgent;let ok=false;try{const q=document.createElement('textarea');q.value=T;document.body.appendChild(q);q.select();ok=document.execCommand('copy');q.remove()}catch(e){}if(navigator.clipboard)navigator.clipboard.writeText(T).catch(()=>{});say(ok||navigator.clipboard?'效能報告已複製':'複製失敗，請截圖',2)}};
   return{get on(){return on},set(v){on=v;A=[];try{localStorage.setItem('skyhawk_perf',v?'1':'0')}catch(e){}if(el)el.style.display=v?'':'none'},reset(){A=[]},
     tick(n){if(!on){L=0;return}const d=n-L;L=n;if(M.paused||M.mode==='menu'&&!VW.on){return}if(d>0&&d<1000){A.push(d);if(A.length>36000)A.shift()}if(n-t0<1000||A.length<10)return;t0=n;if(!el)mk();
       const S=Float32Array.from(A).sort(),q=k=>S[Math.min(S.length-1,Math.floor(S.length*k))],T=A.reduce((a,b)=>a+b,0)/1000,I=renderer.info;
@@ -6625,7 +6607,7 @@ function frame(now){requestAnimationFrame(frame);if(GLX.lost){last=now;return}PR
 requestAnimationFrame(frame);
 
 /* 測試用掛鉤 */
-window.__G={nextTarget,mvNext,myMsl,MNX,MSLM,MSMK,mslMesh,MCAM,ACAM,MV,mvRect,mvShot,THREE,BLT,shells,PUFF,YM,fireHpn,ymHit,ymMag,ymReset,EAI,ST,SLO,HM,HURT,KF,LA,lsoZone,wpNow,get wpP(){return wpP},TP,WPN,RAD,setTF,get TF(){return TF},TFP,guKill,reviveGU,fireAgm,bunker,bunkerRuin,FIRES,GSHD,SCAR,boom,trick,GU,GA,inp,plane,cam,sun,LOOK,setLook,GY,bankG,CB,LOCK,SAMS,fireMsl,countermeasure,spawnEne,launch,TERRAIN,renderer,scene,SURF,get PARTS(){return PARTS},get modelSrc(){return modelSrc},plane,ccip,AAA,P,M,AC,start,simStep,updWorld,spawn,act,dropBomb,groundH,floorOf,xc,LP0,LD,tgtPos,inp,DT,
+window.__G={updPuffs,updBooms,nextTarget,mvNext,myMsl,MNX,MSLM,MSMK,mslMesh,MCAM,ACAM,MV,mvRect,mvShot,THREE,BLT,shells,PUFF,YM,fireHpn,ymHit,ymMag,ymReset,EAI,ST,SLO,HM,HURT,KF,LA,lsoZone,wpNow,get wpP(){return wpP},TP,WPN,RAD,setTF,get TF(){return TF},TFP,guKill,reviveGU,fireAgm,bunker,bunkerRuin,FIRES,GSHD,SCAR,boom,trick,GU,GA,inp,plane,cam,sun,LOOK,setLook,GY,bankG,CB,LOCK,SAMS,fireMsl,countermeasure,spawnEne,launch,TERRAIN,renderer,scene,SURF,get PARTS(){return PARTS},get modelSrc(){return modelSrc},plane,ccip,AAA,P,M,AC,start,simStep,updWorld,spawn,act,dropBomb,groundH,floorOf,xc,LP0,LD,tgtPos,inp,DT,
   run(sec,fn){const n=Math.round(sec/DT);for(let i=0;i<n;i++){if(fn)fn(i*DT);if(SINKCIN.active){SINKCIN.upd(DT);continue}simStep(DT);if(i%2===0)updWorld(DT*2)}}};
 Object.defineProperty(window.__G,'AX',{get:()=>AX});
 Object.assign(window.__G,{HZ,SKB,showResult,showStats,MDL,GLX,PRF,bullets,openMenu,audioOn,CVD,cvLaunch,cvDeckOk,ENE,ETY,eneDie});
@@ -6764,7 +6746,7 @@ const PLT={o:null,on:/[?&]t=1/.test(location.search),
   ev(k){const o=this.o;if(!o||!o.runs.length)return;const r=o.runs[o.runs.length-1],t=this.T();if(k==='kill'){r.k++;if(o.fk===null)o.fk=t}else if(k==='dodge'){if(o.fd===null)o.fd=t}else if(k==='die')o.dn++;this.save()},
   end(w){if(!this.o||!this.o.runs.length)return;this.o.runs[this.o.runs.length-1].r=w?'過關':'失敗';this.save()},
   pause(){if(this.s0){this.o.play=(this.o.play||0)+performance.now()-this.s0;this.s0=0;this.save()}},
-  text(){const o=this.o,f=t=>t===null?'沒有':(t/60|0)+' 分 '+t%60+' 秒',N={train:'訓練',yamato:'大和',raid:'攔截',dd:'驅逐艦',sead:'防空',cv:'翔鶴',sup:'補給線',mission:'峽谷',arena:'狂暴',combat:'演練',free:'自由',land:'著艦'},tr=o.runs.filter(r=>r.m!=='train');return '【怒海雄鷹 試玩結果】v0.63\n第一次擊落：'+f(o.fk)+'\n第一次躲過飛彈：'+f(o.fd)+'\n3 分鐘內兩件都做到：'+(o.fk!==null&&o.fd!==null&&Math.max(o.fk,o.fd)<=180?'是':'否')+'\n訓練後自己又玩了幾局：'+tr.length+'\n總遊玩：'+f(this.T())+'　墜毀 '+o.dn+' 次\n順序：'+o.runs.map(r=>N[r.m]+(r.r?'（'+r.r+'）':'')).join(' → ')},
+  text(){const o=this.o,f=t=>t===null?'沒有':(t/60|0)+' 分 '+t%60+' 秒',N={train:'訓練',yamato:'大和',raid:'攔截',dd:'驅逐艦',sead:'防空',cv:'翔鶴',sup:'補給線',mission:'峽谷',arena:'狂暴',combat:'演練',free:'自由',land:'著艦'},tr=o.runs.filter(r=>r.m!=='train');return '【怒海雄鷹 試玩結果】v0.64\n第一次擊落：'+f(o.fk)+'\n第一次躲過飛彈：'+f(o.fd)+'\n3 分鐘內兩件都做到：'+(o.fk!==null&&o.fd!==null&&Math.max(o.fk,o.fd)<=180?'是':'否')+'\n訓練後自己又玩了幾局：'+tr.length+'\n總遊玩：'+f(this.T())+'　墜毀 '+o.dn+' 次\n順序：'+o.runs.map(r=>N[r.m]+(r.r?'（'+r.r+'）':'')).join(' → ')},
   show(){const t=this.text();$('pltT').textContent=t;$('pltP').style.display='flex'}};
 PLT.load();if(/[?&]t=0/.test(location.search))try{localStorage.removeItem('skyhawk_plt')}catch(e){}   // ?t=0 清掉試玩紀錄
 document.addEventListener('visibilitychange',()=>{if(PLT.o){if(document.hidden)PLT.pause();else if(M.mode!=='menu')PLT.s0=performance.now()}});
@@ -7186,6 +7168,96 @@ const ORD={sel:null,
 {const h=ymHud;ymHud=function(c,k){const r=h.apply(this,arguments);ORD.hud(c,k);return r}}
 Object.assign(window.__G,{ORD});
 /*==ORD_END==*/
+/*==BOM_BEGIN==*/
+// v0.64 爆炸（tools/ui/boom.js；由 embed.py 放進來）：火球→翻滾黑煙、拖煙碎塊、落地土柱、落海水柱。全部粒子一次繪製（實例化看板，立體團塊貼圖打光）
+const BOM=(()=>{const N=380,TS=256,W0=1024,H0=512,D=new Uint8Array(W0*H0*4);let sd=20260;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  // 貼圖（4×2 格）：0–3 花椰菜狀團塊（堆小球得到高度→法線、凹處）、4–5 噴濺條、6 光暈。R 濃度 GB 法線 A 凸起程度
+  const tile=(k,ht,nz)=>{const bl=(w)=>{const b=new Float32Array(TS*TS);for(const d of [1,TS]){for(let i=0;i<TS;i++){const o=d===1?i*TS:i;let a=0;for(let j=-w;j<TS;j++){if(j+w<TS)a+=ht[o+(j+w)*d];if(j-w-1>=0)a-=ht[o+(j-w-1)*d];if(j>=0)b[o+j*d]=a/(2*w+1)}}ht.set(b)}};const H0=Float32Array.from(ht);bl(k<4?2:3);bl(k<4?2:3);const X=(k%4)*TS,Y=(k>>2)*TS,g=(x,y)=>x<0||y<0||x>=TS||y>=TS?0:ht[y*TS+x];let mx=0;for(const v of ht)if(v>mx)mx=v;
+    for(let y=0;y<TS;y++)for(let x=0;x<TS;x++){const h=g(x,y),dx=(g(x-2,y)-g(x+2,y))*nz,dy=(g(x,y-2)-g(x,y+2))*nz,l=Math.hypot(dx,dy,1),o=((Y+y)*W0+X+x)*4;const av=(g(x-14,y)+g(x+14,y)+g(x,y-14)+g(x,y+14))/4;
+      D[o]=255*Math.min(1,Math.pow(h/mx,k<4?1:.8)*1.2);D[o+1]=127.5+127*dx/l;D[o+2]=127.5+127*dy/l;D[o+3]=255*Math.max(0,Math.min(1,.55+(h-av)*.05))}};
+  const ball=(h,cx,cy,cz,r)=>{const x0=Math.max(2,cx-r|0),x1=Math.min(TS-3,cx+r|0),y0=Math.max(2,cy-r|0),y1=Math.min(TS-3,cy+r|0);for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const q=r*r-(x-cx)**2-(y-cy)**2;if(q>0){const z=cz+Math.sqrt(q);if(z>h[y*TS+x])h[y*TS+x]=z}}};
+  for(let k=0;k<4;k++){const h=new Float32Array(TS*TS),c=TS/2,P=[];ball(h,c,c,0,52);for(let i=0;i<11;i++){const a=i/11*6.283+R()*.5,d=34+R()*22,r=26+R()*14;P.push([c+Math.cos(a)*d,c+Math.sin(a)*d,8+R()*14,r])}for(let i=0;i<5;i++)P.push([c+(R()-.5)*60,c+(R()-.5)*60,26+R()*8,24+R()*10]);
+    for(const q of P){q[0]=c+(q[0]-c)*.98;q[1]=c+(q[1]-c)*.98;q[2]*=1.12;q[3]*=1.12}for(const q of P)ball(h,...q);for(const q of P)for(let i=0;i<9;i++){const a=R()*6.283,e=Math.pow(R(),.5),r=q[3]*(.26+R()*.24);ball(h,q[0]+Math.cos(a)*e*q[3]*.88,q[1]+Math.sin(a)*e*q[3]*.88,q[2]+Math.sqrt(1-e*e*.77)*q[3]*.86,r)}tile(k,h,.17)}
+  for(let k=4;k<6;k++){const h=new Float32Array(TS*TS),c0=TS/2;for(let i=0;i<54;i++){const x0=TS/2+(R()-.5)*76,sp=(R()-.5)*1.3,l=60+R()*130;for(let j=0;j<l;j+=3){const u=j/l,y=16+j+((x0-c0)/38)**2*26;ball(h,x0+sp*j*.45+Math.sin(j*.06+i)*3,y,R()*8,(4+9*(1-u)*(.5+R()*.8))*Math.min(1,.35+u*4))}}for(let i=0;i<150;i++)ball(h,TS/2+(R()-.5)*190,20+R()*195,0,1.5+R()*2.6);tile(k,h,.12)}
+  {const X=2*TS,Y=TS;for(let y=0;y<TS;y++)for(let x=0;x<TS;x++){const d=Math.hypot(x-127.5,y-127.5)/127.5,o=((Y+y)*W0+X+x)*4;D[o]=255*Math.pow(Math.max(0,1-d),2.2);D[o+1]=D[o+2]=128;D[o+3]=128}}
+  const tx=new THREE.DataTexture(D,W0,H0);tx.magFilter=THREE.LinearFilter;tx.minFilter=THREE.LinearMipmapLinearFilter;tx.generateMipmaps=true;tx.needsUpdate=true;
+  const base=new THREE.PlaneGeometry(1,1),g=new THREE.InstancedBufferGeometry();g.index=base.index;g.setAttribute('position',base.attributes.position);const B=new Float32Array(N*16),ib=new THREE.InstancedInterleavedBuffer(B,16,1);ib.setUsage(THREE.DynamicDrawUsage);for(let i=0;i<4;i++)g.setAttribute('a'+i,new THREE.InterleavedBufferAttribute(ib,4,i*4));g.instanceCount=0;
+  const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{map:{value:null},uS:{value:V3()},uA:{value:V3()},uL:{value:V3()}}]),
+    // a0 位置＋大小；a1 旋轉、透明、溫度、格號＋侵蝕；a2 拉長軸＋倍率；a3 反照率＋地面高
+    vertexShader:`attribute vec4 a0,a1,a2,a3;uniform vec3 uS;varying vec2 vU,vQ;varying vec4 vC;varying vec3 vA,vN;varying float vE,vK;
+#include <fog_pars_vertex>
+      void main(){float k=floor(a1.w);vE=fract(a1.w);vK=k;vec4 mvPosition=viewMatrix*vec4(a0.xyz,1.);vec2 ay=vec2(sin(a1.x),cos(a1.x));float st=a2.w;
+        if(st>1.001){vec2 d=(viewMatrix*vec4(a2.xyz,0.)).xy;float l=length(d);ay=l>.05?d/l:vec2(0.,1.);st=mix(1.,st,clamp(l*1.6,0.,1.));}
+        vec2 ax=vec2(ay.y,-ay.x);mvPosition.xy+=(ax*position.x+ay*position.y*st)*a0.w;
+        vec3 s=normalize((viewMatrix*vec4(uS,0.)).xyz);vN=vec3(dot(s.xy,ax),dot(s.xy,ay),s.z);
+        vQ=position.xy+.5;vU=(vec2(mod(k,4.),floor(k/4.))+clamp(vQ,.008,.992))*vec2(.25,.5);vA=a3.rgb;
+        float wy=a0.y+dot(viewMatrix[1].xyz,mvPosition.xyz-(viewMatrix*vec4(a0.xyz,1.)).xyz)-a3.w,nr=k>5.5?1.:smoothstep(a0.w*.35,a0.w*1.3,-mvPosition.z);
+        vC=vec4(a1.y*nr,a1.z,k>5.5?1e4:wy/a0.w,0.);gl_Position=vC.x>.004?projectionMatrix*mvPosition:vec4(0.,0.,-2.,1.);
+#include <fog_vertex>
+      }`,
+    fragmentShader:`uniform sampler2D map;uniform vec3 uA,uL;varying vec2 vU,vQ;varying vec4 vC;varying vec3 vA,vN;varying float vE,vK;
+#include <fog_pars_fragment>
+      void main(){vec4 t=texture2D(map,vU);float a=vK>5.5?t.r*vC.x:smoothstep(vE,min(1.,vE+(vK>3.5?.6:.5)),t.r)*vC.x;a*=smoothstep(-.02,.16,vC.z);if(a<.004)discard;
+        vec2 n=t.gb*2.-1.;vec3 nn=vec3(n,sqrt(max(0.,1.-dot(n,n))));float df=max(0.,dot(nn,vN)*.72+.28);
+        vec3 c=vA*(uA*(.75+.25*nn.y)+uL*df)*(.6+.7*t.a);float h=vC.y*(vK>5.5?1.:1.42-.8*t.a);
+        float h2=h*h;vec3 em=vK>5.5?vec3(1.,.62,.3)*h2*2.2:mix(vec3(1.,.10,-.02),vec3(1.,.33,-.035),smoothstep(.3,1.15,h))*min(h2*1.15,1.35)+vec3(1.,.66,.12)*pow(max(0.,h-1.05),2.)*2.6;if(vK>5.5)c=vec3(0.);
+        gl_FragColor=vec4(max(c+em,vec3(0.)),a);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+#include <fog_fragment>
+        gl_FragColor.rgb*=a;gl_FragColor.a=vK>5.5?0.:a*(1.-.45*clamp(h-.55,0.,1.));}`});
+  mat.uniforms.map.value=tx;const o=new THREE.Mesh(g,mat);o.frustumCulled=false;o.renderOrder=1;o.layers.enableAll();o.visible=false;scene.add(o);
+  CINE.hooks.push(L=>{const s=L.sunI/Math.PI;mat.uniforms.uA.value.set(L.up[0]*.75+L.dn[0]*.25,L.up[1]*.75+L.dn[1]*.25,L.up[2]*.75+L.dn[2]*.25);mat.uniforms.uL.value.set(s*L.sun[0],s*L.sun[1],s*L.sun[2]);mat.uniforms.uS.value.copy(SUND)});CINE.hooks[CINE.hooks.length-1](CINE.cur);
+  // 海面映光：低空爆炸時照亮附近海面
+  const gl=[];for(let i=0;i<4;i++){const m=new THREE.Mesh(new THREE.CircleGeometry(1,24).rotateX(-Math.PI/2),new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{k:{value:0}},vertexShader:'varying vec2 q;void main(){q=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform float k;varying vec2 q;void main(){float d=1.-min(1.,length(q));gl_FragColor=vec4(vec3(1.,.45,.13)*d*d*k,1.);}'}));m.visible=false;m.renderOrder=0;m.layers.enableAll();scene.add(m);gl.push({m,t:9,r:1})}
+  const L=[],EM=[],free=[];for(let i=0;i<N;i++)free.push({p:V3(),v:V3(),al:[0,0,0]});
+  const cap=()=>LOOK.q===0?170:LOOK.q===1?270:N;
+  // 加一顆：t<0＝延後出現
+  function add(x,y,z,vx,vy,vz,o){let q;if(L.length>=cap()){let m=9,j=0;for(let i=0;i<L.length;i++){const w=L[i].t<0?1:L[i].a*(1-L[i].t/L[i].life)*(L[i].big?2:1);if(w<m){m=w;j=i}}q=L[j];L[j]=L[L.length-1];L.pop()}else q=free.pop();if(!q)return;
+    q.p.set(x,y,z);q.v.set(vx,vy,vz);q.t=-(o.dl||0);q.fr=o.dl?3.5:14;q.life=o.life;q.s0=o.s0;q.s1=o.s1;q.a=o.a;q.k=o.k||0;q.g=o.g||0;q.h=o.h||0;q.c=o.c||1;q.al=o.al||SOOT;q.tl=o.tl===undefined?Math.random()*4|0:o.tl;q.st=o.st||1;q.gh=o.gh===undefined?-1e4:o.gh;q.rt=Math.random()*6.283;q.rv=(Math.random()-.5)*(o.rv||.5);q.big=o.big||0;q.w=o.w||0;L.push(q)}
+  const SOOT=[.022,.02,.019],SMOK=[.042,.039,.037],DIRT=[.17,.125,.08],DUST=[.3,.24,.17],WAT=[.35,.38,.40],MIST=[.5,.52,.54];
+  const rr=(a,b)=>a+Math.random()*(b-a),rs=()=>Math.random()*2-1,_a=V3(),qk=d=>(LOOK.q===0?.55:LOOK.q===1?.8:1)*(d>5000?.5:d>2500?.75:1);
+  const ic=n=>{const i=n|0;return i+(Math.random()<n-i?1:0)};
+  // 火球：rs＝半徑；gh＝地面高（空中 -1e4）；up＝往上偏的程度
+  function fire(p,r,gh,up,k){const x=p.x,y=p.y,z=p.z,ac=window.__ACCF??1,lt=Math.min(1.6,.75+r/70);
+    add(x,y,z,0,0,0,{life:.13,s0:r*5,s1:r*7,a:.9*ac,h:1.25,c:0,tl:6});add(x,y,z,0,r*.2,0,{life:.5*lt,s0:r*3,s1:r*3.4,a:.42*ac,h:.8,c:1,tl:6});
+    for(let i=ic(Math.min(15,7+r/5)*k);i>0;i--){_a.set(rs(),rs()+up,rs()).normalize();const v=r*rr(.7,2.3);add(x+_a.x*r*.12,y+_a.y*r*.12,z+_a.z*r*.12,_a.x*v,_a.y*v,_a.z*v,{life:rr(1.3,2.5)*lt,s0:r*.6,s1:r*rr(1.25,1.8),a:.95,k:3.2,g:-r*.4,h:rr(1.3,1.8),c:rr(.75,1.35)/lt,al:SOOT,gh,rv:1.6})}
+    for(let i=ic(Math.min(8,2.5+r/9)*k);i>0;i--){_a.set(rs(),rs()*.6+up,rs()).normalize();const v=r*rr(.4,1.3);add(x+_a.x*r*.3,y+_a.y*r*.3,z+_a.z*r*.3,_a.x*v,_a.y*v,_a.z*v,{dl:rr(.12,.5),life:rr(4.5,8)*lt,s0:r*.9,s1:r*rr(2,2.9),a:.62,k:1.5,g:-r*.12,h:.5,c:2.6,al:SMOK,gh,rv:.4,big:1,w:1})}
+    if(r>=11)for(let i=ic(Math.min(8,2+r/9)*k);i>0;i--){_a.set(rs(),rs()*.7+up*.8+.1,rs()).normalize();const v=r*rr(2,3.6);EM.push({p:V3(x,y,z),v:V3(_a.x*v,_a.y*v,_a.z*v),t:0,T:rr(.9,1.9),r:Math.min(4.5,r*.085),n:0,gh})}
+    if(gh<=.5&&gh>-9e3&&r>=8){const q=gl.reduce((a,b)=>b.t>a.t?b:a);q.t=0;q.r=r*7;q.m.position.set(x,.7,z)}}
+  function dirt(p,r,gh,k){for(let i=ic(Math.min(15,6+r/4)*k);i>0;i--){const a=Math.random()*6.283,e=Math.pow(Math.random(),.7)*.55,v=r*rr(.75,1.7);add(p.x+Math.cos(a)*r*.1,gh+r*.05,p.z+Math.sin(a)*r*.1,Math.cos(a)*v*e,v,Math.sin(a)*v*e,{life:rr(1.8,3.2),s0:r*.4,s1:r*rr(.8,1.3),a:.95,k:.6,g:11,al:DIRT,tl:4+(Math.random()*2|0),st:1.9,gh})}
+    for(let i=ic(Math.min(9,4+r/8)*k);i>0;i--){const a=Math.random()*6.283,v=r*rr(.7,1.5);add(p.x,gh+r*.12,p.z,Math.cos(a)*v,r*.12,Math.sin(a)*v,{life:rr(3.5,6.5),s0:r*.3,s1:r*rr(.9,1.4),a:.55,k:1.9,g:-.4,al:DUST,gh,rv:.3,big:1,w:1})}}
+  // 水柱：中央幾股往上噴、照重力落下，外圍水冠，留下一層薄霧；顏色偏灰、有明暗，不用純白
+  let lw={x:0,z:0,t:-9};
+  function water(p,r){if(Math.abs(lw.x-p.x)+Math.abs(lw.z-p.z)<r*.5&&T-lw.t<.12&&r<=lw.r*1.1)return;lw={x:p.x,z:p.z,t:T,r};const k=qk(p.distanceTo(cam.position)),h=r*1.9;
+    // 柱身：一串拉長的水霧團，底寬上窄；外層噴濺條只當點綴
+    for(let i=0,n=ic(Math.min(18,8+r/4)*k);i<n;i++){const f=(i+.4)/n,v=Math.sqrt(19.6*h*Math.pow(f,1.15))*rr(.93,1.07),a=Math.random()*6.283,o=r*.3*(1.15-f)*Math.sqrt(Math.random()),e=.07*v*(1.3-f);add(p.x+Math.cos(a)*o,r*.05,p.z+Math.sin(a)*o,Math.cos(a)*e*Math.random(),v,Math.sin(a)*e*Math.random(),{dl:f<.55?Math.random()*1.7*(1-f):0,life:v/9.8*1.75+1.1,s0:r*rr(.26,.36),s1:r*rr(.6,.95)*(1.15-.4*f),a:.8,g:9.4,k:.06,al:WAT,gh:0,rv:.3,st:1.7,big:f>.5})}
+    for(let i=0,n=ic(Math.min(7,3+r/9)*k);i<n;i++){const f=(i+.8)/n,v=Math.sqrt(19.6*h*f)*1.06,a=Math.random()*6.283,e=v*rr(.04,.16);add(p.x,r*.3,p.z,Math.cos(a)*e,v,Math.sin(a)*e,{life:v/9.8*1.5,s0:r*.3,s1:r*rr(.8,1.1),a:.5,g:9.8,k:.05,al:WAT,tl:4+(i&1),st:1.6,gh:0})}
+    for(let i=0,n=ic(Math.min(12,6+r/6)*k);i<n;i++){const a=i/n*6.283+Math.random()*.4,v=Math.sqrt(19.6*h*rr(.05,.16));add(p.x+Math.cos(a)*r*.25,r*.04,p.z+Math.sin(a)*r*.25,Math.cos(a)*v*.75,v,Math.sin(a)*v*.75,{life:v/9.8*1.9+.8,s0:r*.24,s1:r*rr(.6,.85),a:.6,g:8.5,k:.2,al:WAT,gh:0,rv:.3})}
+    for(let i=ic(Math.min(9,4+r/8)*k);i>0;i--)add(p.x+rs()*r*.3,h*rr(.04,.6),p.z+rs()*r*.3,rs()*r*.12,r*.08,rs()*r*.12,{dl:rr(.3,1.2),life:rr(3,5.5),s0:r*.7,s1:r*rr(1.5,2.2),a:.3,k:.6,g:.9,al:MIST,gh:0,rv:.2,w:1})}
+  let T=0;const _w=V3(1.6,0,.7);
+  function upd(dt){if(!(dt>0))return;dt=Math.min(dt,.1);T+=dt;
+    for(let i=EM.length-1;i>=0;i--){const e=EM[i];e.t+=dt;e.v.multiplyScalar(Math.exp(-dt*.55));e.v.y-=9.8*dt;e.p.addScaledVector(e.v,dt);if(e.t>e.T||e.p.y<Math.max(e.gh,-1)){EM[i]=EM[EM.length-1];EM.pop();continue}
+      e.n-=dt;if(e.n<=0){e.n=LOOK.q===2?.045:.075;const u=e.t/e.T;add(e.p.x,e.p.y,e.p.z,e.v.x*.12,e.v.y*.12,e.v.z*.12,{life:rr(1.1,2),s0:e.r*(1.1-.6*u),s1:e.r*rr(2.6,3.8),a:.8*(1-u*.6),k:1.5,g:-.8,h:1.35*(1-u),c:4,al:SMOK,gh:e.gh,w:1})}}
+    for(let i=L.length-1;i>=0;i--){const q=L[i];q.t+=dt;if(q.t<0)continue;if(q.t>=q.life){free.push(q);L[i]=L[L.length-1];L.pop();continue}const e=Math.exp(-q.k*dt);q.v.multiplyScalar(e);q.v.y-=q.g*dt;q.p.addScaledVector(q.v,dt);if(q.w)q.p.addScaledVector(_w,dt*Math.min(1,q.t));q.rt+=q.rv*dt*e;q.rv*=1-.5*dt}
+    for(const q of gl)if(q.t<9){q.t+=dt;const u=q.t/.9;q.m.visible=u<1;if(u<1){q.m.scale.setScalar(q.r);q.m.material.uniforms.k.value=.55*(window.__ACCF??1)*(1-u)*(1-u)*(.85+.15*Math.sin(q.t*50))}else q.t=9}
+    flush()}
+  const V=[];function flush(){V.length=0;const c=cam.position;for(const q of L)if(q.t>=0){q.d=q.tl===6?-1:q.p.distanceToSquared(c);V.push(q)}o.visible=V.length>0;if(!V.length){g.instanceCount=0;return}V.sort((a,b)=>b.d-a.d);let j=0,A=0,cut=0;
+    // 填充預算：近距離多個爆炸疊滿畫面時，先不畫最遠（被前面擋住）的那些，手機才不會掉格
+    const tn=2*Math.tan(cam.fov*Math.PI/360),bud=LOOK.q===0?4:LOOK.q===1?8:16;for(const q of V)if(q.tl!==6){const f=q.s0+(q.s1-q.s0)*Math.min(1,1.6*q.t/q.life);q.ar=Math.min(1,f*f*q.st/(Math.max(q.d,1)*tn*tn*cam.aspect));A+=q.ar}else q.ar=0;for(const q of V){if(A<=bud)break;A-=q.ar;cut++}api.area=A;api.cut=cut;
+    for(let i=cut;i<V.length;i++){const q=V[i],u=q.t/q.life,wat=q.tl===4||q.tl===5,s=q.s0+(q.s1-q.s0)*(1-Math.exp(-(wat?1.6:4)*u))/(1-Math.exp(-(wat?1.6:4))),fi=Math.min(1,q.t*q.fr),al=q.a*fi*(q.tl===6?1-u:1-Math.pow(u,3)),er=q.tl===6?0:Math.min(.95,wat?.05+.75*u*u:.06+.68*Math.pow(u,1.35));
+      B[j]=q.p.x;B[j+1]=q.p.y;B[j+2]=q.p.z;B[j+3]=s;B[j+4]=q.rt;B[j+5]=al;B[j+6]=q.h*Math.exp(-q.c*q.t);B[j+7]=q.tl+er;const vl=q.st>1?Math.max(1e-3,q.v.length()):1;B[j+8]=q.v.x/vl;B[j+9]=q.v.y/vl;B[j+10]=q.v.z/vl;if(q.st>1&&q.v.y<0&&wat){B[j+8]*=-1;B[j+9]*=-1;B[j+10]*=-1}B[j+11]=q.st;B[j+12]=q.al[0];B[j+13]=q.al[1];B[j+14]=q.al[2];B[j+15]=q.gh;j+=16}
+    ib.clearUpdateRanges();ib.addUpdateRange(0,j);ib.needsUpdate=true;g.instanceCount=V.length-cut}
+  function clear(){lw={x:0,z:0,t:-9};while(L.length)free.push(L.pop());EM.length=0;for(const q of gl){q.t=9;q.m.visible=false}flush()}
+  // 依位置決定樣子：hit＝打在船上（海面高度也用完整火球）
+  function at(p,r,hit){const g0=groundH(p.x,p.z),gh=Math.max(0,g0),k=qk(p.distanceTo(cam.position)),low=p.y-gh<r*.6,sea=!hit&&g0<0&&p.y<Math.max(6,r*.6)&&!overDeck(p);
+    if(sea){fire(p.y<1?_a2.set(p.x,1,p.z):p,r*.42,0,.9,k*.6);return}
+    fire(low&&gh>3?_a2.set(p.x,gh+r*.2,p.z):p,r,g0<0?(p.y<r*3?0:-1e4):p.y-gh<r*3?gh:-1e4,low?.85:.15,k);if(gh>3&&low)dirt(p,r,gh,k)}
+  const _a2=V3();
+  const api={};return Object.assign(api,{at,water,upd,clear,L,EM,o,cap,tx,num:()=>g.instanceCount});})();
+{const h=start;start=function(){BOM.clear();return h.apply(this,arguments)}}   // 換任務不留上一局的煙
+Object.assign(window.__G,{BOM,boom,splash,debris,start});
+/*==BOM_END==*/
 </script>
 </body>
 </html>
