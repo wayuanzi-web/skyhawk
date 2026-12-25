@@ -17,7 +17,7 @@ const SAV={K:'skyhawk_run',last:0,N:{raid:'攔截來襲機群',dd:'驅逐艦隊'
       if(M.ms){if(CAMP.S.end||CAMP.S.over)return false;o.ms=CAMP.ck;o.C=CAMP.ck.C}
       else if(M.arena){if(ARN.S.end)return false;o.A=ARN.ck;o.C=ARN.ck.C;o.P.hp=ARN.ck.hp}
       else if(M.mode==='combat'){o.ene=CB.ene.filter(e=>e.alive&&e.ty!=='zero').map(e=>e.ty);if(!M.arena)o.gu=GU.map((u,i)=>u.type!=='ship'&&!guAlive(u)?i:-1).filter(i=>i>=0)}
-      if(M.mode==='yamato'&&!M.ms){o.Y={t:YM.t,sup:YM.sup,crs:YM.crs,crsT:YM.crsT,st:YM.st,S:YM.ships.map(S=>this.ship(S))};if(SPH.live)o.Y.L={s:SPH.live.snap(),h:SPH.live.hold}}
+      if(M.mode==='yamato'&&!M.ms){o.Y={t:YM.t,sup:YM.sup,crs:YM.crs,crsT:YM.crsT,st:YM.st,S:YM.ships.map(S=>this.ship(S))};if(SPH.live)o.Y.L={s:SPH.live.snap(),h:SPH.live.hold};o.Y.Lc=YM.cvs.map(S=>S.phL&&S.alive?{s:S.phL.snap(),h:S.phL.hold}:0)}
       localStorage.setItem(this.K,JSON.stringify(o));this.last=performance.now();return true}catch(e){console.warn('save',e);return false}},
   get(){try{const o=JSON.parse(localStorage.getItem(this.K)||'null');return o&&o.v===1&&this.N[o.m]&&Date.now()-o.at<14*864e5&&[0,1,2].includes(o.d)?o:null}catch(e){return null}},
   clear(){try{localStorage.removeItem(this.K)}catch(e){}this.draw()},
@@ -44,7 +44,7 @@ const SAV={K:'skyhawk_run',last:0,N:{raid:'攔截來襲機群',dd:'驅逐艦隊'
       S.zones.forEach((z,j)=>{const q=o.z[j];if(!q)return;z.hp=q[0];z.t0=q[2];z.mg=q[3]||0;if(q[1]){z.dead=true;if(z.mats)for(const m of z.mats){if(!m.userData.mat0)m.userData.mat0=m.material;m.material=m.material.clone();m.material.color.multiplyScalar(.22)}if(z.guns)for(const g of z.guns)g.rotation.x=-.08}});
       if(o.pk){o.pk.forEach((k,j)=>{if(S.park[j]){S.park[j].alive=!!(k&1);S.park[j].burnt=!!(k&2)}});cvPark(S);for(const q of o.sc){const m=new THREE.Mesh(CVSC.g,CVSC.m);m.position.set(q[0],q[1],q[2]);m.rotation.y=q[3];m.scale.setScalar(q[4]);m.renderOrder=1;S.tilt.add(m);S.scor.push(m)}}
       if(!S.alive){S.cap=3;S.capT=999;S.root.visible=false;if(S.wake)S.wake.visible=false;for(const u of S.gu)u.alive=false}ymXf(S)});
-    YM.st=y.st;if(y.L){const S=YM.bb,L=YPH.create(null,[],y.L.s);L.acc=0;L.hold=Math.min(1,y.L.h||0);SPH.live=L;S.sph=1;sphPoseLive(S);ymXf(S)}}};
+    YM.st=y.st;if(y.L){const S=YM.bb,L=YPH.create(null,[],y.L.s);L.acc=0;L.hold=Math.min(1,y.L.h||0);SPH.live=L;S.sph=1;sphPoseLive(S);ymXf(S)}(y.Lc||[]).forEach((q,i)=>{const S=YM.cvs[i];if(!q||!S||!S.alive)return;const L=YPC.create(null,[],q.s);L.acc=0;L.hold=Math.min(1,q.h||0);S.phL=L;S.sph=1;sphPoseLive(S);ymXf(S)})}};
 setInterval(()=>{if(!M.paused&&performance.now()-SAV.last>5000)SAV.take()},1000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)SAV.take()});addEventListener('pagehide',()=>SAV.take());
 $('mCont').onclick=()=>{audioOn();SAV.go(false)};

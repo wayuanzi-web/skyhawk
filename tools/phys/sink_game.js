@@ -5,24 +5,28 @@
       錄完 → 剪輯時間軸（慢段快轉／跳剪＋「約 N 分鐘後」、起裂／分段／撕離／殉爆前後 0.45 倍、翻覆 90°→120° ≥8 s）→ 導演鏡頭 → SINKCIN 播放（拖時間軸、換鏡頭、跳過照舊）。
    3) 畫面：未斷前用原本的大和（S.tilt：遊戲／近景模型）；斷開後改用殘骸 yamato_wreck.glb 各段（沒載好就用遊戲模型複本＋剖切平面＋焦黑斷面蓋板），砲塔脫落另成剛體。
    4) 海水與特效交給 R2：SINK_FX.ev／frame／reset（介面見 docs/sink_interface.md）；沒有 SINK_FX 時用簡易 boom／splash。停電 ymLamp(0)，往回拖時依錄製恢復。 */
+// v0.67：物理換艦型：SPY＝目前正在錄製／播放的那型船（剖面、切面、情境）；YPH.sample 等只讀錄製資料的函式兩型共用
+const YPC=YPHYS_INIT(SHOD);let SPY=YPH;
 const SPH={active:false,rec:null,t:0,NS:60,stZ:null,stDz:null,rings:[],live:null,pend:null,edit:null,
-  hull:{L:263,B:38.9,T:10.4,D:18.915,hb:(z,y)=>YPH.hb(z,y),deck:z=>YPH.stp(z,[0,0,0,0,0,0,0])[3],keel:z=>YPH.stp(z,[0,0,0,0,0,0,0])[4]},
+  hull:{L:263,B:38.9,T:10.4,D:18.915,hb:(z,y)=>SPY.hb(z,y),deck:z=>SPY.stp(z,[0,0,0,0,0,0,0])[3],keel:z=>SPY.stp(z,[0,0,0,0,0,0,0])[4]},q:[],
   tcGame:30,tcRec:60,ver:1};
 {const M=YPH.model();SPH.stZ=new Float32Array(M.Z);SPH.stDz=new Float32Array(M.DZ)}
+function sphUse(S){const cv=!!S&&S.kind==='cv',Y=cv?YPC:YPH;SPH.S=S;if(SPY===Y&&SPH.uz)return;SPY=Y;SPH.uz=1;CREWS=cv?CREWSX.cv:CREWSX.bb;const M=Y.model();SPH.stZ=new Float32Array(M.Z);SPH.stDz=new Float32Array(M.DZ);Object.assign(SPH.hull,cv?{L:257.5,B:26,T:8.9,D:24.3}:{L:263,B:38.9,T:10.4,D:18.915});if(OCEAN.K)OCEAN.K.foamGain=cv?.17:.42}   // 航母船身小，同樣的白沫量會整片發白
+const sphL=S=>S===YM.bb?SPH.live:S.phL,sphY=S=>S.kind==='cv'?YPC:YPH;
 const SPHN=['遠景全景','低角海面長焦','斷口特寫','艉段仰拍','殉爆遠景','甲板垂直','艦底翻起','海面油污'];
 const _spq=new THREE.Quaternion(),_spv=V3(),_spv2=V3(),_spv3=V3(),_spm=new THREE.Matrix4(),_spm2=new THREE.Matrix4(),_spe=new THREE.Euler(),_spF=new Float32Array(16),_spK=new Float32Array(8),_spG=new Float32Array(6);
 // ---------- 1) 遊戲中的即時物理 ----------
-function sphLiveFor(S){if(S!==YM.bb||VW.on)return null;if(!SPH.live){SPH.live=YPH.create({tc:SPH.tcGame,lock3:1,v0:0,name:'game',torpA:7,torpY:-3},[]);SPH.live.acc=0;SPH.live.hold=0;S.sph=1}return SPH.live}
+function sphLiveFor(S){if(VW.on)return null;if(S.kind==='cv'){if(!S.phL){S.phL=YPC.create({tc:SPH.tcGame,lock3:1,v0:0,name:'game',torpA:3,torpY:-3,inner:.08,upk:.006,leak:.00005,upA:.3,ua:.25},[]);S.phL.acc=0;S.phL.hold=0;S.sph=1}return S.phL}if(S!==YM.bb)return null;if(!SPH.live){SPH.live=YPH.create({tc:SPH.tcGame,lock3:1,v0:0,name:'game',torpA:7,torpY:-3},[]);SPH.live.acc=0;SPH.live.hold=0;S.sph=1}return SPH.live}
 // v0.54 遊戲規則（只在遊戲中的即時物理套用；史實情境與 yphys.js 不動）：
 //   反向注水艙容量用完（2,000 m³）就不再扶正 → 同舷魚叉打得沉；炸彈火勢 ×0.5、每座彈藥庫旁總火勢 ≤1.8、燒久一點 → 殉爆最快約 100 秒
 // 打法表驗證：test/cine/phys_play.js（直接讀下面這段，數字改了會跟著測）
 /*==SPHG_BEGIN==*/
 const SPHG={cf:2000,bomb:.5,sum:1.8,tf:1500};
-function sphRuleHit(St,MAGS,w,n0){for(let i=St.F.length-1;i>=n0;i--){const F=St.F[i];if(w==='bomb')F.s*=SPHG.bomb;F.tf+=SPHG.tf;
-    for(const m of MAGS){const k=f=>{const d=f.z<m[1]?m[1]-f.z:f.z>m[2]?f.z-m[2]:0;return d<15?1/(1+d/6):0},wf=k(F);if(wf<=0)continue;let s=0;for(const q of St.F)if(q!==F)s+=q.s*k(q);F.s=Math.max(0,Math.min(F.s,(SPHG.sum-s)/wf))}}}
-function sphRuleStep(St){if((St.cfV||0)>=SPHG.cf)St.o.cf=0}
+function sphRuleHit(St,MAGS,w,n0,sum=SPHG.sum){for(let i=St.F.length-1;i>=n0;i--){const F=St.F[i];if(w==='bomb')F.s*=SPHG.bomb;F.tf+=SPHG.tf;
+    for(const m of MAGS){const k=f=>{const d=f.z<m[1]?m[1]-f.z:f.z>m[2]?f.z-m[2]:0;return d<15?1/(1+d/6):0},wf=k(F);if(wf<=0)continue;let s=0;for(const q of St.F)if(q!==F)s+=q.s*k(q);F.s=Math.max(0,Math.min(F.s,(sum-s)/wf))}}}
+function sphRuleStep(St,cf){if((St.cfV||0)>=(cf||SPHG.cf))St.o.cf=0}
 /*==SPHG_END==*/
-function sphHitLive(S,w,lp){const L=sphLiveFor(S);if(!L||w==='gun')return;const m={hpn:'torp',bomb:'bomb',agm:'agm',near:'near',torp:'torp'}[w];if(!m)return;const n0=L.S.F.length;L.hit(m,lp.x,lp.y,lp.z);if(m==='bomb'||m==='agm')sphRuleHit(L.S,YPH.MAGS,w,n0)}
+function sphHitLive(S,w,lp){const L=sphLiveFor(S);if(!L||w==='gun')return;const m={hpn:'torp',bomb:'bomb',agm:'agm',near:'near',torp:'torp'}[w];if(!m)return;const n0=L.S.F.length;L.hit(m,lp.x,lp.y,lp.z);if(m==='bomb'||m==='agm')sphRuleHit(L.S,sphY(S).MAGS,w,n0,S.kind==='cv'?.9:undefined)}
 // 距翻覆（0–1）：最低的甲板邊緣還剩多少乾舷、橫傾離 35° 多近，取較危險的；進水不到 1.5 萬 t 時最多 95%
 let SPHPT=null;
 function sphDanger(){const L=SPH.live;if(!L)return 0;const b=L.main();if(!b)return 1;if(!SPHPT){const M=YPH.model();SPHPT=[];for(let z=-120;z<=120;z+=40){let i=M.Z.findIndex((q,k)=>z<M.E[k+1]);if(i<0)i=M.Z.length-1;SPHPT.push([0,M.YD[i],z,.3]);if(Math.abs(z)>70)for(const s of [-1,1])SPHPT.push([s*M.RM[i],M.YD[i],z,.8])}}
@@ -31,30 +35,32 @@ function sphDanger(){const L=SPH.live;if(!L)return 0;const b=L.main();if(!b)retu
 // 沉沒的主因（結算、圖鑑）：彈藥庫（哪一座）或進水（哪一舷、是不是艦艉）
 function sphCause(S,why){const L=SPH.live,mi=L?L.S.MG.findIndex(q=>q.st):-1;if(why==='mag'||mi>=0){let i=mi;if(i<0&&S.magI)i=S.magI-1;if(i<0){const h=(S.hits||[]).slice().reverse().find(h=>h.zone==='turret'||h.zone==='mag'),z=h?h.lp.z:-27;i=z<-38?0:z<20?1:2}return 'mag'+(i+1)}
   const H=(S.hits||[]).filter(h=>h.w==='hpn'||h.w==='near'),st=H.filter(h=>h.w==='hpn'&&h.lp.z>52).length,n=H.filter(h=>h.w==='hpn').length;if(n&&st>n/2)return 'stern';return S.roll>=0?'capR':'capL'}
-function sphPoseLive(S){const L=SPH.live;if(!L)return;const b=L.main();if(!b)return;const R=b.R,g=b.gc;
+function sphPoseLive(S){const L=sphL(S);if(!L)return;const b=L.main();if(!b)return;const R=b.R,g=b.gc;
   S.roll=L.roll(b)*Math.PI/180;S.pitch=-L.trim(b)*Math.PI/180;const ty=b.X[1]-(R[3]*g[0]+R[4]*g[1]+R[5]*g[2]),tz=b.X[2]-(R[6]*g[0]+R[7]*g[1]+R[8]*g[2])-g[2]*0;S.sinkY=-ty;S.sinkZ=0;
-  const p=L.side(-1),s=L.side(1),c=L.side(0);S.flL=Math.min(100,(p+c*.5)/150);S.flR=Math.min(100,(s+c*.5)/150)}
-function sphLive(dt){const S=YM.bb,L=SPH.live;if(!L||!S||S.cap===3&&!SPH.pend)return;
-  L.acc+=dt;let n=0;while(L.acc>=1/60&&n<6){L.step(1);sphRuleStep(L.S);L.acc-=1/60;n++}if(n===6)L.acc=0;
-  if(SPH.pend){sphPoseLive(S);ymXf(S);sphPendTick();return}
+  const p=L.side(-1),s=L.side(1),c=L.side(0);const k=S.kind==='cv'?95:150;S.flL=Math.min(100,(p+c*.5)/k);S.flR=Math.min(100,(s+c*.5)/k)}
+function sphLive(dt){sphLive1(YM.bb,dt);for(const S of YM.cvs)if(S.phL)sphLive1(S,dt);if(SPH.q.length&&!SPH.pend&&!SINKCIN.active){const q=SPH.q.shift();sphStart(q[0],q[1])}}
+function sphLive1(S,dt){const L=S&&sphL(S),pd=!!SPH.pend&&SPH.pend.S===S;if(!L||S.cap===3&&!pd)return;
+  L.acc+=dt;let n=0;while(L.acc>=1/60&&n<6){L.step(1);sphRuleStep(L.S,S.kind==='cv'?1000:0);L.acc-=1/60;n++}if(n===6)L.acc=0;
+  if(pd){sphPoseLive(S);ymXf(S);sphPendTick();return}
   if(!S.alive)return;sphPoseLive(S);ymXf(S);
   // 判定沉沒
-  const fl=L.flood(),Sx=L.S,crk=!!(Sx.cr||Sx.J.length||Sx.magN),rl=Math.abs(L.roll()),deep=L.deckUnder()&&fl>=15000;
+  const fl=L.flood(),Sx=L.S,crk=!!(Sx.cr||Sx.J.length||Sx.magN),rl=Math.abs(L.roll()),deep=L.deckUnder()&&fl>=(S.kind==='cv'?9000:15000);
   if(deep||rl>35)L.hold+=dt;else L.hold=Math.max(0,L.hold-dt*.5);
-  if(crk||L.hold>3||Sx.B.length>1){YM.st.cause=sphCause(S,crk&&Sx.magN?'mag':'');S.rollDir=Math.sign(S.roll)||1;ymSink(S,crk?'crack':'phys')}}
+  if(crk&&S.kind==='cv'&&Sx.cr&&Sx.cr.c<.12)return;
+  if(crk||L.hold>3||Sx.B.length>1){if(S.kind==='cv'){S.rollDir=Math.sign(S.roll)||1;ymSink(S,Sx.magN?'gas':crk?'crack':'phys');return}YM.st.cause=sphCause(S,crk&&Sx.magN?'mag':'');S.rollDir=Math.sign(S.roll)||1;ymSink(S,crk?'crack':'phys')}}
 // ---------- 2) 錄製（Worker＋分幀）----------
 let SPHW=null;
-function sphWorker(){if(SPHW!==null)return SPHW;try{const src=YPHYS_INIT.toString()+'\nvar YPH=YPHYS_INIT();\n'+CREWSIM_INIT.toString()+'\nvar CRS=CREWSIM_INIT(YPH,'+JSON.stringify(CREWH)+');\nonmessage=function(e){var d=e.data,R=YPH.recorder(d.o,d.hits,d.snap,20),n=0;while(!R.run(1200)){n++;postMessage({prog:R.steps})}var r=R.rec,T=[r.P.buffer,r.K.buffer,r.W.buffer,r.G.buffer,r.fl.buffer];r.tr0=d.tr0;try{var C=CRS.begin(r);while(!C.run(500));var c=r.crew=C.crew;T.push(c.P.buffer,c.Q.buffer,c.C.buffer,c.FP.buffer,c.look.buffer)}catch(e){r.crew=null;r.crewErr=String(e)}postMessage({id:d.id,rec:r},T)};';
+function sphWorker(){if(SPHW!==null)return SPHW;try{const src=YPHYS_INIT.toString()+'\nvar YPX={bb:YPHYS_INIT(),cv:YPHYS_INIT('+JSON.stringify(SHOD)+')};\n'+CREWSIM_INIT.toString()+'\nvar CRX={bb:CREWSIM_INIT(YPX.bb,'+JSON.stringify(CREWH)+'),cv:CREWSIM_INIT(YPX.cv,'+JSON.stringify(CREWHC)+')};\nonmessage=function(e){var d=e.data,CRS=CRX[d.k],R=YPX[d.k].recorder(d.o,d.hits,d.snap,20),n=0;while(!R.run(1200)){n++;postMessage({prog:R.steps})}var r=R.rec,T=[r.P.buffer,r.K.buffer,r.W.buffer,r.G.buffer,r.fl.buffer];r.tr0=d.tr0;try{var C=CRS.begin(r);while(!C.run(500));var c=r.crew=C.crew;T.push(c.P.buffer,c.Q.buffer,c.C.buffer,c.FP.buffer,c.look.buffer)}catch(e){r.crew=null;r.crewErr=String(e)}postMessage({id:d.id,rec:r},T)};';
   SPHW=new Worker(URL.createObjectURL(new Blob([src],{type:'application/javascript'})));SPHW.onmessage=e=>{const d=e.data,P=SPH.pend;if(d.rec&&P&&P.id===d.id&&!P.rec){P.rec=d.rec;P.via='worker';sphPendTick()}};SPHW.onerror=e=>{console.warn('sph worker',e.message);SPHW=false}}catch(e){console.warn('sph worker',e);SPHW=false}return SPHW}
 let SPHID=0;
 // 開始錄製：o＝旋鈕、hits＝排程命中、snap＝即時物理快照（可缺）；done(rec) 錄好時呼叫
-function sphRecord(o,hits,snap,done){const tr0=[];for(const n of ['T1','T2','T3','S1','S2']){const z=(YM.bb.zones||[]).find(q=>q.id===n);tr0.push(z&&z.yaw||0,z&&z.el||0)}const id=++SPHID,P={id,o,hits,snap,done,tr0,t0:performance.now(),rec:null,R:null,via:''};SPH.pend=P;const W=sphWorker();
-  if(W)try{W.postMessage({id,o,hits,snap,tr0})}catch(e){console.warn(e)}
-  if(!W)P.R=YPH.recorder(o,hits,snap,20);return P}
+function sphRecord(o,hits,snap,done,S=YM.bb){sphUse(S);const tr0=[],k=S.kind==='cv'?'cv':'bb';if(k==='bb')for(const n of ['T1','T2','T3','S1','S2']){const z=(YM.bb.zones||[]).find(q=>q.id===n);tr0.push(z&&z.yaw||0,z&&z.el||0)}const id=++SPHID,P={id,S,k,o,hits,snap,done,tr0,t0:performance.now(),rec:null,R:null,via:''};SPH.pend=P;const W=sphWorker();
+  if(W)try{W.postMessage({id,k,o,hits,snap,tr0})}catch(e){console.warn(e)}
+  if(!W)P.R=SPY.recorder(o,hits,snap,20);return P}
 // 每幀：Worker 0.6 s 沒回 → 主執行緒分幀（≤4 ms）
-function sphPendTick(){const P=SPH.pend;if(!P)return;if(!P.rec){if(!P.R&&performance.now()-P.t0>600)P.R=YPH.recorder(P.o,P.hits,P.snap,20);
+function sphPendTick(){const P=SPH.pend;if(!P)return;sphUse(P.S);if(!P.rec){if(!P.R&&performance.now()-P.t0>600)P.R=sphY(P.S).recorder(P.o,P.hits,P.snap,20);
     if(P.R){const t=performance.now();while(performance.now()-t<4){if(P.C){let ok=true;try{ok=P.C.run(4)}catch(e){console.warn('crew',e);P.C.crew=null}if(ok){P.R.rec.crew=P.C.crew;P.rec=P.R.rec;P.via=P.via||'main';break}}else if(P.R.run(60)){P.R.rec.tr0=P.tr0;try{P.C=CREWS.begin(P.R.rec)}catch(e){console.warn('crew',e);P.rec=P.R.rec;P.via=P.via||'main';break}}}}}
-  if(P.rec&&!P.fired&&P.rec.crew&&(P.wn|0)<2){P.wn=(P.wn|0)+1;try{P.wn===1?CREW.windows(P.rec):CREW.gunPrep(YM.bb,P.rec)}catch(e){console.warn('crew win',e)}return}   // 開場前分兩幀先算好鏡頭與機砲甩動，過場第一幀不卡
+  if(P.rec&&!P.fired&&P.rec.crew&&(P.wn|0)<2){P.wn=(P.wn|0)+1;try{P.wn===1?CREW.windows(P.rec):CREW.gunPrep(P.S,P.rec)}catch(e){console.warn('crew win',e)}return}   // 開場前分兩幀先算好鏡頭與機砲甩動，過場第一幀不卡
   if(P.rec&&!P.fired){P.fired=1;SPH.pend=null;try{P.done(P.rec)}catch(e){console.warn('sph done',e)}}}
 // ---------- 3) 剪輯時間軸 ----------
 const SPHKEY={crackStart:1,split:1,breakDone:1,mag:1};
@@ -107,13 +113,13 @@ function sphCapMat(){if(SPHR.capM)return SPHR.capM;const c=document.createElemen
   x.strokeStyle='rgba(140,128,112,.7)';for(let y=10;y<128;y+=14+Math.random()*6){x.beginPath();x.moveTo(0,y);x.lineTo(128,y+(Math.random()-.5)*4);x.stroke()}
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;SPHR.capM=new THREE.MeshStandardMaterial({map:t,roughness:.95,metalness:.25,side:THREE.DoubleSide,emissive:0xff4a10,emissiveIntensity:0});return SPHR.capM}
 // 斷面蓋板：該站剖面（鋸齒外緣）＋外緣撕裂翻捲的鋼板條
-function sphCapGeo(z,dir,seed){const P=YPH.stp(z,[0,0,0,0,0,0,0]),K=P[4],Yd=P[3],N=18,pts=[];let s=seed*9301+49297;const R=()=>(s=(s*16807)%2147483647)/2147483647;
-  for(let i=0;i<=N;i++){const y=K+(Yd-K)*i/N;pts.push([Math.max(.3,YPH.hb(z,y))*(1+(R()-.5)*.05),y])}
+function sphCapGeo(z,dir,seed,open){const P=SPY.stp(z,[0,0,0,0,0,0,0]),K=P[4],Yd=P[3],N=18,pts=[];let s=seed*9301+49297;const R=()=>(s=(s*16807)%2147483647)/2147483647;
+  for(let i=0;i<=N;i++){const y=K+(Yd-K)*i/N;pts.push([Math.max(.3,SPY.hb(z,y))*(1+(R()-.5)*.05),y])}
   const pos=[],uv=[],idx=[];const add=(x,y,zz)=>{pos.push(x,y,zz);uv.push(x/12,y/12);return pos.length/3-1};const c0=add(0,(K+Yd)/2,z);const rim=[];
   for(let i=0;i<=N;i++)rim.push(add(pts[i][0],pts[i][1]+(R()-.5)*.4,z+(R()-.5)*1.2*dir));for(let i=N;i>=0;i--)rim.push(add(-pts[i][0],pts[i][1]+(R()-.5)*.4,z+(R()-.5)*1.2*dir));
-  for(let i=0;i<rim.length;i++){const a=rim[i],b=rim[(i+1)%rim.length];idx.push(c0,a,b)}
+  if(!open)for(let i=0;i<rim.length;i++){const a=rim[i],b=rim[(i+1)%rim.length];idx.push(c0,a,b)}
   // 翻捲鋼板條（往外、往斷口方向彎）
-  for(let k=0;k<14;k++){const i=R()*(rim.length-1)|0,a=rim[i],ax=pos[a*3],ay=pos[a*3+1],out=Math.sign(ax)||1,L=1.5+R()*3,w=.6+R()*1.2,bend=.4+R()*.8;
+  for(let k=0;k<(open?34:14);k++){const i=R()*(rim.length-1)|0,a=rim[i],ax=pos[a*3],ay=pos[a*3+1],out=Math.sign(ax)||1,L=(1.5+R()*3)*(open?.45:1),w=(.6+R()*1.2)*(open?.6:1),bend=.4+R()*.8;
     const p0=add(ax,ay,z),p1=add(ax,ay+w,z),p2=add(ax+out*L*.5,ay+w*.6,z+dir*L*bend),p3=add(ax+out*L*.5,ay-w*.2,z+dir*L*bend*.8);idx.push(p0,p1,p2,p0,p2,p3)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g}
 // 遊戲模型複本＋剖切（殘骸沒載好時用；也用在非預切面的段）
@@ -125,19 +131,19 @@ function sphRenderReset(){const R=SPHR;R.lvF=-99;R.lvK='';if(R.g){scene.remove(R
   R.g=null;R.groups=[];R.segN={};R.mode='';R.key=''}
 // 依錄製中的剛體建畫面群組（剛體組成改變時重建）
 function sphRenderBuild(S,rec,ids){const R=SPHR;sphRenderReset();R.g=new THREE.Group();R.g.name='sphBodies';scene.add(R.g);renderer.localClippingEnabled=true;
-  const wr=YWK.sc;R.wr=wr;R.mode=wr?'wreck':'clip';const src=S.lods&&S.lods[0]?S.lods[0]:S.tilt;
+  const cv=S.kind==='cv',HL=SPH.hull.L/2-.6,wr=cv?null:YWK.sc;R.wr=wr;R.mode=wr?'wreck':'clip';const src=S.lods&&S.lods[0]?S.lods[0]:S.tilt;
   if(wr){wr.updateMatrixWorld(true);const inv=_spm.copy(wr.matrixWorld).invert();for(const s of ['A','B1','B2','B3','C','D']){const n=wr.getObjectByName('wreck_'+s);if(!n)continue;let m=SPHM.get(n);if(!m){m={m0:n.matrix.clone(),par:n.parent,ship:null,used:0};SPHM.set(n,m)}m.ship=new THREE.Matrix4().multiplyMatrices(inv,n.matrixWorld);R.segN[s]=n}}
   for(const id of ids){const B=rec.bodies[id],G={id,B,g:new THREE.Group(),planes:[],lp:[],caps:[]};G.g.matrixAutoUpdate=false;R.g.add(G.g);R.groups.push(G);
     if(B.kind==='turret'){const tn=sphTurNode(S,B.name);if(tn){const c=tn.clone(true);c.userData.sphOwn=1;tn.updateWorldMatrix(true,false);_spm.copy(S.tilt.matrixWorld).invert().multiply(tn.matrixWorld);c.matrixAutoUpdate=false;c.matrix.copy(_spm);G.g.add(c)}continue}
-    const free0=!YPH.CUTS.some(c=>Math.abs(c-B.z0)<.01)&&B.z0>-131,free1=!YPH.CUTS.some(c=>Math.abs(c-B.z1)<.01)&&B.z1<131;
+    const free0=!SPY.CUTS.some(c=>Math.abs(c-B.z0)<.01)&&B.z0>-HL,free1=!SPY.CUTS.some(c=>Math.abs(c-B.z1)<.01)&&B.z1<HL;
     // 剖切面（船座標）：保留 z0<z<z1
-    if(B.z0>-131){const p=new THREE.Plane(V3(0,0,1),-B.z0);G.lp.push(p);G.planes.push(new THREE.Plane())}
-    if(B.z1<131){const p=new THREE.Plane(V3(0,0,-1),B.z1);G.lp.push(p);G.planes.push(new THREE.Plane())}
-    if(wr){for(const s of B.segs){const n=R.segN[s];if(!n)continue;const segZ=YPH.SEGS.find(x=>x[0]===s),full=segZ[1]>=B.z0-.01&&segZ[2]<=B.z1+.01;
+    if(B.z0>-HL){const p=new THREE.Plane(V3(0,0,1),-B.z0);G.lp.push(p);G.planes.push(new THREE.Plane())}
+    if(B.z1<HL){const p=new THREE.Plane(V3(0,0,-1),B.z1);G.lp.push(p);G.planes.push(new THREE.Plane())}
+    if(wr){for(const s of B.segs){const n=R.segN[s];if(!n)continue;const segZ=SPY.SEGS.find(x=>x[0]===s),full=segZ[1]>=B.z0-.01&&segZ[2]<=B.z1+.01;
         const mm=SPHM.get(n);if(full&&!mm.used){mm.used=1;G.g.add(n);n.matrixAutoUpdate=false;n.matrix.copy(mm.ship);n.traverse(o=>{if(/_tear$/.test(o.name))o.visible=true})}
         else{const c=sphClone(n,G.planes);c.userData.sphOwn=1;c.matrixAutoUpdate=false;c.matrix.copy(mm.ship);G.g.add(c)}}}
-    else{const c=sphClone(src,G.planes);c.userData.sphOwn=1;c.matrixAutoUpdate=false;c.matrix.identity();G.g.add(c)}
-    for(const [z,dir,on] of [[B.z0,1,B.z0>-131&&(free0||!wr)],[B.z1,-1,B.z1<131&&(free1||!wr)]])if(on){const m=new THREE.Mesh(sphCapGeo(z,dir,id*7+(dir>0?1:2)),sphCapMat());m.userData.sphOwn=1;G.g.add(m);G.caps.push(m)}}
+    else{const c=sphClone(src,G.planes);c.userData.sphOwn=1;c.matrixAutoUpdate=false;c.matrix.identity();if(cv){const L=[];c.traverse(o=>{if(o.isInstancedMesh)L.push(o);else if(o.isMesh&&o.material&&!Array.isArray(o.material))CVI.jag(o.material,G)});for(const o of L)o.parent.remove(o);c.visible=true;G.g.add(CVI.make(G))}G.g.add(c)}
+    for(const [z,dir,on] of [[B.z0,1,B.z0>-HL&&(free0||!wr)],[B.z1,-1,B.z1<HL&&(free1||!wr)]])if(on){const m=new THREE.Mesh(sphCapGeo(z,dir,id*7+(dir>0?1:2),cv),sphCapMat());m.userData.sphOwn=1;G.g.add(m);G.caps.push(m)}}
   for(const k in R.segN){const mm=SPHM.get(R.segN[k]);if(mm)mm.used=0}
   // 已脫落的砲塔：在各段上隱藏
   R.key=ids.join(',')}
@@ -146,28 +152,29 @@ function sphHideTur(root,ids){root.traverse(o=>{if(/^(T[123]|S[12])$/.test(o.nam
 // ---------- 5) 播放用的 SINKS.bb ----------
 const SPHDEF={
   plan(S,why){return S.sphPlan},   // 由 sphPlay 組好
-  pose(S,P,t){const rec=P.rec,r=P.edit.map(t);SPH.t=r;SPH.active=true;const base=P.base,ids=[];for(let id=0;id<rec.nb;id++)if(YPH.alive(rec,id,r))ids.push(id);
+  pose(S,P,t){sphUse(S);const rec=P.rec,r=P.edit.map(t);SPH.t=r;SPH.active=true;const base=P.base,ids=[];for(let id=0;id<rec.nb;id++)if(YPH.alive(rec,id,r))ids.push(id);
     const intact=ids.length===1&&rec.bodies[ids[0]].name==='hull',off=[];for(let id=0;id<rec.nb;id++){const B=rec.bodies[id];if(B.kind==='turret'&&r>=B.t0)off.push(B.name)}
     // 主體焦點
     let best=-1,bm=-1;for(const id of ids){const B=rec.bodies[id];if(B.kind==='turret')continue;const w=B.z1-B.z0;if(w>bm){bm=w;best=id}}
     const offK=off.join(',');if(intact){SPHR.key&&sphRenderReset();YPH.sample(rec,ids[0],r,_spF);_spm.fromArray(_spF).premultiply(base);sphApplyShip(S,_spm);S.root.visible=true;if(P.offK!==offK){P.offK=offK;sphHideTur(S.tilt,off)}}
-    else{const key=ids.join(',');if(SPHR.key!==key||(SPHR.mode==='clip'&&YWK.sc))sphRenderBuild(S,rec,ids);S.root.visible=false;
+    else{const key=ids.join(',');if(SPHR.key!==key||(SPHR.mode==='clip'&&YWK.sc&&S===YM.bb))sphRenderBuild(S,rec,ids);S.root.visible=false;
       for(const G of SPHR.groups){YPH.sample(rec,G.id,r,_spF);G.g.matrix.fromArray(_spF).premultiply(base);G.g.matrixWorldNeedsUpdate=true;G.g.updateMatrixWorld(true);for(let i=0;i<G.lp.length;i++)G.planes[i].copy(G.lp[i]).applyMatrix4(G.g.matrixWorld);
-        if(G.B.kind!=='turret'){if(G.offK!==offK){G.offK=offK;G.g.traverse(o=>{if(/^(T[123]|S[12])$/.test(o.name))o.visible=!off.includes(o.name)})}const e=1.6*Math.exp(-(r-G.B.t0)/14);for(const c of G.caps)c.material.emissiveIntensity=e}}
+        if(G.B.kind!=='turret'){if(G.offK!==offK){G.offK=offK;G.g.traverse(o=>{if(/^(T[123]|S[12])$/.test(o.name))o.visible=!off.includes(o.name)})}const e=(S.kind==='cv'?.012:1.6)*Math.exp(-(r-G.B.t0)/14);for(const c of G.caps)c.material.emissiveIntensity=e}}
       if(best>=0){YPH.sample(rec,best,r,_spF);_spm.fromArray(_spF).premultiply(base);_spv.setFromMatrixPosition(_spm);S.root.position.set(_spv.x,0,_spv.z)}}
+    if(S.kind==='cv')CVI.frame(S,P,r,intact);
     CREW.guns(S,P,r,intact);
-    SPH.main=best;YPH.glob(rec,r,_spG);const lt=_spG[5]>.5?1:0;if(P.lamp!==lt){P.lamp=lt;if(typeof ymLamp==='function')ymLamp(lt?P.lamp0:0)}
+    SPH.main=best;YPH.glob(rec,r,_spG);const lt=_spG[5]>.5?1:0;if(P.lamp!==lt){P.lamp=lt;if(S===YM.bb&&typeof ymLamp==='function')ymLamp(lt?P.lamp0:0)}
     if(SPHR.wr&&rec.fl&&SPHR.groups.length){const f=Math.min(rec.n-1,Math.round(r/rec.dt));if(Math.abs(f-(SPHR.lvF??-99))>=3||SPHR.lvK!==SPHR.key){SPHR.lvF=f;SPHR.lvK=SPHR.key;const lv=SPHR.lv||(SPHR.lv=new Array(24));lv.fill(-99);sphZoneLv(rec,f,lv);ymWreckWater(SPHR.wr,lv)}}},
-  events(S,P){const rec=P.rec,E=[];for(const e of rec.ev){const t=Math.max(0,P.edit.inv(e.t));E.push({t,fn:()=>sphEv(S,P,e)})}if(rec.crew)for(const q of rec.crew.sp)E.push({t:Math.max(0,P.edit.inv(q[0])),fn:()=>CREW.splash1(P,q)});if(rec.gun)for(const h of rec.gun.hit)if(h[1]<3)E.push({t:Math.max(0,P.edit.inv(h[0])),fn:()=>CREW.clang(S,P,h)});return E},
+  events(S,P){const rec=P.rec,E=[];for(const e of rec.ev){const t=Math.max(0,P.edit.inv(e.t));E.push({t,fn:()=>sphEv(S,P,e)})}if(rec.crew)for(const q of rec.crew.sp)E.push({t:Math.max(0,P.edit.inv(q[0])),fn:()=>CREW.splash1(P,q)});if(rec.gun&&rec.gun.n)for(const h of rec.gun.hit)if(h[1]<3)E.push({t:Math.max(0,P.edit.inv(h[0])),fn:()=>CREW.clang(S,P,h)});if(S.kind==='cv')CVI.events(S,P,E);return E},
   fx(S,P,t,dt,scrub){const ctx=sphCtx(S,P,t,dt,scrub);if(dt===0&&scrub){if(window.SINK_FX&&SINK_FX.reset)try{SINK_FX.reset()}catch(e){console.warn(e)}P.lamp=-1;P.lastR=ctx.t}
-    if(window.SINK_FX&&SINK_FX.frame)try{SINK_FX.frame(ctx,ctx.t,ctx.dt)}catch(e){console.warn('SINK_FX.frame',e)}sphCaption(P,t)},
+    if(window.SINK_FX&&SINK_FX.frame)try{SINK_FX.frame(ctx,ctx.t,ctx.dt)}catch(e){console.warn('SINK_FX.frame',e)}if(S.kind==='cv')CVI.fx(S,P,t,dt);sphCaption(P,t)},
   cams(S,P){return sphCams(S,P)},
-  end(S,P){if(S===YM.bb&&YM.st&&!VW.on&&P.how)YM.st.how=P.how;SPH.active=false;CREW.gunsReset(S,P);sphRenderReset();sphCaption(null);if(typeof ymLamp==='function')ymLamp(P.lamp0);if(window.SINK_FX&&SINK_FX.reset)try{SINK_FX.reset()}catch(e){}S.root.visible=false}};
+  end(S,P){if(S===YM.bb&&YM.st&&!VW.on&&P.how)YM.st.how=P.how;SPH.active=false;CREW.gunsReset(S,P);sphRenderReset();sphCaption(null);if(S.kind==='cv')CVI.end(S,P);else if(typeof ymLamp==='function')ymLamp(P.lamp0);if(window.SINK_FX&&SINK_FX.reset)try{SINK_FX.reset()}catch(e){}S.root.visible=false}};
 // 船（未斷）：把矩陣拆成 ymXf 用的 hd／pitch／roll／sinkY（Euler YXZ），skXf 重建出同一個矩陣
 function sphApplyShip(S,M){_spv.setFromMatrixPosition(M);_spq.setFromRotationMatrix(M);_spe.setFromQuaternion(_spq,'YXZ');S.hd=_spe.y;S.pitch=_spe.x;S.roll=-_spe.z;S.sinkY=-_spv.y;S.sinkZ=0;S.root.position.set(_spv.x,0,_spv.z)}
 const SPHZN=['B1','B2','B3P','B3S','M1','M2','VFP','VFS','BOP','BIP','BIS','BOS','EOP','EIP','EIS','EOS','VAP','VAS','M3','A1P','A1S','A2','UP','US'];
 // 艙水量 → 殘骸 24 區內部水面（船座標 y；依填充比例，近似）
-function sphZoneLv(rec,f,lv){if(!rec.zmap){const C=YPH.model().C;rec.zmap=rec.comp.map(id=>{const base=id.replace(/b$/,''),c=C.find(q=>q.id===base);if(!c)return null;const zi=SPHZN.indexOf(c.zn);return zi<0?null:[zi,c.cap*1.025,c.y0,c.y1]})}
+function sphZoneLv(rec,f,lv){if(!rec.zmap){const C=SPY.model().C;rec.zmap=rec.comp.map(id=>{const base=id.replace(/b$/,''),c=C.find(q=>q.id===base);if(!c)return null;const zi=SPHZN.indexOf(c.zn);return zi<0?null:[zi,c.cap*1.025,c.y0,c.y1]})}
   const NC=rec.comp.length,w=new Float32Array(24),cp=new Float32Array(24),y0=new Float32Array(24),y1=new Float32Array(24);
   for(let j=0;j<NC;j++){const m=rec.zmap[j];if(!m)continue;w[m[0]]+=rec.fl[f*NC+j];cp[m[0]]+=m[1];y0[m[0]]=m[2];y1[m[0]]=m[3]}
   for(let i=0;i<24;i++)if(cp[i]>0&&w[i]>1)lv[i]=y0[i]+(y1[i]-y0[i])*Math.min(1,w[i]/cp[i]);return true}
@@ -184,7 +191,7 @@ SPH.surf=function(out){const P=SINKCIN.P;out=out||new Float32Array(SPH.NS*8);if(
   for(let i=0;i<SPH.NS;i++){const o=i*8;for(const k of [0,3]){const x=out[o+k];if(x!==x)continue;const y=out[o+k+1],z=out[o+k+2];out[o+k]=M[0]*x+M[4]*y+M[8]*z+M[12];out[o+k+1]=M[1]*x+M[5]*y+M[9]*z+M[13];out[o+k+2]=M[2]*x+M[6]*y+M[10]*z+M[14]}}return out};
 SPH.waterH=function(x,z){return 0};
 // 事件：轉成世界座標交給 R2；沒有 R2 時簡易特效
-function sphEv(S,P,e){const w=Object.assign({},e);if(e.p)w.p=sphW(P,e.p,V3()).toArray();if(e.v&&Array.isArray(e.v))w.v=_spv.set(e.v[0],e.v[1],e.v[2]).applyMatrix3(P.base3).toArray();
+function sphEv(S,P,e){const w=Object.assign({},e);if(e.p)w.p=sphW(P,e.p,V3()).toArray();if(S.kind==='cv'&&e.type==='mag'){CVI.gas(S,P,e);return}if(e.v&&Array.isArray(e.v))w.v=_spv.set(e.v[0],e.v[1],e.v[2]).applyMatrix3(P.base3).toArray();
   if(window.SINK_FX&&SINK_FX.ev){try{SINK_FX.ev(w,P.ctx||sphCtx(S,P,SINKCIN.t,0,false))}catch(er){console.warn('SINK_FX.ev',er)}return}
   if(SINKCIN.rep)return;const p=w.p?V3(w.p[0],w.p[1],w.p[2]):null;if(!p)return;
   if(e.type==='mag'){boom(p.clone().setY(Math.max(5,p.y)),160);debris(p,null,40,90);splash(p.clone().setY(0),140);beepBoom(400,cam.position.distanceTo(p))}
@@ -196,10 +203,11 @@ function sphEv(S,P,e){const w=Object.assign({},e);if(e.p)w.p=sphW(P,e.p,V3()).to
 let SPHCAP=null;
 function sphCaption(P,t){if(!SPHCAP){SPHCAP=document.createElement('div');SPHCAP.id='sphCap';SPHCAP.style.cssText='position:fixed;left:50%;bottom:22%;transform:translateX(-50%);color:#f4efe2;font:600 15px/1.4 system-ui,sans-serif;text-shadow:0 1px 3px #000,0 0 8px #000;pointer-events:none;z-index:40;text-align:center;white-space:nowrap;transition:opacity .4s;opacity:0';document.body.appendChild(SPHCAP)}
   if(!P){SPHCAP.style.opacity=0;return}let s='';for(const c of P.caps)if(t>=c[0]&&t<c[0]+c[2])s=c[1];if(SPHCAP.textContent!==s)SPHCAP.textContent=s;SPHCAP.style.opacity=s?1:0}
+const sphMagN=id=>({AV:'',AG:'',M1:'',M2:''}[id]!==undefined&&SPY===YPC?'':'（'+id.replace('M','')+'番）');
 const SPHCAPN={crackStart:'船體開始斷裂',split:'艦體分段',breakDone:'艦體撕裂分離',mag:'彈藥庫殉爆',capsize:'翻覆',lightsOut:'全艦停電',vertical:'艦體直立',submerged:'沒入海中',keelBlast:'龍骨下水中爆炸'};
 function sphCaps(rec,E,clock){const caps=[];const fmt=tf=>{if(!clock)return '';const m=clock[0]*60+clock[1]+tf/60;return Math.floor(m/60)+':'+String(Math.floor(m%60)).padStart(2,'0')+'　'};
   for(const s of E.segs)if(s.cap)caps.push([s.f0,s.cap,2.6]);const seen={};
-  for(const e of rec.ev){const n=SPHCAPN[e.type];if(!n||seen[e.type]&&e.type!=='mag')continue;const B=rec.bodies[e.b];if(B&&B.z1-B.z0<40&&/capsize|vertical|submerged/.test(e.type))continue;seen[e.type]=1;const t=E.inv(e.t);if(caps.some(c=>Math.abs(c[0]-t)<2.4))continue;caps.push([t+.2,fmt(e.tf)+n+(e.type==='mag'?'（'+e.id.replace('M','')+'番）':''),3])}
+  for(const e of rec.ev){const n=SPHCAPN[e.type];if(!n||seen[e.type]&&e.type!=='mag')continue;const B=rec.bodies[e.b];if(B&&B.z1-B.z0<40&&/capsize|vertical|submerged/.test(e.type))continue;seen[e.type]=1;const t=E.inv(e.t);if(caps.some(c=>Math.abs(c[0]-t)<2.4))continue;caps.push([t+.2,fmt(e.tf)+(SPY===YPC&&e.type==='mag'&&e.id[0]==='A'?'航空燃料誘爆':n)+(e.type==='mag'?sphMagN(e.id):''),3])}
   return caps.sort((a,b)=>a[0]-b[0])}
 // ---------- 6) 導演鏡頭 ----------
 function sphCams(S,P){const rec=P.rec,E=P.edit,o={p:V3(),l:V3(),fov:40},D=P.dur;
@@ -207,10 +215,13 @@ function sphCams(S,P){const rec=P.rec,E=P.edit,o={p:V3(),l:V3(),fov:40},D=P.dur;
   const F=V3(-Math.sin(P.hd0),0,-Math.cos(P.hd0)),Sd=V3(Math.cos(P.hd0),0,-Math.sin(P.hd0)),side=P.camSide;
   const foc=t=>{const c=st(t);o.l.set(c.x,Math.max(4,c.y*.5+6),c.z);return o.l};
   const pt=(t,lp,aft)=>{const r=E.map(t);let best=-1;for(let id=0;id<rec.nb;id++){const B=rec.bodies[id];if(B.kind!=='turret'&&YPH.alive(rec,id,r)&&lp[2]>=B.z0-1&&lp[2]<=B.z1+1){best=id;break}}if(best<0)return null;YPH.sample(rec,best,r,_spF);_spm2.fromArray(_spF).premultiply(P.base);return _spv2.set(lp[0],lp[1],lp[2]).applyMatrix4(_spm2)};
-  const T={
-    '遠景全景':t=>{const l=foc(t);o.p.copy(l).addScaledVector(F,-220).addScaledVector(Sd,side*700);o.p.y=120;o.fov=38;return o},
-    '低角海面長焦':t=>{const l=foc(t);o.p.copy(l).addScaledVector(Sd,side*1500).addScaledVector(F,-300);o.p.y=3.2;l.y=Math.max(l.y,12);o.fov=15;return o},
-    '斷口特寫':t=>{const z=P.cutZ??-11,q=pt(t,[0,2,z]);const l=q?o.l.copy(q):foc(t);l.y=Math.max(l.y,2);o.p.copy(l).addScaledVector(Sd,side*190).addScaledVector(F,-60);o.p.y=Math.max(6,l.y+22);o.fov=38;return o},
+  // 航母：斷開後對準露在水面上的那個斷口（看進機庫）
+  const cvC={k:'',p:V3(),l:V3()},cvCut=t=>{const r=E.map(t),z=P.cutZ;if(z==null)return null;let b=-1,by=-99;for(let id=1;id<rec.nb;id++){const B=rec.bodies[id];if(B.kind==='turret'||!YPH.alive(rec,id,r)||Math.abs(B.z0-z)>.1&&Math.abs(B.z1-z)>.1)continue;YPH.sample(rec,id,r,_spF);const y=_spF[5]*12+_spF[9]*z+_spF[13];if(y>by){by=y;b=id}}if(b<0||by<2)return null;
+    const B=rec.bodies[b],d=Math.abs(B.z0-z)<.1?-1:1;YPH.sample(rec,b,r,_spF);_spm2.fromArray(_spF).premultiply(P.base);const u=clamp((r-B.t0)/40,0,1);o.l.set(0,8,z-d*6).applyMatrix4(_spm2);_spv3.set(side*lerp(34,15,u),0,z+d*lerp(46,30,u)).applyMatrix4(_spm2);o.p.set(_spv3.x,Math.max(4.5,o.l.y+lerp(5,1.5,u)),_spv3.z);o.l.y=Math.max(o.l.y,3);o.fov=lerp(48,44,u);return o};
+  const kd=S.kind==='cv'?.62:1,T={
+    '遠景全景':t=>{const l=foc(t);o.p.copy(l).addScaledVector(F,-220*kd).addScaledVector(Sd,side*700*kd);o.p.y=120*kd;o.fov=38;return o},
+    '低角海面長焦':t=>{const l=foc(t);o.p.copy(l).addScaledVector(Sd,side*1500*kd).addScaledVector(F,-300*kd);o.p.y=3.2;l.y=Math.max(l.y,12);o.fov=15;return o},
+    '斷口特寫':t=>{if(S.kind==='cv'){const q=cvCut(t);if(q)return q}const z=P.cutZ??-11,q=pt(t,[0,2,z]);const l=q?o.l.copy(q):foc(t);l.y=Math.max(l.y,2);o.p.copy(l).addScaledVector(Sd,side*190).addScaledVector(F,-60);o.p.y=Math.max(6,l.y+22);o.fov=38;return o},
     '艉段仰拍':t=>{const q=pt(t,[0,-4,118])||foc(t);o.l.copy(q);o.l.y=Math.max(o.l.y,2);o.p.copy(o.l).addScaledVector(Sd,side*260).addScaledVector(F,-180);o.p.y=4;o.l.y+=10;o.fov=42;return o},
     '殉爆遠景':t=>{const X=P.magW||foc(t),k=clamp((t-(P.magF??0)+.6)/6,0,1),D=2600,FX=window.__SKFX||window.SKFX;let ct=0,cx=X.x,cz=X.z;   // R2 SKFX.cloudTop()：跟拍蕈狀雲雲頂（錄製時間），沒有時用固定時間表
       if(FX&&FX.cloudTop){try{ct=FX.cloudTop(E.map(t))||0;if(ct>0&&isFinite(FX.cloudTop.x)){cx=FX.cloudTop.x;cz=FX.cloudTop.z}}catch(e){ct=0}}
@@ -218,12 +229,12 @@ function sphCams(S,P){const rec=P.rec,E=P.edit,o={p:V3(),l:V3(),fov:40},D=P.dur;
     '甲板垂直':t=>{const l=foc(t);o.p.copy(l).addScaledVector(Sd,-side*90).addScaledVector(F,-150);o.p.y=Math.max(60,l.y+150);o.fov=46;return o},
     '艦底翻起':t=>{const l=foc(t);o.p.copy(l).addScaledVector(Sd,side*420).addScaledVector(F,-90);o.p.y=7;l.y=Math.max(l.y,10);o.fov=36;return o},
     '海面油污':t=>{const l=foc(t);l.y=0;o.p.copy(l).addScaledVector(F,-180).addScaledVector(Sd,side*120);o.p.y=520;o.fov=44;return o}};
-  T['救援']=t=>CREW.epiCam(P,t);for(let k=0;k<CRN.length;k++){const f=CREW.camFn(P,k);T[CRN[k]]=t=>f(t)||T['遠景全景'](t)}
+  T['甲板零戰']=t=>CVI.cam(S,P,t)||T['遠景全景'](t);T['救援']=t=>CREW.epiCam(P,t);for(let k=0;k<CRN.length;k++){const f=CREW.camFn(P,k);T[CRN[k]]=t=>f(t)||T['遠景全景'](t)}
   const SH=P.shots;const dir={name:'導演',fn:(S,P,t)=>{let n=SH[0][1];for(const s of SH)if(t>=s[0])n=s[1];const r=T[n](t);if(!isFinite(r.p.x+r.p.y+r.p.z))r.p.set(o.l.x+400,80,o.l.z);if(r.p.y<1.9)r.p.y=1.9;return r}};
-  return [dir].concat(SPHN.concat(CREW.windows(rec).length?CRN.filter((n,k)=>CREW.windows(rec).some(w=>w.k===k)).concat(E.d0<1e8?['救援']:[]):[]).map(n=>({name:n,fn:(S,P,t)=>{const r=T[n](t);if(r.p.y<1.9)r.p.y=1.9;return r}})))}
+  return [dir].concat(SPHN.concat(P.pkT!=null?['甲板零戰']:[],CREW.windows(rec).length?CRN.filter((n,k)=>CREW.windows(rec).some(w=>w.k===k)).concat(E.d0<1e8?['救援']:[]):[]).map(n=>({name:n,fn:(S,P,t)=>{const r=T[n](t);if(r.p.y<1.9)r.p.y=1.9;return r}})))}
 function sphShots(rec,E){const D=E.dur,sh=[],add=(t,n,force)=>{t=clamp(t,0,D);const L=sh[sh.length-1];if(L&&L[1]===n)return;if(L&&t-L[0]<2.2){if(force)L[1]=n;return}sh.push([t,n])};
   const ev=t=>rec.ev.filter(e=>e.type===t).map(e=>E.inv(e.t));add(0,'遠景全景');
-  const big=e=>{const B=rec.bodies[e.b];return !B||B.z1-B.z0>=40};const keys=[];for(const e of rec.ev){if((e.type==='capsize'||e.type==='vertical'||e.type==='submerged')&&!big(e))continue;const f=E.inv(e.t);if(e.type==='crackStart'||e.type==='split')keys.push([f-.4,'斷口特寫',1]);else if(e.type==='breakDone')keys.push([f+.6,'艉段仰拍',1]);else if(e.type==='mag'&&!keys.some(k=>k[1]==='殉爆遠景'))keys.push([f-.6,'殉爆遠景',1],[f+4.5,'低角海面長焦',0]);
+  const big=e=>{const B=rec.bodies[e.b];return !B||B.z1-B.z0>=40};const keys=[];for(const e of rec.ev){if((e.type==='capsize'||e.type==='vertical'||e.type==='submerged')&&!big(e))continue;const f=E.inv(e.t);if(e.type==='crackStart'&&SPY===YPC&&!rec.ev.some(q=>q.type==='split'&&q.t>=e.t&&q.t<e.t+20))continue;if(e.type==='crackStart'||e.type==='split')keys.push([f-.4,'斷口特寫',1]);else if(e.type==='breakDone')keys.push([f+.6,'艉段仰拍',1]),SPY===YPC&&keys.push([f+5,'斷口特寫',1],[f+15,'艉段仰拍',0],[f+20,'斷口特寫',0]);else if(e.type==='mag'&&SPY===YPC)keys.push([f-1.2,'遠景全景',1],[f+4.5,'低角海面長焦',0]);else if(e.type==='mag'&&!keys.some(k=>k[1]==='殉爆遠景'))keys.push([f-.6,'殉爆遠景',1],[f+4.5,'低角海面長焦',0]);
     else if(e.type==='capsize')keys.push([f-3.5,'艦底翻起',0],[f+.3,'甲板垂直',0]);else if(e.type==='vertical')keys.push([f+.3,'艉段仰拍',0]);else if(e.type==='keelBlast')keys.push([f-.3,'低角海面長焦',1])}
   // 翻覆開始（橫傾過 45°）
   for(let f=0;f<rec.n;f++)if(Math.abs(rec.G[f*6])>45){keys.push([E.inv(f*rec.dt),'艦底翻起',0]);break}
@@ -232,49 +243,58 @@ function sphShots(rec,E){const D=E.dur,sh=[],add=(t,n,force)=>{t=clamp(t,0,D);co
   for(const k of keys){while(sh.length&&k[0]-sh[sh.length-1][0]>12)add(sh[sh.length-1][0]+9,fill[alt++%2]);add(k[0],k[1],k[2])}
   while(D-sh[sh.length-1][0]>12)add(sh[sh.length-1][0]+9,fill[alt++%2]);return CREW.shots(sh,rec,E,D)}
 // ---------- 7) 開始播放 ----------
-function sphPlay(S,rec,meta){const tp0=performance.now();meta=meta||{};const short=SINKCIN.mode==='short';const E=sphEdit(rec,short);E.d0=1e9;if(!short&&rec.crew&&rec.crew.tAb<1e8&&rec.ev.some(e=>e.type==='submerged')&&CREW.dd()){E.d0=E.dur;E.dur+=11.5}   // 尾聲：驅逐艦救援
+function sphPlay(S,rec,meta){const tp0=performance.now();meta=meta||{};const short=SINKCIN.mode==='short';const E=sphEdit(rec,short);E.d0=1e9;if(!short&&rec.crew&&rec.crew.tAb<1e8&&rec.ev.some(e=>e.type==='submerged')&&CREW.dd()&&CREW.dd().lods){E.d0=E.dur;E.dur+=11.5}   // 尾聲：驅逐艦救援
  const p0=meta.p0||S.root.position.clone(),hd0=meta.hd0??S.hd;
-  const base=new THREE.Matrix4().makeRotationY(hd0).setPosition(p0.x,0,p0.z),base3=new THREE.Matrix3().setFromMatrix4(base);
+  sphUse(S);const base=new THREE.Matrix4().makeRotationY(hd0).setPosition(p0.x,0,p0.z),base3=new THREE.Matrix3().setFromMatrix4(base);
   let mr=0;for(let f=0;f<rec.n;f++)if(Math.abs(rec.G[f*6])>Math.abs(mr))mr=rec.G[f*6];
   const mag=rec.ev.find(e=>e.type==='mag'),cut=rec.ev.find(e=>e.type==='split'||e.type==='breakDone');
   const P={def:SPHDEF,rec,edit:E,epi:E.d0<1e8,dur:E.dur,base,base3,hd0,p0:p0.clone(),v0:0,r0:0,y0:0,short:false,samp:[],fires:[],fp:V3(0,2,0),oilT:9e9,oilR:1,oilTau:1,subT:E.dur,kit:null,
     label:meta.label||'物理模擬沉沒',note:(meta.note||'')+(short?'（精簡版）':''),mode:meta.mode||'phys',case:meta.case||'',seed:rec.seed,camSide:mr<0?1:-1,cutZ:cut?cut.z:null,lamp0:YLAMP?YLAMP.k??1:1,lamp:-1,
     magF:mag?E.inv(mag.t):null,magW:mag?sphW({base},mag.p,V3()):null,farA:hd0+Math.PI*.75,hi:E.dur*.5,why:meta.why||'phys',caps:null,shots:null};
-  P.caps=sphCaps(rec,E,meta.clock);if(E.d0<1e8){P.caps=P.caps.filter(c=>c[0]<E.d0-1);P.caps.push([E.d0+.4,meta.clock?'沉沒後　冬月、雪風、初霜救起 269 名生還者':'沉沒後　驅逐艦救起生還者',6],[E.d0+7,meta.clock?'大和乘員約 3,300 人':'',4])}P.shots=sphShots(rec,E);
+  P.caps=sphCaps(rec,E,meta.clock);if(E.d0<1e8){P.caps=P.caps.filter(c=>c[0]<E.d0-1);P.caps.push([E.d0+.4,meta.tail||(meta.clock?'沉沒後　冬月、雪風、初霜救起 269 名生還者':'沉沒後　驅逐艦救起生還者'),6],[E.d0+7,meta.clock&&S.kind==='bb'?'大和乘員約 3,300 人':'',4])}P.shots=sphShots(rec,E);
+  if(S.kind==='cv'){CVI.plan(S,P);CVI.shots(P)}
   if(meta.title)P.caps.unshift([0,meta.title,3.2]);
   S.sphPlan=P;S.sinkP=P;S.sinkPlan=P;S.cap=3;S.capT=0;S.alive=false;if(S.wake)S.wake.visible=false;
   {let sg=mr;for(let f=0;f<rec.n;f++)if(Math.abs(rec.G[f*6])>=60){sg=rec.G[f*6];break}P.how=sphHow(rec,sg)}/* 舷別看第一次翻過 60° 的方向；翻過 180° 後正負號會跳 */if(S===YM.bb&&YM.st&&!VW.on)YM.st.how=P.how;P.prepMs=performance.now()-tp0;SINKCIN.play(S,P);P.startMs=performance.now()-tp0;return P}
 // 擊沉方式（結算頁）：依錄製結果
 function sphHow(rec,mr){const has=t=>rec.ev.some(e=>e.type===t),parts=rec.bodies.filter(b=>b&&b.kind!=='turret'&&b.t1<0).length,mg=rec.ev.filter(e=>e.type==='mag').map(e=>e.id.replace('M',''));const o=[];
-  if(has('keelBlast'))o.push('龍骨下爆炸');if(has('capsize'))o.push((mr<0?'左':'右')+'舷翻覆');else if(!mg.length&&!has('split'))o.push('進水沉沒');if(mg.length)o.push(mg[0]+'番彈藥庫殉爆');if(parts>1)o.push('艦體斷成 '+parts+' 段');return o.join('・')+'（物理）'}
+  if(has('keelBlast'))o.push('龍骨下爆炸');if(has('capsize'))o.push((mr<0?'左':'右')+'舷翻覆');else if(!mg.length&&!has('split'))o.push('進水沉沒');if(mg.length)o.push(SPY===YPC?(mg[0][0]==='A'?'航空燃料誘爆':'彈藥庫殉爆'):mg[0]+'番彈藥庫殉爆');if(parts>1)o.push('艦體斷成 '+parts+' 段');return o.join('・')+'（物理）'}
 // 遊戲中沉沒：快照 → 錄製 → 播放（sinkStart 的大和分支）
-function sphStart(S,why){if(SPH.pend)return true;let L=SPH.live;if(!L){L=sphLiveFor(S)||YPH.create({tc:SPH.tcGame,lock3:1,v0:0},[]);SPH.live=L;L.acc=0;L.hold=0;for(const h of S.hits||[])sphHitLive(S,h.w,h.lp)}
+function sphStart(S,why){if(SPH.pend||SINKCIN.active&&S.kind==='cv'){if(!SPH.q.some(q=>q[0]===S))SPH.q.push([S,why]);S.cap=3;S.alive=false;return true}if(S.kind==='cv')return sphStartCv(S,why);let L=SPH.live;if(!L){L=sphLiveFor(S)||YPH.create({tc:SPH.tcGame,lock3:1,v0:0},[]);SPH.live=L;L.acc=0;L.hold=0;for(const h of S.hits||[])sphHitLive(S,h.w,h.lp)}
   let hits=[];if(why==='mag'){const h=(S.hits||[]).slice().reverse().find(h=>h.zone==='turret'||h.zone==='mag');const z=S.magI?[-50,-27,63][S.magI-1]:h?h.lp.z:-27;hits=[['t',L.S.t+.4,'mag',0,10,z<-38?-48:z<20?-27:63]]}
   const snap=L.snap();for(const b of snap.B)if(b.kind!=='turret')b.V[2]-=(S.spd||0);
   const o={tc:SPH.tcRec,lock3:0,tMax:200,name:'game',seed:(Math.random()*1e6)|0};const meta={p0:S.root.position.clone(),hd0:S.hd,label:why==='mag'?'彈藥庫殉爆・艦體斷裂（物理）':'進水沉沒（物理模擬）',note:'依命中位置以物理計算',why};
   sphLoadWreck();sphRecord(o,hits,snap,rec=>{if(SINKCIN.active&&SINKCIN.S===S)return;if(!YM.on&&!VW.on)return;S.root.visible=true;sphPlay(S,rec,meta)});S.cap=3;S.alive=false;return true}
+// 航母：耐久歸零＝航空燃料誘爆（最靠近中彈區的油槽艙）；其餘依即時物理的進水狀態直接續算
+function sphStartCv(S,why){let L=S.phL;if(!L){L=sphLiveFor(S)||YPC.create({tc:SPH.tcGame,lock3:1,v0:0},[]);S.phL=L;L.acc=0;L.hold=0;for(const h of S.hits||[])sphHitLive(S,h.w,h.lp)}
+  const hits=[];if(why==='avgas'||why==='gas'){let z=0,n=0;for(const h of S.hits||[]){const w=h.w==='gun'?0:h.w==='near'?.4:1;z+=h.lp.z*w;n+=w}z=n?z/n:-1;if(!L.S.magN)hits.push(['t',L.S.t+.8,'mag',0,8,z<8?-74:74]);hits.push(['t',L.S.t+7,'mag',0,8,z<8?74:-74])}
+  const snap=L.snap();for(const b of snap.B)if(b.kind!=='turret')b.V[2]-=(S.spd||0);
+  const o={tc:SPH.tcRec,lock3:0,tMax:200,name:'game',seed:(Math.random()*1e6)|0,upk:1,leak:.002,bab:28,cf:0,ua:0,upA:.6},meta={p0:S.root.position.clone(),hd0:S.hd,label:S.sh+(hits.length?'　航空燃料誘爆（物理）':'　進水沉沒（物理模擬）'),note:'依命中位置以物理計算',why};
+  for(const e of CB.ene)if(e.cv===S&&e.st==='to'&&e.alive){e.alive=false;scene.remove(e.mesh)}
+  sphRecord(o,hits,snap,rec=>{if(SINKCIN.active&&SINKCIN.S===S)return;if(!YM.on&&!VW.on)return;S.root.visible=true;sphPlay(S,rec,meta)},S);S.cap=3;S.alive=false;return true}
 function sphLoadWreck(){if(typeof ymWreckLoad==='function'&&!YWK.st)ymWreckLoad(r=>{try{r.traverse(o=>{if(o.isMesh&&!o.userData.wkHide)o.frustumCulled=true});renderer.compileAsync?renderer.compileAsync(r,cam,scene).catch(()=>{}):0}catch(e){}})}   // 載好就先編譯殘骸材質（非同步），避免第一次斷開時卡頓
 // 模型庫：情境（由物理錄製）
 function sphCase(S,key,done){const C=YPH.cases[key];if(!C)return false;sphLoadWreck();const o=Object.assign({name:key},C.o,{seed:7});
   sphRecord(o,C.hits,null,rec=>{const P=sphPlay(S,rec,{label:C.label,note:'物理模擬錄製',mode:{hist:'ten',bow2:'bow',mag2:'mag'}[key]||key,case:key,clock:C.clock,title:C.clock?'1945 年 4 月 7 日　坊之岬沖':''});if(done)done(P)});return true}
-function sphReset(){SPH.live=null;SPH.pend=null;SPH.active=false;SPH.t=0;if(YM.bb){YM.bb.sph=0;YM.bb.sphPlan=null}sphRenderReset();sphCaption(null)}
+function sphReset(){SPH.live=null;SPH.q.length=0;for(const S of YM.cvs){S.phL=null;S.sph=0;S.sphPlan=null}SPH.pend=null;SPH.active=false;SPH.t=0;if(YM.bb){YM.bb.sph=0;YM.bb.sphPlan=null}sphRenderReset();sphCaption(null)}
 // ---------- 8) 接上既有流程（包一層）----------
-{const _sh=sinkHit;sinkHit=function(S,w,lp,t){const r=_sh.apply(this,arguments);if(S&&S.kind==='bb'&&YM.on&&!VW.on&&S.alive)sphHitLive(S,w,lp);return r}}
-{const _ss=sinkStart;sinkStart=function(S,why){if(S&&S.kind==='bb'&&SPH.on!==false&&!VW.on&&!(typeof why==='string'&&/^(ten|bow|mag)$/.test(why)&&window.__YSK_LEGACY)){if(!SINKCIN.will(S))return false;return sphStart(S,why)}return _ss.apply(this,arguments)}}
-{const _cb=ymCinBusy;ymCinBusy=function(){return !!SPH.pend||_cb()}}
+{const _sh=sinkHit;sinkHit=function(S,w,lp,t){const r=_sh.apply(this,arguments);if(S&&(S.kind==='bb'||S.kind==='cv'&&SPH.on!==false)&&YM.on&&!VW.on&&S.alive)sphHitLive(S,w,lp);return r}}
+{const _ss=sinkStart;sinkStart=function(S,why){if(S&&(S.kind==='bb'||S.kind==='cv')&&SPH.on!==false&&!VW.on&&!(typeof why==='string'&&/^(ten|bow|mag)$/.test(why)&&window.__YSK_LEGACY)){if(!SINKCIN.will(S))return false;return sphStart(S,why)}return _ss.apply(this,arguments)}}
+{const _cb=ymCinBusy;ymCinBusy=function(){return !!SPH.pend||SPH.q.length>0||_cb()}}
 {const _r=ymReset;ymReset=function(){sphReset();return _r.apply(this,arguments)}}
 {const _u=updYM;updYM=function(dt){_u.apply(this,arguments);if(YM.on)sphLive(dt)}}
 {const _m=ymMag;ymMag=function(S){if(S===YM.bb&&!S.magd&&YM.st&&!VW.on)YM.st.cause=sphCause(S,'mag');if(S===YM.bb&&SPH.live&&!S.magd&&!S.sinkP&&!VW.on){S.magd=1;S.alive=false;YM.st.how=YM.st.how?YM.st.how+'後彈藥庫殉爆':'彈藥庫殉爆';for(const u of S.gu)u.alive=false;if(sinkStart(S,'mag')){say('彈藥庫殉爆！大和爆沉！',6);return}}return _m.apply(this,arguments)}}
 // 錄製進行中：每幀推進（遊戲暫停或模型庫時也要）
 {const _f=SINKCIN.upd.bind(SINKCIN);SINKCIN.upd=function(dt){if(SPH.pend)sphPendTick();return _f(dt)}}
-queueMicrotask(()=>{if(typeof SINKS!=='undefined')SINKS.bb=SPHDEF});
-window.SPH=SPH;window.__SPH={SPH,YPH,sphEdit,sphCase,sphPlay,sphRecord,sphStart,SPHR,sphPendTick,sphShots};
+queueMicrotask(()=>{if(typeof SINKS!=='undefined')SINKS.bb=SINKS.cv=SPHDEF});
+window.SPH=SPH;window.__SPH={SPH,YPH,YPC,sphUse,sphL,get Y(){return SPY},sphEdit,sphCase,sphPlay,sphRecord,sphStart,SPHR,sphPendTick,sphShots};
 // 模型庫：大和「沉沒」選單＝物理情境（舊鍵 ten／bow／mag 對應史實／艏兩舷／二番直擊）
 SPH.cache={};
 queueMicrotask(()=>{if(typeof VWSK==='undefined')return;VWSK.bb=[['ten','史實','史實：坊之岬 1945/4/7，左舷魚雷為主 → 翻覆、131° 二番殉爆、斷於 −41／−11'],['bow','艏兩舷','艦艏兩舷魚雷：鐵達尼式艦艏先沉、34° 起裂、斷裂、艉段落回再翹起'],
-  ['stern2','艉兩舷','艦艉兩舷魚雷：艉沉後側翻'],['one','單舷','單舷 9 雷：快速翻覆'],['keel1','龍骨1','龍骨下水中爆炸 1 發：只裂'],['keel2','龍骨2','龍骨下水中爆炸 2 發：V 字斷背'],['light','輕傷','輕傷：反注水扶正、不沉'],['mag','直擊','二番主砲彈藥庫直擊：瞬間斷成兩段']]});
-{const _vs=vwSink;vwSink=function(mode){const S=VW.S;if(!S||S.kind!=='bb'||SPH.on===false)return _vs.apply(this,arguments);if(SINKCIN.active||!VW.rdy||SPH.pend)return;audioOn();SINKCIN.reset();ymReset();ymHide();SINKCIN.clearFx();vwShip(S);
-  const key={ten:'hist',bow:'bow2',mag:'mag2'}[mode]||mode;const go=P=>{VW.sink=true;cam.clearViewOffset();VW.el.style.display='none'};const ck=key+(SINKCIN.mode==='short'?'s':'');
-  const C=YPH.cases[key];if(!C)return;const meta={label:C.label,note:'物理模擬錄製',mode:{hist:'ten',bow2:'bow',mag2:'mag'}[key]||key,case:key,clock:C.clock,title:C.clock?'1945 年 4 月 7 日　坊之岬沖':''};
-  if(SPH.cache[key]){go(sphPlay(S,SPH.cache[key],meta));return}vwNote('物理錄製中…',4);sphLoadWreck();sphRecord(Object.assign({name:key},C.o,{seed:7}),C.hits,null,rec=>{SPH.cache[key]=rec;if(!VW.on||VW.S!==S||SINKCIN.active)return;go(sphPlay(S,rec,meta))})}}
+  ['stern2','艉兩舷','艦艉兩舷魚雷：艉沉後側翻'],['one','單舷','單舷 9 雷：快速翻覆'],['keel1','龍骨1','龍骨下水中爆炸 1 發：只裂'],['keel2','龍骨2','龍骨下水中爆炸 2 發：V 字斷背'],['light','輕傷','輕傷：反注水扶正、不沉'],['mag','直擊','二番主砲彈藥庫直擊：瞬間斷成兩段']];
+  VWSK.cv=[['cvh','史實','依史料：翔鶴＝右舷 3 雷、汽油誘爆、艦艏先沉；瑞鶴＝左傾半翻、艦艉先沉'],['cvkeel','斷背','龍骨下爆炸 2 發：V 字斷背，斷口看得到兩層機庫'],['cvbow','艏沉','艦艏兩舷魚雷：艦艏先沉、斷裂、艉段翹起'],['cvside','單舷','單舷 7 雷：大傾斜、甲板零戰滑落'],['cvgas','誘爆','航空燃料誘爆：升降機炸飛、機庫連環爆炸'],['cvlight','輕傷','1 雷 1 彈：注水扶正、不沉']]});
+{const _vs=vwSink;vwSink=function(mode){const S=VW.S;if(!S||S.kind!=='bb'&&S.kind!=='cv'||SPH.on===false)return _vs.apply(this,arguments);if(SINKCIN.active||!VW.rdy||SPH.pend)return;audioOn();SINKCIN.reset();ymReset();ymHide();SINKCIN.clearFx();vwShip(S);
+  const cv=S.kind==='cv',key=(cv?{cvh:S.id==='zuikaku'?'cvz':'cvs'}:{ten:'hist',bow:'bow2',mag:'mag2'})[mode]||mode;const go=P=>{VW.sink=true;cam.clearViewOffset();VW.el.style.display='none'};
+  const C=sphY(S).cases[key];if(!C)return;const meta={label:C.label,note:'物理模擬錄製',mode:{hist:'ten',bow2:'bow',mag2:'mag'}[key]||key,case:key,clock:C.clock,tail:C.tail,title:C.clock?C.date||'1945 年 4 月 7 日　坊之岬沖':''};
+  if(SPH.cache[key]){go(sphPlay(S,SPH.cache[key],meta));return}vwNote('物理錄製中…',4);if(!cv)sphLoadWreck();sphRecord(Object.assign({name:key},C.o,{seed:7}),C.hits,null,rec=>{SPH.cache[key]=rec;if(!VW.on||VW.S!==S||SINKCIN.active)return;go(sphPlay(S,rec,meta))},S)}}
 {const _vu=vwUpd;vwUpd=function(dt){if(SPH.pend)sphPendTick();return _vu.apply(this,arguments)}}

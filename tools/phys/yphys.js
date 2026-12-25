@@ -3,24 +3,29 @@
    座標：船座標 x 右舷、y 離設計水線高、z 往艦艉；物理世界＝開始時的船座標（海面 y=0）。單位：m、s、t、kN（t·m/s²）。
    模型：沿艦長 60 站條帶法靜水力（任意姿態裁切剖面）＋6 自由度剛體（附加質量、阻尼）＋約 43 艙進水（箱形艙、平面切箱的解析體積與形心、
    自由液面隨姿態延遲流動、孔口流、被困空氣、反注水、隔艙壁破裂）＋船體梁彎矩（達朗貝爾）漸進斷裂與鉸鏈＋彈藥庫狀態機＋電影旋鈕。 */
-function YPHYS_INIT(){
-'use strict';
-var G=9.81,RHO=1.025,D2R=Math.PI/180,R2D=180/Math.PI,SEA=-340,DT=1/60,MASS=69100,GM0=2.8;
-var HST=[[-131.5,1.2,0.0,10.45,9.3,0.0,2.0],[-130.6,3.62,0.0,10.33,8.1,0.0,2.0],[-129.6,4.96,0.0,10.24,7.4,0.0,2.0],[-128.5,5.58,0.0,10.16,6.4,0.0,2.0],[-127.4,5.96,0.0,10.1,5.1,0.0,2.0],[-126.5,6.16,0.0,10.05,3.9,0.0,2.0],[-125.8,6.3,0.0,10.02,2.8,0.0,2.0],[-125.3,6.35,0.0,10.0,1.5,0.0,2.0],[-124.9,6.4,0.05,9.97,-0.6,0.0,2.0],[-124.2,6.47,0.35,9.92,-3.4,0.0,2.0],[-123.0,6.58,0.9,9.83,-6.6,0.0,2.0],[-120.0,6.95,2.0,9.55,-9.2,0.0,2.1],[-115.0,7.62,3.6,9.2,-10.1,0.2,2.2],[-108.0,8.8,5.4,8.56,-10.4,0.6,2.3],[-100.0,9.62,7.3,7.92,-10.4,1.2,2.5],[-92.0,11.0,9.1,7.42,-10.4,2.0,2.8],[-84.0,12.5,10.9,7.08,-10.4,3.0,3.1],[-74.0,14.1,12.7,6.84,-10.4,4.2,3.5],[-67.0,15.25,14.1,6.74,-10.4,5.2,3.9],[-61.0,15.9,15.2,6.7,-10.4,6.2,4.3],[-52.0,17.2,16.7,6.7,-10.4,8.0,5.0],[-40.0,18.6,18.05,6.93,-10.4,10.0,5.8],[-24.0,19.25,18.6,7.8,-10.4,11.5,6.3],[-8.0,19.45,18.7,8.62,-10.4,12.0,6.5],[12.0,19.45,18.72,8.667,-10.4,12.0,6.5],[34.0,19.45,18.72,8.667,-10.4,11.0,6.2],[54.0,19.3,18.3,8.667,-10.4,9.0,5.4],[66.0,19.2,17.7,8.667,-10.3,7.0,4.8],[75.0,19.1,17.1,8.667,-10.22,6.0,4.5],[81.0,18.4,16.3,8.667,-10.05,5.1,4.2],[88.0,17.8,15.2,8.667,-9.7,4.04,3.8],[96.0,17.3,13.8,8.667,-9.2,3.0,3.4],[102.0,16.6,12.4,8.667,-8.4,2.4,3.2],[108.0,14.6,10.6,8.667,-7.6,2.0,3.0],[112.4,12.5,8.86,8.667,-6.2,1.65,2.91],[112.6,12.4,8.78,6.5,-6.15,1.64,2.9],[114.0,11.75,8.2,6.5,-5.8,1.54,2.88],[118.0,10.0,6.6,6.5,-5.0,1.3,2.8],[123.0,7.6,4.0,6.5,-2.6,0.8,2.6],[127.5,4.8,1.6,6.52,-0.8,0.3,2.4],[130.6,2.4,0.2,6.55,0.8,0.0,2.2],[131.5,0.8,0.0,6.55,1.6,0.0,2.2]];
-var ZN=[["B1",-131.5,-108,0,-10.5,3.85,1225,0.95,0,1193,"B2"],["B2",-108,-84,0,-10.5,3.85,4964,0.6,0,3053,"B1 B3P B3S"],["B3P",-84,-58,-1,-10.5,3.85,4564,0.8,-6.6,3742,"B2 B3S M1 VFP UP"],["B3S",-84,-58,1,-10.5,3.85,4564,0.8,6.6,3742,"B2 B3P M1 VFS US"],["M1",-58,-38,0,-9.2,3.85,6080,0.6,0,3739,"B3P B3S M2 VFP VFS"],["M2",-38,-11.4,0,-9.2,3.85,8702,0.6,0,5352,"M1 VFP VFS BIP BIS BOP BOS"],["VFP",-58,-11.4,-1,-10.0,3.85,3184,0.95,-15.5,1300,"B3P M1 M2 VAP UP"],["VFS",-58,-11.4,1,-10.0,3.85,3184,0.95,15.5,1300,"B3S M1 M2 VAS US"],["BOP",-11.4,17.1,-1,-8.9,1.2,1713,0.85,-10.2,1492,"VAP BIP EOP M2"],["BIP",-11.4,17.1,-1,-8.9,1.2,1930,0.85,-3.5,1682,"BOP BIS EIP M2"],["BIS",-11.4,17.1,1,-8.9,1.2,1930,0.85,3.5,1682,"BIP BOS EIS M2"],["BOS",-11.4,17.1,1,-8.9,1.2,1713,0.85,10.2,1492,"VAS BIS EOS M2"],["EOP",17.1,48.3,-1,-8.9,1.2,1859,0.85,-10.2,1620,"VAP EIP BOP M3"],["EIP",17.1,48.3,-1,-8.9,1.2,2096,0.85,-3.5,1826,"EOP EIS BIP M3"],["EIS",17.1,48.3,1,-8.9,1.2,2096,0.85,3.5,1826,"EIP EOS BIS M3"],["EOS",17.1,48.3,1,-8.9,1.2,1859,0.85,10.2,1620,"VAS EIS BOS M3"],["VAP",-11.4,78,-1,-10.0,3.85,6255,0.95,-15.9,2600,"VFP BOP EOP M3 A1P UP"],["VAS",-11.4,78,1,-10.0,3.85,6255,0.95,15.9,2600,"VFS BOS EOS M3 A1S US"],["M3",48.3,78,0,-9.2,3.85,9310,0.6,0,5726,"EOP EIP EIS EOS VAP VAS A1P A1S"],["A1P",78,104,-1,-10.5,3.85,4632,0.8,-7.2,3798,"M3 VAP A1S A2 UP"],["A1S",78,104,1,-10.5,3.85,4632,0.8,7.2,3798,"M3 VAS A1P A2 US"],["A2",104,131.5,0,-10.5,3.85,3159,0.8,0,2590,"A1P A1S"],["UP",-84,112.5,-1,3.85,8.6,14108,0.95,-9.0,13738,"US B3P VFP VAP A1P"],["US",-84,112.5,1,3.85,8.6,14108,0.95,9.0,13738,"UP B3S VFS VAS A1S"],["UF",-131.5,-84,0,3.85,9.6,4300,0.95,0,4187,"B1 B2 UP US"],["UA",112.5,131.5,0,3.85,6.5,2100,0.95,0,2045,"A2 UP US"]];
-var CUTS=[-41.5,-31,-21,-11,46];
-var SEGS=[['A',-131.5,-41.5],['B1',-41.5,-31],['B2',-31,-21],['B3',-21,-11],['C',-11,46],['D',46,131.5]];
+/* v0.67：YPHYS_INIT(D) 可換艦型；D 省略＝大和（結果與舊版逐位元相同）。D 的格式見 tools/phys/shokaku.js 與 docs/method_v067.md */
+function YPHYS_INIT(D){
+'use strict';D=D||{};
+var G=9.81,RHO=1.025,D2R=Math.PI/180,R2D=180/Math.PI,SEA=-340,DT=1/60,MASS=D.mass||69100,GM0=D.gm||2.8,TRL=D.roll||18.7,ZE=D.half||131.5,ZHT=D.zhit||128,HLT=D.half?D.half-60:71.5;
+var HST=D.st||[[-131.5,1.2,0.0,10.45,9.3,0.0,2.0],[-130.6,3.62,0.0,10.33,8.1,0.0,2.0],[-129.6,4.96,0.0,10.24,7.4,0.0,2.0],[-128.5,5.58,0.0,10.16,6.4,0.0,2.0],[-127.4,5.96,0.0,10.1,5.1,0.0,2.0],[-126.5,6.16,0.0,10.05,3.9,0.0,2.0],[-125.8,6.3,0.0,10.02,2.8,0.0,2.0],[-125.3,6.35,0.0,10.0,1.5,0.0,2.0],[-124.9,6.4,0.05,9.97,-0.6,0.0,2.0],[-124.2,6.47,0.35,9.92,-3.4,0.0,2.0],[-123.0,6.58,0.9,9.83,-6.6,0.0,2.0],[-120.0,6.95,2.0,9.55,-9.2,0.0,2.1],[-115.0,7.62,3.6,9.2,-10.1,0.2,2.2],[-108.0,8.8,5.4,8.56,-10.4,0.6,2.3],[-100.0,9.62,7.3,7.92,-10.4,1.2,2.5],[-92.0,11.0,9.1,7.42,-10.4,2.0,2.8],[-84.0,12.5,10.9,7.08,-10.4,3.0,3.1],[-74.0,14.1,12.7,6.84,-10.4,4.2,3.5],[-67.0,15.25,14.1,6.74,-10.4,5.2,3.9],[-61.0,15.9,15.2,6.7,-10.4,6.2,4.3],[-52.0,17.2,16.7,6.7,-10.4,8.0,5.0],[-40.0,18.6,18.05,6.93,-10.4,10.0,5.8],[-24.0,19.25,18.6,7.8,-10.4,11.5,6.3],[-8.0,19.45,18.7,8.62,-10.4,12.0,6.5],[12.0,19.45,18.72,8.667,-10.4,12.0,6.5],[34.0,19.45,18.72,8.667,-10.4,11.0,6.2],[54.0,19.3,18.3,8.667,-10.4,9.0,5.4],[66.0,19.2,17.7,8.667,-10.3,7.0,4.8],[75.0,19.1,17.1,8.667,-10.22,6.0,4.5],[81.0,18.4,16.3,8.667,-10.05,5.1,4.2],[88.0,17.8,15.2,8.667,-9.7,4.04,3.8],[96.0,17.3,13.8,8.667,-9.2,3.0,3.4],[102.0,16.6,12.4,8.667,-8.4,2.4,3.2],[108.0,14.6,10.6,8.667,-7.6,2.0,3.0],[112.4,12.5,8.86,8.667,-6.2,1.65,2.91],[112.6,12.4,8.78,6.5,-6.15,1.64,2.9],[114.0,11.75,8.2,6.5,-5.8,1.54,2.88],[118.0,10.0,6.6,6.5,-5.0,1.3,2.8],[123.0,7.6,4.0,6.5,-2.6,0.8,2.6],[127.5,4.8,1.6,6.52,-0.8,0.3,2.4],[130.6,2.4,0.2,6.55,0.8,0.0,2.2],[131.5,0.8,0.0,6.55,1.6,0.0,2.2]];
+var ZN=D.zn||[["B1",-131.5,-108,0,-10.5,3.85,1225,0.95,0,1193,"B2"],["B2",-108,-84,0,-10.5,3.85,4964,0.6,0,3053,"B1 B3P B3S"],["B3P",-84,-58,-1,-10.5,3.85,4564,0.8,-6.6,3742,"B2 B3S M1 VFP UP"],["B3S",-84,-58,1,-10.5,3.85,4564,0.8,6.6,3742,"B2 B3P M1 VFS US"],["M1",-58,-38,0,-9.2,3.85,6080,0.6,0,3739,"B3P B3S M2 VFP VFS"],["M2",-38,-11.4,0,-9.2,3.85,8702,0.6,0,5352,"M1 VFP VFS BIP BIS BOP BOS"],["VFP",-58,-11.4,-1,-10.0,3.85,3184,0.95,-15.5,1300,"B3P M1 M2 VAP UP"],["VFS",-58,-11.4,1,-10.0,3.85,3184,0.95,15.5,1300,"B3S M1 M2 VAS US"],["BOP",-11.4,17.1,-1,-8.9,1.2,1713,0.85,-10.2,1492,"VAP BIP EOP M2"],["BIP",-11.4,17.1,-1,-8.9,1.2,1930,0.85,-3.5,1682,"BOP BIS EIP M2"],["BIS",-11.4,17.1,1,-8.9,1.2,1930,0.85,3.5,1682,"BIP BOS EIS M2"],["BOS",-11.4,17.1,1,-8.9,1.2,1713,0.85,10.2,1492,"VAS BIS EOS M2"],["EOP",17.1,48.3,-1,-8.9,1.2,1859,0.85,-10.2,1620,"VAP EIP BOP M3"],["EIP",17.1,48.3,-1,-8.9,1.2,2096,0.85,-3.5,1826,"EOP EIS BIP M3"],["EIS",17.1,48.3,1,-8.9,1.2,2096,0.85,3.5,1826,"EIP EOS BIS M3"],["EOS",17.1,48.3,1,-8.9,1.2,1859,0.85,10.2,1620,"VAS EIS BOS M3"],["VAP",-11.4,78,-1,-10.0,3.85,6255,0.95,-15.9,2600,"VFP BOP EOP M3 A1P UP"],["VAS",-11.4,78,1,-10.0,3.85,6255,0.95,15.9,2600,"VFS BOS EOS M3 A1S US"],["M3",48.3,78,0,-9.2,3.85,9310,0.6,0,5726,"EOP EIP EIS EOS VAP VAS A1P A1S"],["A1P",78,104,-1,-10.5,3.85,4632,0.8,-7.2,3798,"M3 VAP A1S A2 UP"],["A1S",78,104,1,-10.5,3.85,4632,0.8,7.2,3798,"M3 VAS A1P A2 US"],["A2",104,131.5,0,-10.5,3.85,3159,0.8,0,2590,"A1P A1S"],["UP",-84,112.5,-1,3.85,8.6,14108,0.95,-9.0,13738,"US B3P VFP VAP A1P"],["US",-84,112.5,1,3.85,8.6,14108,0.95,9.0,13738,"UP B3S VFS VAS A1S"],["UF",-131.5,-84,0,3.85,9.6,4300,0.95,0,4187,"B1 B2 UP US"],["UA",112.5,131.5,0,3.85,6.5,2100,0.95,0,2045,"A2 UP US"]];
+var CUTS=D.cuts||[-41.5,-31,-21,-11,46];
+var SEGS=D.segs||[['A',-131.5,-41.5],['B1',-41.5,-31],['B2',-31,-21],['B3',-21,-11],['C',-11,46],['D',46,131.5]];
 // 砲塔（旋轉部）：[名, x, y(中心), z, 質量 t, 半徑 m]
-var TUR=[['T1',0,9.2,-49.8,2510,7.5],['T2',0,12.2,-27.2,2510,7.5],['T3',0,11.3,63,2510,7.5],['S1',0,16.2,-12.7,300,4],['S2',0,15.6,49,300,4]];
+var TUR=D.tur||[['T1',0,9.2,-49.8,2510,7.5],['T2',0,12.2,-27.2,2510,7.5],['T3',0,11.3,63,2510,7.5],['S1',0,16.2,-12.7,300,4],['S2',0,15.6,49,300,4]];
 // 彈藥庫：[名, z0, z1, 上方砲塔, 彈藥 t]
-var MAGS=[['M1',-58,-38,'T1',650],['M2',-38,-11.4,'T2',700],['M3',48.3,78,'T3',650]];
+var MAGS=D.mags||[['M1',-58,-38,'T1',650],['M2',-38,-11.4,'T2',700],['M3',48.3,78,'T3',650]];
 var KNOB={tc:60,tcW:.35,tcV:.6,ua:0,uaGM:5,uaRoll:0,bab:0,babR:.2,te:0,kappa:3.5,damp:1,rollZ:.06,Tf:16,rA:.62,cSplit:.22,tear:24,hinge:.04,
   cf:1,cfRate:15,pBurst:2,magTilt:120,magDelay:2,turDrop:135,lock3:0,tMax:260,endHold:8,leak:.0005,upA:.3,boilOut:.5,implode:45,tearTrim:0,bhFail:18,rollQ:12,pitchQ:4,torpA:9,torpY:-4.5,inner:.2,seed:1,v0:0};
+if(D.knob)for(var kk in D.knob)KNOB[kk]=D.knob[kk];
 function rnd(s){s=s+0x6D2B79F5|0;var t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
 function stp(z,o){var n=HST.length,k=0,j;if(z<=HST[0][0]){for(j=0;j<7;j++)o[j]=HST[0][j];return o}if(z>=HST[n-1][0]){for(j=0;j<7;j++)o[j]=HST[n-1][j];return o}
   while(HST[k+1][0]<z)k++;var a=HST[k],b=HST[k+1],t=(z-a[0])/(b[0]-a[0]);for(j=0;j<7;j++)o[j]=a[j]+(b[j]-a[j])*t;return o}
 // 剖面半寬（簡化自 tools/build_ship.py 的 hb0：水線上外飄指數曲線、水線下方正度 n 的超橢圓、艏柱以前的外飄曲面）
-function hb(p,y){var D=p[1],W=p[2],Yd=p[3],K=p[4],F=p[5],n=p[6],t,e;if(y>Yd+1e-9)return 0;
+var HL=D.lv;   // D.lv：剖面改用查表（各站在這些高度的半寬，接在站位第 8 欄起）
+function hbT(z,y){var n=HST.length,k=0,a,b,t,m=HL.length,j=0,u,w0,w1;if(z<=HST[0][0])z=HST[0][0]+1e-6;if(z>=HST[n-1][0])z=HST[n-1][0]-1e-6;while(HST[k+1][0]<z)k++;a=HST[k];b=HST[k+1];t=(z-a[0])/(b[0]-a[0]);var Yd=a[3]+(b[3]-a[3])*t,K=a[4]+(b[4]-a[4])*t;if(y>Yd+1e-9||y<K-1e-9)return 0;
+  if(y>=HL[m-1]){w0=a[6+m]+(b[6+m]-a[6+m])*t;w1=a[1]+(b[1]-a[1])*t;u=(y-(Yd-2.4))/2.4;return u<=0?w0:w0+(w1-w0)*u}if(y<=HL[0])j=0;else while(HL[j+1]<y)j++;u=Math.max(0,(y-HL[j])/(HL[j+1]-HL[j]));w0=a[7+j]+(b[7+j]-a[7+j])*t;w1=a[8+j]+(b[8+j]-a[8+j])*t;return w0+(w1-w0)*u}
+function hb(p,y){if(HL)return hbT(p[0],y);var D=p[1],W=p[2],Yd=p[3],K=p[4],F=p[5],n=p[6],t,e;if(y>Yd+1e-9)return 0;
   if(K>=0){if(y<K)return 0;t=(y-K)/Math.max(.1,Yd-K);return D*Math.pow(t,1.9)}
   if(y>=0){t=Math.min(1,y/Math.max(Yd,.1));e=1+.9*Math.max(0,(D-W)/Math.max(D,.5)-.06);return W+(D-W)*Math.pow(t,e)}
   if(y<K)return 0;t=Math.min(1,-y/(-K));return F+(W-F)*Math.pow(Math.max(0,1-Math.pow(t,n)),1/n)}
@@ -39,13 +44,13 @@ function clip(i,a,b,c){var PX=MD.PX,PY=MD.PY,o=i*NV,px=PX[o+NV-1],py=PY[o+NV-1],
   cr=lx*fy-fx*ly;A2+=cr;Mx+=(lx+fx)*cr;My+=(ly+fy)*cr;if(A2<=1e-9){CL[0]=0;CL[1]=0;return 0}
   CL[0]=Mx/(3*A2);CL[1]=My/(3*A2);if(ni<2)CL[2]=NaN;return A2/2}
 // ---------- 靜態模型 ----------
-function build(){if(MD)return MD;var NS=60,E=[],sg=[[-131.5,-41.5,20],[-41.5,-31,3],[-31,-21,3],[-21,-11,3],[-11,46,12],[46,131.5,19]],i,j,k,P=[0,0,0,0,0,0,0];
-  for(i=0;i<sg.length;i++)for(j=0;j<sg[i][2];j++)E.push(sg[i][0]+(sg[i][1]-sg[i][0])*j/sg[i][2]);E.push(131.5);
+function build(){if(MD)return MD;var NS=60,E=[],sg=D.grid||[[-131.5,-41.5,20],[-41.5,-31,3],[-31,-21,3],[-21,-11,3],[-11,46,12],[46,131.5,19]],i,j,k,P=[0,0,0,0,0,0,0];
+  for(i=0;i<sg.length;i++)for(j=0;j<sg[i][2];j++)E.push(sg[i][0]+(sg[i][1]-sg[i][0])*j/sg[i][2]);E.push(ZE);
   var F64=function(n){return new Float64Array(n)},M={NS:NS,E:E,PX:F64(NS*NV),PY:F64(NS*NV),Z:F64(NS),DZ:F64(NS),DZE:F64(NS),AF:F64(NS),YF:F64(NS),RM:F64(NS),YK:F64(NS),YD:F64(NS),RW:F64(NS),W:F64(NS),KR:F64(NS),KP:F64(NS),KY:F64(NS),TP:F64(NS+1)};MD=M;
   var LV=[0,.15,.3,.45,.6,.75,.9,1],ys=[0,0,0,0,0,0,0,0];
   for(i=0;i<NS;i++){var z=(E[i]+E[i+1])/2;M.Z[i]=z;M.DZ[i]=E[i+1]-E[i];stp(z,P);var K=P[4],Yd=P[3];
     if(K<0){ys[0]=K;ys[1]=.75*K;ys[2]=.45*K;ys[3]=.2*K;ys[4]=0;ys[5]=.4*Yd;ys[6]=.75*Yd;ys[7]=Yd}else for(j=0;j<NY;j++)ys[j]=K+(Yd-K)*LV[j];
-    var rm=0;for(j=0;j<NY;j++){var r=Math.max(0,hb(P,ys[j]));if(r>rm)rm=r;M.PX[i*NV+j]=r;M.PY[i*NV+j]=ys[j];M.PX[i*NV+NV-1-j]=-r;M.PY[i*NV+NV-1-j]=ys[j]}
+    var rm=0;for(j=0;j<NY;j++){var r=Math.max(0,hb(P,HL&&j===7?ys[j]-2.5:ys[j]));if(r>rm)rm=r;M.PX[i*NV+j]=r;M.PY[i*NV+j]=ys[j];M.PX[i*NV+NV-1-j]=-r;M.PY[i*NV+NV-1-j]=ys[j]}
     M.RM[i]=Math.max(rm,.05);M.YK[i]=ys[0];M.YD[i]=Yd;M.RW[i]=K<0?hb(P,0):0;M.AF[i]=clip(i,0,1,-1e6);M.YF[i]=CL[1]}
   // 靜水力（正浮於 y=0）＋容積修正（條帶厚度乘 fc，讓排水量＝公試 69,100 t、BM 不變）
   var V=0,Mz=0,My=0,IT=0,Aw=0;for(i=0;i<NS;i++){var a=clip(i,0,1,0);V+=a*M.DZ[i];Mz+=a*M.DZ[i]*M.Z[i];My+=a*M.DZ[i]*CL[1];IT+=2/3*Math.pow(M.RW[i],3)*M.DZ[i];Aw+=2*M.RW[i]*M.DZ[i]}
@@ -53,8 +58,8 @@ function build(){if(MD)return MD;var NS=60,E=[],sg=[[-131.5,-41.5,20],[-41.5,-31
   M.Vgeo=V;M.fc=fc;M.LCB=Mz/V;M.KB=My/V;M.BM=IT/V;M.Gy=M.KB+M.BM-GM0;M.Awp=Aw*fc;M.V0=MASS/RHO;
   // 重量分布（t）：裝甲盒、砲塔座、機關、上層結構、彈藥、燃料、艦體（其餘∝剖面積）；艦體加線性坡度使 LCG＝LCB
   var W=M.W,add=function(z0,z1,tot){var L=z1-z0;for(var q=0;q<NS;q++){var o=Math.min(E[q+1],z1)-Math.max(E[q],z0);if(o>0)W[q]+=tot*o/L}};
-  add(-58,78,20000);add(-11.4,17.4,2000);add(17.4,47.4,3000);add(-12,45,2500);add(-84,104,6300);for(i=0;i<MAGS.length;i++)add(MAGS[i][1],MAGS[i][2],MAGS[i][4]);
-  var BB=[[-49.8,700],[-27.2,800],[63,700],[-12.7,120],[49,120]];for(k=0;k<BB.length;k++)for(i=0;i<NS;i++)W[i]+=BB[k][1]*.5*(erf((E[i+1]-BB[k][0])/(5*Math.SQRT2))-erf((E[i]-BB[k][0])/(5*Math.SQRT2)));
+  var WT=D.wt||[[-58,78,20000],[-11.4,17.4,2000],[17.4,47.4,3000],[-12,45,2500],[-84,104,6300]];for(i=0;i<WT.length;i++)add(WT[i][0],WT[i][1],WT[i][2]);for(i=0;i<MAGS.length;i++)add(MAGS[i][1],MAGS[i][2],MAGS[i][4]);
+  var BB=D.bb||[[-49.8,700],[-27.2,800],[63,700],[-12.7,120],[49,120]];for(k=0;k<BB.length;k++)for(i=0;i<NS;i++)W[i]+=BB[k][1]*.5*(erf((E[i+1]-BB[k][0])/(5*Math.SQRT2))-erf((E[i]-BB[k][0])/(5*Math.SQRT2)));
   var Wt=0,sw=0,swz=0;for(k=0;k<TUR.length;k++)Wt+=TUR[k][4];for(i=0;i<NS;i++)sw+=W[i];var Wh=MASS-Wt-sw,sa=0;for(i=0;i<NS;i++)sa+=M.AF[i]*M.DZ[i];
   var H=F64(NS);for(i=0;i<NS;i++)H[i]=Wh*M.AF[i]*M.DZ[i]/sa;
   for(var it=0;it<6;it++){var tz=0;for(i=0;i<NS;i++)tz+=(W[i]+H[i])*M.Z[i];for(k=0;k<TUR.length;k++)tz+=TUR[k][4]*TUR[k][3];var hz=0,hm=0;for(i=0;i<NS;i++){hz+=H[i]*M.Z[i];hm+=H[i]}hz/=hm;var den=0;for(i=0;i<NS;i++)den+=H[i]*(M.Z[i]-hz)*M.Z[i];
@@ -63,22 +68,22 @@ function build(){if(MD)return MD;var NS=60,E=[],sg=[[-131.5,-41.5,20],[-41.5,-31
   var ty=0;for(k=0;k<TUR.length;k++)ty+=TUR[k][4]*TUR[k][2];M.ym=(M.Gy*MASS-ty)/(MASS-Wt);
   // 迴轉半徑：橫搖（含附加質量 25%）校正到週期 18.7 s
   var raw=0;for(i=0;i<NS;i++){M.KR[i]=Math.pow(.36*2*M.RM[i],2);M.KP[i]=Math.pow(.29*(M.YD[i]-M.YK[i]),2);M.KY[i]=Math.pow(.29*2*M.RM[i],2);raw+=W[i]*M.KR[i]}
-  var kt=Math.pow(18.7*Math.sqrt(G*GM0)/(2*Math.PI),2)/1.25;
+  var kt=Math.pow(TRL*Math.sqrt(G*GM0)/(2*Math.PI),2)/1.25;
   var rs=0;for(i=0;i<NS;i++)rs+=W[i]*M.KR[i];var rt=0;for(k=0;k<TUR.length;k++)rt+=TUR[k][4]*Math.pow(TUR[k][2]-M.Gy,2);var f2=(kt*MASS-rt)/rs;for(i=0;i<NS;i++)M.KR[i]*=f2;M.kRoll=Math.sqrt(kt);
   // 靜水彎矩（正浮）
   var q=F64(NS),bw=F64(NS);for(i=0;i<NS;i++){bw[i]=RHO*clip(i,0,1,0)*M.DZE[i];q[i]=(bw[i]-W[i])*G}for(k=0;k<TUR.length;k++){var ti=tStrip(TUR[k][3]);q[ti]-=TUR[k][4]*G}
   var Ms=0,sq=0,sqz=0;for(j=1;j<NS;j++){sq+=q[j-1];sqz+=q[j-1]*M.Z[j-1];var mo=E[j]*sq-sqz;if(Math.abs(mo)>Math.abs(Ms))Ms=mo}M.Msw=Math.abs(Ms);M.MswSign=Ms>0?1:-1;
-  for(j=0;j<=NS;j++)M.TP[j]=1-.35*Math.max(0,(Math.abs(E[j])-60)/71.5);
+  for(j=0;j<=NS;j++)M.TP[j]=1-.35*Math.max(0,(Math.abs(E[j])-60)/HLT);
   M.preset=[];for(j=0;j<=NS;j++)for(k=0;k<CUTS.length;k++)if(Math.abs(E[j]-CUTS[k])<1e-6)M.preset[j]=CUTS[k];
   // 艙室範本
-  var NSUB={UP:5,US:5,VAP:4,VAS:4,VFP:2,VFS:2,B3P:2,B3S:2,B2:2},C=[],zi={};
+  var NSUB=D.nsub||{UP:5,US:5,VAP:4,VAS:4,VFP:2,VFS:2,B3P:2,B3S:2,B2:2},C=[],zi={};
   for(k=0;k<ZN.length;k++){var r=ZN[k],id=r[0],n=NSUB[id]||1,wd=r[6]/((r[5]-r[4])*(r[2]-r[1])),x0=r[8]-wd/2,x1=r[8]+wd/2,kind=id[0]==='V'?'void':(id[0]==='U')?'up':id[0]==='M'?'mag':(id.slice(0,2)==='BO'||id.slice(0,2)==='BI')?'boil':id[0]==='E'?'eng':'end';
     zi[id]=[];for(j=0;j<n;j++){var z0=r[1]+(r[2]-r[1])*j/n,z1=r[1]+(r[2]-r[1])*(j+1)/n,vb=(x1-x0)*(r[5]-r[4])*(z1-z0);
       zi[id].push(C.length);C.push({id:n>1?id+(j+1):id,zn:id,x0:x0,x1:x1,y0:r[4],y1:r[5],z0:z0,z1:z1,cap:r[9]/RHO/n,vb:vb,side:r[3],kind:kind})}}
   var L=[],seen={},lk=function(a,b,A,pf){var key=a<b?a+'_'+b:b+'_'+a;if(seen[key]||a===b)return;seen[key]=1;var p=lpt(C[a],C[b]);L.push({a:a,b:b,A:A,pf:pf,p:p,f:0})};
   for(k=0;k<ZN.length;k++){var id2=ZN[k][0],adj=ZN[k][10].split(' '),sa2=zi[id2];
     for(j=1;j<sa2.length;j++){var c0=C[sa2[j]];lk(sa2[j-1],sa2[j],c0.kind==='up'?1.5:c0.kind==='void'?.05:.1,c0.kind==='up'?1e9:1)}
-    for(var u=0;u<adj.length;u++){var sb=zi[adj[u]];if(!sb)continue;for(var x=0;x<sa2.length;x++)for(var y=0;y<sb.length;y++){var A_=C[sa2[x]],B_=C[sb[y]];if(Math.min(A_.z1,B_.z1)-Math.max(A_.z0,B_.z0)>-.6)lk(sa2[x],sb[y],(A_.kind==='up')!==(B_.kind==='up')?.25:(A_.kind==='up'&&B_.kind==='up'?1.5:0),(A_.kind==='up'&&B_.kind==='up')?1e9:1)}}}
+    for(var u=0;u<adj.length;u++){var sb=zi[adj[u]];if(!sb)continue;for(var x=0;x<sa2.length;x++)for(var y=0;y<sb.length;y++){var A_=C[sa2[x]],B_=C[sb[y]];if(Math.min(A_.z1,B_.z1)-Math.max(A_.z0,B_.z0)>-.6)lk(sa2[x],sb[y],(A_.kind==='up')!==(B_.kind==='up')?.25:(A_.kind==='up'&&B_.kind==='up'?(D.upl||1.5):0),(A_.kind==='up'&&B_.kind==='up')?1e9:1)}}}
   M.C=C;M.L=L;M.zi=zi;return M}
 function tStrip(z){var E=MD.E,lo=0,hi=MD.NS-1;if(z<E[1])return 0;if(z>=E[hi])return hi;while(hi-lo>1){var m=(lo+hi)>>1;if(z<E[m])hi=m;else lo=m}return lo}
 function lpt(a,b){var cl=function(v,l,h){return v<l?l:v>h?h:v};var x=cl((a.x0+a.x1+b.x0+b.x1)/4,Math.max(a.x0,b.x0)-1,Math.min(a.x1,b.x1)+1),z=cl((a.z0+a.z1+b.z0+b.z1)/4,Math.max(a.z0,b.z0)-.3,Math.min(a.z1,b.z1)+.3);return [x,Math.max(a.y0,b.y0)+.3,z]}
@@ -108,8 +113,8 @@ function init(o,hits){build();var K={},k;for(k in KNOB)K[k]=KNOB[k];if(o)for(k i
   var b=mkBody(S,'hull','hull');b.i0=0;b.i1=MD.NS;for(k=0;k<TUR.length;k++)S.tur.push({b:b.id,on:1});props(S,b);b.X=[0,b.gc[1],b.gc[2]];b.V=[0,0,-(K.v0||0)];rot(b);
   for(k=0;k<MD.C.length;k++){var c=MD.C[k];S.C.push(new Comp({id:c.id,zn:c.zn,kind:c.kind,side:c.side,x0:c.x0,x1:c.x1,y0:c.y0,y1:c.y1,z0:c.z0,z1:c.z1,cap:c.cap,vb:c.vb,b:b.id,sealed:c.kind==='up'?0:1}))}
   // 上層艙（居住區）的非水密開口：舷窗、通風口、艙口（沒入水中才進水）
-  for(k=0;k<S.C.length;k++){var u=S.C[k];if(u.kind!=='up')continue;var zm=(u.z0+u.z1)/2,P0=stp(zm,[0,0,0,0,0,0,0]),Ln=(u.z1-u.z0)/40;S.H.push(new Hole({c:k,x:u.side*Math.max(1,hb(P0,6.2)-.2),y:6.2,z:zm,A:.35*Ln*K.upA,k:'open'}));S.H.push(new Hole({c:k,x:u.side*Math.max(1,P0[1]-1.2),y:P0[3]-.3,z:zm,A:1.2*Ln*K.upA,k:'open'}))}
-  for(k=0;k<MD.L.length;k++){var l=MD.L[k];S.L.push(new Link({a:l.a,b:l.b,A:l.A>0?l.A:K.leak,pf:l.pf*K.bhFail,p:l.p,f:0}))}
+  for(k=0;k<S.C.length;k++){var u=S.C[k];if(u.kind!=='up')continue;var zm=(u.z0+u.z1)/2,P0=stp(zm,[0,0,0,0,0,0,0]),Ln=(u.z1-u.z0)/40;if(D.open){var oq=D.open[u.zn]||D.open['*'];for(var oi=0;oi<oq.length;oi++){var sx=u.side||(oi%2?1:-1);S.H.push(new Hole({c:k,x:sx*Math.max(1,hb(P0,oq[oi][0])-.2),y:Math.min(oq[oi][0],P0[3]-.3),z:zm,A:oq[oi][1]*Ln*K.upA,k:'open'}))}continue}S.H.push(new Hole({c:k,x:u.side*Math.max(1,hb(P0,6.2)-.2),y:6.2,z:zm,A:.35*Ln*K.upA,k:'open'}));S.H.push(new Hole({c:k,x:u.side*Math.max(1,P0[1]-1.2),y:P0[3]-.3,z:zm,A:1.2*Ln*K.upA,k:'open'}))}
+  for(k=0;k<MD.L.length;k++){var l=MD.L[k];S.L.push(new Link({a:l.a,b:l.b,A:l.A>0?(D.half&&l.A===.25?.25*(K.upk==null?1:K.upk):l.A):K.leak,pf:l.pf*K.bhFail,p:l.p,f:0}))}
   for(k=0;k<MAGS.length;k++)S.MG.push({id:MAGS[k][0],c:MD.zi[MAGS[k][0]][0],st:0,heat:0,tT:-1,cause:''});
   if(hits)for(k=0;k<hits.length;k++)S.sched.push(hits[k].slice());S.sched.sort(function(a,b){return (a[0]==='t'?a[1]*1e3:a[1])-(b[0]==='t'?b[1]*1e3:b[1])});
   return S}
@@ -141,7 +146,7 @@ function findComp(S,x,y,z,bid){var best=-1,bd=1e9;for(var k=0;k<S.C.length;k++){
 function bodyAtZ(S,z){for(var k=0;k<S.B.length;k++){var b=S.B[k];if(b.kind!=='turret'&&b.alive&&z>=b.z0-1e-6&&z<=b.z1+1e-6)return b}return null}
 function addHole(S,c,x,y,z,A,kind){for(var k=0;k<S.H.length;k++){var h=S.H[k];if(h.c===c&&Math.abs(h.x-x)<2&&Math.abs(h.y-y)<2&&Math.abs(h.z-z)<4){h.A+=A;return h}}if(kind!=='open')S.C[c].holed=1;var o=new Hole({c:c,x:x,y:y,z:z,A:A,k:kind});S.H.push(o);return o}
 var WP=[0,0,0];
-function hit(S,w,x,y,z,ex){var o=S.o,M=MD,P=[0,0,0,0,0,0,0];z=Math.max(-128,Math.min(128,z));var b=bodyAtZ(S,z);if(!b)return;var sd=x>0?1:x<0?-1:0;stp(z,P);
+function hit(S,w,x,y,z,ex){var o=S.o,M=MD,P=[0,0,0,0,0,0,0];z=Math.max(-ZHT,Math.min(ZHT,z));var b=bodyAtZ(S,z);if(!b)return;var sd=x>0?1:x<0?-1:0;stp(z,P);
   var key=(sd<0?'P':'S')+Math.round(z/12),nh=S.hitN[key]=(S.hitN[key]||0)+1,e;
   if(w==='torp'||w==='hpn'||w==='near'){if(!sd)sd=-1;var yy=w==='torp'?o.torpY:w==='near'?-3:Math.min(y,1)-1.8,xx=sd*Math.max(.5,hb(P,yy)-.3),A=w==='torp'?o.torpA:w==='near'?.8:4.5;
     var c=findComp(S,xx,yy,z,b.id);if(c>=0){addHole(S,c,xx,yy,z,A,w);var C=S.C[c];
@@ -150,14 +155,14 @@ function hit(S,w,x,y,z,ex){var o=S.o,M=MD,P=[0,0,0,0,0,0,0];z=Math.max(-128,Math
       if(inn>=0&&w!=='near')S.L[inn].A+=(w==='torp'?o.inner:o.inner*.5)*(nh===1?1:nh===2?3.2:6)}
     if(y>1.5&&w==='hpn')S.F.push({x:xx,y:3,z:z,s:1,tf:S.tf+2400,b:b.id});
     wpt(b,xx,yy,z,WP);e=ev(S,'hit',b,WP,{w:w,side:sd,below:1,r:+Math.sqrt(A/Math.PI).toFixed(2),E:w==='torp'?1.5:w==='near'?.4:1,lp:[+xx.toFixed(2),+yy.toFixed(2),+z.toFixed(2)]});if(w!=='hpn')ring(S,WP[0],WP[2],w==='torp'?1.2:.5,50)}
-  else if(w==='bomb'||w==='agm'){var dk=M.YD[tStrip(z)];if(w==='bomb'&&y>dk-1.5){var c2=findComp(S,x,6,z,b.id);if(c2>=0)addHole(S,c2,x,dk-.2,z,3,'deck')}else{var xx2=sd*Math.max(.5,hb(P,y)-.3),c3=findComp(S,xx2,y,z,b.id);if(c3>=0)addHole(S,c3,xx2,y,z,w==='agm'?2:3,w)}
+  else if(w==='bomb'||w==='agm'){var dk=M.YD[tStrip(z)];if(w==='bomb'&&y>dk-1.5){var c2=findComp(S,x,D.bombY||6,z,b.id);if(c2>=0)addHole(S,c2,x,dk-.2,z,3,'deck')}else{var xx2=sd*Math.max(.5,hb(P,y)-.3),c3=findComp(S,xx2,y,z,b.id);if(c3>=0)addHole(S,c3,xx2,y,z,w==='agm'?2:3,w)}
     S.F.push({x:x,y:y,z:z,s:w==='bomb'?1.2:.8,tf:S.tf+3000,b:b.id});wpt(b,x,y,z,WP);ev(S,'hit',b,WP,{w:w,side:sd,below:0,r:w==='bomb'?2:1.2,E:w==='bomb'?1:.7,lp:[x,y,z]})}
   else if(w==='keel'){var Q=ex&&ex.Q||300,dep=ex&&ex.depth||7,y0=M.YK[tStrip(z)]-dep,Tb=2.11*Math.pow(Q,1/3)/Math.pow(-y0+10,5/6);
-    for(var s2=-1;s2<=1;s2+=2){var c4=findComp(S,s2*3,-8.5,z,b.id);if(c4>=0)addHole(S,c4,s2*2,-9.8,z,12,'keel')}
+    for(var s2=-1;s2<=1;s2+=2){var c4=findComp(S,s2*3,D.half?M.YK[tStrip(z)]+1.9:-8.5,z,b.id);if(c4>=0)addHole(S,c4,s2*2,D.half?M.YK[tStrip(z)]+.6:-9.8,z,12,'keel')}
     S.kick.push([b.id,0,y0+2,z,1.6e5*Q/300,S.t,.15],[b.id,0,y0+2,z,-.45e5*Q/300,S.t+Tb*.5,.3],[b.id,0,y0+2,z,.8e5*Q/300,S.t+Tb,.15]);
     for(var e2=0;e2<=M.NS;e2++){var dd=Math.abs(M.E[e2]-z);if(dd<14)S.dmg[e2]*=1-.5*Math.max(0,1-dd/14)}
     wpt(b,0,y0,z,WP);ev(S,'keelBlast',b,WP,{Q:Q,T:+Tb.toFixed(2),depth:dep,lp:[0,y0,z]});ring(S,WP[0],WP[2],2.2,60)}
-  else if(w==='mag'){var mi=-1;for(var m=0;m<S.MG.length;m++)if(z>=MAGS[m][1]-8&&z<=MAGS[m][2]+8)mi=m;if(mi<0)mi=1;magBoom(S,mi,'direct')}}
+  else if(w==='mag'){var mi=-1;for(var m=0;m<S.MG.length;m++)if(z>=MAGS[m][1]-8&&z<=MAGS[m][2]+8&&(mi<0||!D.half))mi=m;if(mi<0)mi=1;magBoom(S,mi,'direct')}}
 // ---------- 剛體 ----------
 var TB=[0,0,0];
 function hydro(S,b,SF,dtn){var M=MD,o=S.o,R=b.R,X=b.X,g=b.gc,ra=R[3],rb=R[4],rc=R[5],e0x=R[0],e0y=R[3],e0z=R[6],e1x=R[1],e1y=R[4],e1z=R[7],e2x=R[2],e2y=R[5],e2z=R[8];
@@ -191,7 +196,7 @@ function forces(S,b){var o=S.o,R=b.R,g=b.gc,i,k;b.fr[1]-=b.m*G;
   var mw=0,te=o.te||0;for(k=0;k<S.C.length;k++){var c=S.C[k];if(c.b!==b.id||c.Vw<=1e-6)continue;var m=RHO*c.Vw*G,lx=c.cw[0]-g[0],ly=c.cw[1]-g[1],lz=(c.cw[2]-g[2])*(1+te);mw+=RHO*c.Vw;
     var rx=R[0]*lx+R[1]*ly+R[2]*lz,rz=R[6]*lx+R[7]*ly+R[8]*lz;b.fr[1]-=m;b.tq[0]+=rz*m;b.tq[2]-=rx*m}b.mw=mw;
   // 橫搖阻尼（線性，ζ）＋扶正旋鈕
-  var wz=b.W[0]*R[2]+b.W[1]*R[5]+b.W[2]*R[8],Iz=b.I[2]*1.25,om=2*Math.PI/18.7,cr=2*o.rollZ*Iz*om*Math.min(1,Math.max(.15,b.sub*1.9))*o.damp,tr=-cr*wz;
+  var wz=b.W[0]*R[2]+b.W[1]*R[5]+b.W[2]*R[8],Iz=b.I[2]*1.25,om=2*Math.PI/TRL,cr=2*o.rollZ*Iz*om*Math.min(1,Math.max(.15,b.sub*1.9))*o.damp,tr=-cr*wz;
   if(o.ua>0&&b.kind!=='turret'){var ph=Math.atan2(-R[3],R[4]),cp=Math.sqrt(Math.max(0,1-R[5]*R[5])),Kr=b.m*G*o.uaGM;tr+=o.ua*cp*(Kr*Math.sin(ph-(o.uaRoll||0)*D2R)-2*.8*Math.sqrt(Kr*Iz)*wz)}
   var sfq=Math.min(1,b.sub*1.9);tr-=o.rollQ*Iz*Math.abs(wz)*wz*sfq;
   b.tq[0]+=R[2]*tr;b.tq[1]+=R[5]*tr;b.tq[2]+=R[8]*tr;var wx=b.W[0]*R[0]+b.W[1]*R[3]+b.W[2]*R[6],tp=-o.pitchQ*b.I[0]*1.9*Math.abs(wx)*wx*sfq;b.tq[0]+=R[0]*tp;b.tq[1]+=R[3]*tp;b.tq[2]+=R[6]*tp;
@@ -235,7 +240,7 @@ function joint(S,J){var a=S.B[J.a],b=S.B[J.b],o=S.o;wpt(a,J.p[0],J.p[1],J.p[2],J
   if(w<0){x=-x;y=-y;z=-z;w=-w}var s=Math.sqrt(x*x+y*y+z*z),an=2*Math.atan2(s,w),f=s>1e-9?an/s:2;var th0=x*f,th1=y*f,th2=z*f;J.th=th0;
   var R=a.R,dw0=b.W[0]-a.W[0],dw1=b.W[1]-a.W[1],dw2=b.W[2]-a.W[2],o0=R[0]*dw0+R[3]*dw1+R[6]*dw2,o1=R[1]*dw0+R[4]*dw1+R[7]*dw2,o2=R[2]*dw0+R[5]*dw1+R[8]*dw2;
   var Ir=Math.min(a.I[0],b.I[0])*1.5,Ka=Ir*4*4,Ca=2*.8*Ir*4,kh=Ka*o.hinge*Math.pow(Math.max(0,1-J.c),2),ch=Ca*.15;
-  var T0=kh*th0+ch*o0,T1=Ka*th1+Ca*o1,T2=Ka*th2+Ca*o2,W0=R[0]*T0+R[1]*T1+R[2]*T2,W1=R[3]*T0+R[4]*T1+R[5]*T2,W2=R[6]*T0+R[7]*T1+R[8]*T2;
+  var T0=kh*th0+ch*o0,T1=Ka*th1+Ca*o1,T2=D.half?Math.min(a.I[2],b.I[2])*(20*th2+7*o2):Ka*th2+Ca*o2,W0=R[0]*T0+R[1]*T1+R[2]*T2,W1=R[3]*T0+R[4]*T1+R[5]*T2,W2=R[6]*T0+R[7]*T1+R[8]*T2;
   a.tq[0]+=W0;a.tq[1]+=W1;a.tq[2]+=W2;b.tq[0]-=W0;b.tq[1]-=W1;b.tq[2]-=W2}
 // ---------- 進水（每 2 步）----------
 function water(S,dt2){var o=S.o,tc=S.tce,k,c,b,C=S.C,i;
@@ -262,7 +267,7 @@ function water(S,dt2){var o=S.o,tc=S.tce,k,c,b,C=S.C,i;
   var mb=mainBody(S);if(mb&&mb.kind==='hull'){var R2=mb.R,ls0=Math.atan2(-R2[3],R2[4])*R2D;S.lsF=(S.lsF||0)+(ls0-(S.lsF||0))*Math.min(1,dt2/8)}
   if(o.cf&&S.pw&&mb&&mb.kind==='hull'){var ls=S.lsF;if(!S.cfOn&&Math.abs(ls)>2.5)S.cfOn=1;if(S.cfOn&&Math.abs(ls)<1)S.cfOn=0;
     if(S.cfOn&&Math.abs(ls)<60){var hs=ls>0?-1:1,eff=Math.abs(ls)>16?.25:1,want=o.cfRate*eff*Math.max(.15,Math.min(1,(Math.abs(ls)-1)/6))*dt2*tc,lv=0;
-      for(var pass=0;pass<3&&want>0;pass++){var best=-1,bf=2;for(k=0;k<C.length;k++){c=C[k];if(c.side!==hs||c.b!==mb.id)continue;if(pass===0?c.kind!=='void':pass===1?(c.kind!=='boil'&&c.kind!=='eng'||c.zn[1]!=='O'||Math.abs(ls)<8):(c.kind!=='boil'&&c.kind!=='eng'&&c.kind!=='end'||Math.abs(ls)<10))continue;if(c.holed)continue;var fr=c.Vw/c.cap;if(fr<.98&&fr<bf){bf=fr;best=k}}
+      for(var pass=0;pass<(D.cfp||3)&&want>0;pass++){var best=-1,bf=2;for(k=0;k<C.length;k++){c=C[k];if(c.side!==hs||c.b!==mb.id)continue;if(pass===0?c.kind!=='void':pass===1?(c.kind!=='boil'&&c.kind!=='eng'||c.zn[1]!=='O'||Math.abs(ls)<8):(c.kind!=='boil'&&c.kind!=='eng'&&c.kind!=='end'||Math.abs(ls)<10))continue;if(c.holed)continue;var fr=c.Vw/c.cap;if(fr<.98&&fr<bf){bf=fr;best=k}}
         if(best>=0){c=C[best];var dv2=Math.min(want,c.cap-c.Vw);c.Vw+=dv2;want-=dv2;S.cfV=(S.cfV||0)+dv2}}}}}
 function jet(S,c,b,h,eo){var Va=c.cap-c.Vw;wpt(b,h.x,h.y,h.z,WP);ev(S,'airJet',b,WP,{rate:+(Va/2).toFixed(0),comp:c.id,dur:2,under:eo>0?1:0,lp:[h.x,h.y,h.z]})}
 function mainBody(S){var best=null;for(var k=0;k<S.B.length;k++){var b=S.B[k];if(b.alive&&b.kind!=='turret'&&(!best||b.m>best.m))best=b}return best}
@@ -282,13 +287,13 @@ var SFA=null,RAT=[];
 function trimOf(b){return Math.asin(Math.max(-1,Math.min(1,b.R[5])))*R2D}
 function rollOf(b){return Math.atan2(-b.R[3],b.R[4])*R2D}
 function crack(S,dt2){var o=S.o,M=MD,k;if(S.crCool>0)S.crCool-=dt2;
-  if(!S.cr){if(S.crCool>0)return;for(k=0;k<S.B.length;k++){var b=S.B[k];if(!b.alive||b.kind==='turret'||b.i1-b.i0<8)continue;var r=bend(S,b,RAT),tr=Math.abs(trimOf(b)),bias=o.bab>0&&tr>=o.bab&&r>=o.babR;
+  if(!S.cr){if(S.crCool>0)return;for(k=0;k<S.B.length;k++){var b=S.B[k];if(!b.alive||b.kind==='turret'||b.i1-b.i0<8)continue;var r=bend(S,b,RAT),tr=Math.abs(trimOf(b)),bias=o.bab>0&&tr>=o.bab&&r>=o.babR&&!(D.half&&S.B.length>1);
       if(r>=1||bias){var e=RAT.be;for(var j=b.i0+2;j<=b.i1-2;j++)if(M.preset[j]!=null&&Math.abs(M.E[j]-M.E[RAT.be])<=6.01&&(e===RAT.be||Math.abs(M.E[j]-M.E[RAT.be])<Math.abs(M.E[e]-M.E[RAT.be])))e=j;
         S.cr={b:b.id,e:e,z:M.E[e],c:0,st:'grow',low:0,t0:S.t,free:M.preset[e]==null?1:0,bias:bias?1:0};wpt(b,0,M.YK[tStrip(M.E[e])],M.E[e],WP);ev(S,'crackStart',b,WP,{z:M.E[e],ratio:+r.toFixed(2),trim:+tr.toFixed(1)});return}}return}
   var cr=S.cr,b2=S.B[cr.b];
   if(cr.st==='grow'){if(!b2.alive){S.cr=null;return}bend(S,b2,RAT);var rr=RAT[cr.e]||0,gg=Math.max(0,Math.min(1.5,(rr-o.rA)/(1-o.rA)));if(cr.bias&&Math.abs(trimOf(b2))>=o.bab)gg=Math.max(gg,2);cr.c+=dt2*gg/o.Tf;
     if(gg<=0){cr.low+=dt2;if(cr.low>3&&cr.c<o.cSplit){S.dmg[cr.e]*=1-.6*cr.c-.1;wpt(b2,0,0,cr.z,WP);ev(S,'crackArrest',b2,WP,{z:cr.z,c:+cr.c.toFixed(2)});S.cr=null;S.crCool=4;return}}else cr.low=0;
-    if(cr.c>=o.cSplit){var nb=split(S,b2,cr.e,cr.free?2:1),J={a:nb[0].id,b:nb[1].id,p:[0,M.YD[tStrip(cr.z)]-.6,cr.z],c:cr.c,th:0};S.J.push(J);cr.st='hinge';cr.J=J;
+    if(cr.c>=o.cSplit){var nb=split(S,b2,cr.e,cr.free?2:1),J={a:nb[0].id,b:nb[1].id,p:[0,D.hinge||M.YD[tStrip(cr.z)]-.6,cr.z],c:cr.c,th:0};S.J.push(J);cr.st='hinge';cr.J=J;
       for(k=0;k<S.L.length;k++){var l=S.L[k];if(S.C[l.a].b!==S.C[l.b].b)l.x=1}
       cutHoles(S,cr.z,4,0);wpt(nb[0],0,J.p[1],cr.z,WP);ev(S,'split',nb[0],WP,{z:cr.z,cut:cr.free?'free':cutName(cr.z),a:nb[0].id,b:nb[1].id})}}
   else if(cr.st==='hinge'){var J2=cr.J,th=Math.abs(J2.th)*R2D,tt=o.tearTrim>0?Math.max(Math.abs(trimOf(S.B[J2.a])),Math.abs(trimOf(S.B[J2.b]))):0;cr.c+=dt2*(.5+1.5*th/o.tear)/o.Tf;J2.c=cr.c;if((cr.c>=1&&!o.tearTrim)||th>=o.tear||(o.tearTrim>0&&tt>=o.tearTrim)){tear(S,cr);S.cr=null;S.crCool=6}}}
@@ -296,7 +301,7 @@ function cutName(z){for(var k=0;k<SEGS.length-1;k++)if(Math.abs(SEGS[k][2]-z)<.0
 function tear(S,cr){var J=cr.J,a=S.B[J.a],b=S.B[J.b];S.J.splice(S.J.indexOf(J),1);for(var k=S.L.length-1;k>=0;k--){var l=S.L[k];if(S.C[l.a].b!==S.C[l.b].b)S.L.splice(k,1);else if(Math.abs(l.p[2]-cr.z)<25){l.A+=.6;l.f=1}}cutHoles(S,cr.z,25,1);
   wpt(a,0,0,cr.z,WP);ev(S,'breakDone',a,WP,{z:cr.z,a:a.id,b:b.id})}
 // 斷口：碰到切面的艙開大洞
-function cutHoles(S,z,A,hi){for(var k=0;k<S.C.length;k++){var c=S.C[k];if(Math.abs(c.z0-z)>.7&&Math.abs(c.z1-z)>.7)continue;var zz=Math.abs(c.z0-z)<.7?c.z0+.2:c.z1-.2;addHole(S,k,(c.x0+c.x1)/2,hi?(c.y0+c.y1)/2:c.y0+.4,zz,A*(c.x1-c.x0)/20+A*.3,'cut');c.sealed=0}}
+function cutHoles(S,z,A,hi){if(S.o.cutk)A*=S.o.cutk;for(var k=0;k<S.C.length;k++){var c=S.C[k];if(Math.abs(c.z0-z)>.7&&Math.abs(c.z1-z)>.7)continue;var zz=Math.abs(c.z0-z)<.7?c.z0+.2:c.z1-.2;addHole(S,k,(c.x0+c.x1)/2,hi?(c.y0+c.y1)/2:c.y0+.4,zz,A*(c.x1-c.x0)/20+A*.3,'cut');c.sealed=0}}
 // 分段：剛體 b 在站界 e 切成兩個（舊的結束），艙跨切面就拆
 function split(S,b,e,free){var M=MD,z=M.E[e],k,a=mkBody(S,'','seg'),c=mkBody(S,'','seg');a.i0=b.i0;a.i1=e;c.i0=e;c.i1=b.i1;a.cut0=b.cut0;a.cut1=free||1;c.cut0=free||1;c.cut1=b.cut1;
   for(k=0;k<TUR.length;k++)if(S.tur[k].b===b.id)S.tur[k].b=TUR[k][3]<z?a.id:c.id;
@@ -322,10 +327,11 @@ function nearCut(zz,chain){var M=MD,best=-1,bd=1e9,j,d;for(j=1;j<M.NS;j++){d=Mat
 function magBoom(S,mi,cause){var G2=S.MG[mi];if(G2.st)return;G2.st=1;G2.cause=cause;var M=MD,o=S.o,z0=MAGS[mi][1],z1=MAGS[mi][2],zc=(z0+z1)/2,b=bodyAtZ(S,zc);if(!b)return;
   var chain=cause==='chain'||S.magN>0;if(!S.magN)S.tMag0=S.t;S.magN=(S.magN||0)+1;if(chain)G2.cause=cause='chain';wpt(b,0,-3,zc,WP);var P0=WP.slice();ev(S,'mag',b,P0,{id:MAGS[mi][0],yield:MAGS[mi][4]*.35|0,cause:cause,lp:[0,-3,zc]});ring(S,P0[0],P0[2],4,90);
   if(S.pw){S.pw=0;ev(S,'lightsOut',b,P0,{cause:'mag'})}
+  if(MAGS[mi][5]==='gas'){gasBoom(S,mi,b,zc);return}
   // 切斷：彈藥庫兩端（吸附預切面 ±6 m；連鎖時不另外自由切）
   var cuts=[];if(!chain)for(var s=0;s<2;s++){var e=nearCut(s?z1:z0,false);if(e>0)cuts.push(e)}
   // 中段碎裂（二番：B1–B3）
-  if(mi===1&&!chain){for(var j2=1;j2<M.NS;j2++)if(M.preset[j2]===-31||M.preset[j2]===-21)cuts.push(j2)}
+  if(mi===1&&!chain){for(var j2=1;j2<M.NS;j2++)if(D.half?false:(M.preset[j2]===-31||M.preset[j2]===-21))cuts.push(j2)}
   cuts.sort(function(a,b){return a-b});for(var c=0;c<cuts.length;c++){var e=cuts[c],bb=null;for(var k=0;k<S.B.length;k++){var B=S.B[k];if(B.alive&&B.kind!=='turret'&&B.i0<e&&B.i1>e)bb=B}if(bb){split(S,bb,e,M.preset[e]==null?2:1);cutHoles(S,M.E[e],30,1);cutHoles(S,M.E[e],30,0)}}
   for(var k2=S.L.length-1;k2>=0;k2--){var l=S.L[k2];if(S.C[l.a].b!==S.C[l.b].b)S.L.splice(k2,1);else if(Math.abs(l.p[2]-zc)<45){l.A+=chain?.8:2.5;l.f=1}}
   for(var k5=0;k5<S.C.length;k5++){var cc=S.C[k5];if(Math.abs((cc.z0+cc.z1)/2-zc)<45)cc.sealed=0}
@@ -340,7 +346,11 @@ function magBoom(S,mi,cause){var G2=S.MG[mi];if(G2.st)return;G2.st=1;G2.cause=ca
   for(var t=0;t<TUR.length;t++)if(!chain&&S.tur[t].on&&(TUR[t][0]===MAGS[mi][3]||(mi===1&&TUR[t][0]==='S1'))){var Bp=S.B[S.tur[t].b],R4=Bp.R,up=TUR[t][0]==='T2'?46:TUR[t][0]==='T1'?34:38,lat=(rnd(o.seed*31+t)-.5)*18;
     turOff(S,t,[R4[0]*lat+R4[1]*up*.6,R4[3]*lat+R4[4]*up*.6+up*.6,R4[6]*lat+R4[7]*up*.6],[(rnd(o.seed+t)-.5)*.8,(rnd(o.seed+t*3)-.5)*.8,(rnd(o.seed+t*7)-.5)*.8])}
   // 連鎖：相鄰彈藥庫 1–3 s 內（乾的才會）
-  for(var m=0;m<S.MG.length;m++){var Q=S.MG[m];if(Q.st||Q.tT>=0||m+mi!==1)continue;var cm=S.C[Q.c];if(cm&&cm.Vw/cm.cap>.5)continue;Q.tT=S.t+1+2*rnd(o.seed*13+m);Q.cause='chain'}}
+  for(var m=0;m<S.MG.length;m++){var Q=S.MG[m];if(Q.st||Q.tT>=0||m+mi!==1)continue;var cm=S.C[Q.c];if(cm&&cm.Vw/cm.cap>.5)continue;if(D.half)continue;Q.tT=S.t+1+2*rnd(o.seed*13+m);Q.cause='chain'}}
+function gasBoom(S,mi,b,zc){var M=MD,k,R=34;for(k=0;k<S.L.length;k++){var l=S.L[k];if(S.C[l.a].b===b.id&&Math.abs(l.p[2]-zc)<R){l.A+=2.2*(1-Math.abs(l.p[2]-zc)/R)+.3;l.f=1}}
+  for(k=0;k<S.C.length;k++){var c=S.C[k],cz=(c.z0+c.z1)/2;if(c.b!==b.id||Math.abs(cz-zc)>R)continue;c.sealed=0;if(c.kind==='up')addHole(S,k,(c.x0+c.x1)/2+(c.side||1)*2,c.y1-.3,cz,6,'gas');else if(Math.abs(cz-zc)<14)addHole(S,k,(c.x0+c.x1)/2,c.y0+.4,cz,1.6,'gas')}
+  for(k=0;k<=M.NS;k++){var d=Math.abs(M.E[k]-zc);if(d<18)S.dmg[k]*=1-.62*(1-d/18)}
+  S.kick.push([b.id,0,4,zc,-.5e5,S.t,.2],[b.id,0,4,zc,.3e5,S.t+.4,.3])}
 function mags(S,dt2){var o=S.o,k,tc=S.tce;
   for(k=0;k<S.MG.length;k++){var G2=S.MG[k];if(G2.st)continue;var c=S.C[G2.c],b=c?S.B[c.b]:null;if(!b||!b.alive)continue;var wet=c.Vw/c.cap;
     if(G2.tT>=0&&S.t>=G2.tT){if(wet<.9)magBoom(S,k,G2.cause||'tilt');else G2.tT=-1;continue}
@@ -352,7 +362,7 @@ function mags(S,dt2){var o=S.o,k,tc=S.tce;
   // 熄火：沒入水中的火場
   for(k=S.F.length-1;k>=0;k--){var F2=S.F[k],b2=S.B[F2.b];if(!b2||!b2.alive){S.F.splice(k,1);continue}wpt(b2,F2.x,F2.y,F2.z,WP);if(WP[1]<-1)S.F.splice(k,1)}}
 // ---------- 事件偵測 ----------
-var DK=[-90,-40,0,40,90],TDO=[0,5,9,3,12];
+var PB=D.bridge||[0,40,2],PF=D.funnel||[0,31,22],DK=[-90,-40,0,40,90],TDO=[0,5,9,3,12];
 function detect(S){var M=MD,k,i;
   for(k=0;k<S.B.length;k++){var b=S.B[k];if(!b.alive)continue;var f=b.f;
     if(b.kind==='turret'){if(b.bt>6){b.alive=0;b.t1=S.t}continue}
@@ -361,12 +371,12 @@ function detect(S){var M=MD,k,i;
     if(!f.vertical&&Math.abs(tr)>70){f.vertical=1;ev(S,'vertical',b,b.X,{pitch:+tr.toFixed(1)})}
     if(b.kind==='hull')for(var s=-1;s<=1;s+=2){var key=s<0?'dem':'dep';if(f[key])continue;for(i=0;i<DK.length;i++){var ii=tStrip(DK[i]);wpt(b,s*M.RM[ii],M.YD[ii],DK[i],WP);if(WP[1]<0){f[key]=1;ev(S,'deckEdge',b,WP,{side:s,z:DK[i]});break}}}
     var hiY=-1e9;for(i=0;i<5;i++){var zz=b.z0+(b.z1-b.z0)*(i+.5)/5,ij=tStrip(zz);wpt(b,0,M.YD[ij],zz,WP);if(WP[1]>hiY)hiY=WP[1]}
-    if(!f.sub&&b.sub>.995&&hiY<0){f.sub=1;ev(S,'submerged',b,b.X,{r:+(Math.sqrt(b.Vf)*.9).toFixed(0)})}
+    if(!f.sub&&b.sub>.995&&hiY<0){f.sub=1;ev(S,'submerged',b,b.X,{r:+(Math.sqrt(b.Vf)*(D.half?.34:.9)).toFixed(0)})}
     // 艦橋、煙囪入水
-    if(b.z0<2&&b.z1>2&&!f.bridge){wpt(b,0,40,2,WP);if(WP[1]<0){f.bridge=1;ev(S,'bridgeOff',b,WP,{v:[+b.V[0].toFixed(1),+b.V[1].toFixed(1),+b.V[2].toFixed(1)]})}}
-    if(b.z0<22&&b.z1>22&&!f.funnel){wpt(b,0,31,22,WP);if(WP[1]<0){f.funnel=1;ev(S,'funnelOff',b,WP,{v:[+b.V[0].toFixed(1),+b.V[1].toFixed(1),+b.V[2].toFixed(1)]})}}
+    if(b.z0<PB[2]&&b.z1>PB[2]&&!f.bridge){wpt(b,PB[0],PB[1],PB[2],WP);if(WP[1]<0){f.bridge=1;ev(S,'bridgeOff',b,WP,{v:[+b.V[0].toFixed(1),+b.V[1].toFixed(1),+b.V[2].toFixed(1)]})}}
+    if(b.z0<PF[2]&&b.z1>PF[2]&&!f.funnel){wpt(b,PF[0],PF[1],PF[2],WP);if(WP[1]<0){f.funnel=1;ev(S,'funnelOff',b,WP,{v:[+b.V[0].toFixed(1),+b.V[1].toFixed(1),+b.V[2].toFixed(1)]})}}
     // 大質量入水（艉段落回、艦艏段拍水）
-    var wb=Math.sqrt(b.W[0]*b.W[0]+b.W[1]*b.W[1]+b.W[2]*b.W[2])*R2D;if(b.dVdt>Math.max(2500,b.Vf*.04)&&(Math.abs(b.V[1])>1.5||wb>2.5)&&S.t-f.imp>3&&S.t-b.t0>1){f.imp=S.t;var big=b.dVdt>b.Vf*.08?1:0;ev(S,big?'impact':'splash',b,b.X,{r:+(Math.sqrt(b.dVdt)*1.2).toFixed(0),v:+(-b.V[1]).toFixed(1),m:b.m|0,big:big})}
+    var wb=Math.sqrt(b.W[0]*b.W[0]+b.W[1]*b.W[1]+b.W[2]*b.W[2])*R2D;if(b.dVdt>Math.max(2500,b.Vf*.04)&&!(D.half&&Math.abs(tr)>38)&&(Math.abs(b.V[1])>1.5||wb>2.5)&&S.t-f.imp>3&&S.t-b.t0>1){f.imp=S.t;var big=b.dVdt>b.Vf*.08?1:0;ev(S,big?'impact':'splash',b,b.X,{r:+(Math.sqrt(b.dVdt)*1.2).toFixed(0),v:+(-b.V[1]).toFixed(1),m:b.m|0,big:big})}
     // 翻覆中砲塔脫落
     if(tl>S.o.turDrop)for(var t=0;t<TUR.length;t++)if(S.tur[t].on&&S.tur[t].b===b.id&&tl>S.o.turDrop+TDO[t]){var R=b.R;turOff(S,t,[-R[1]*2,-R[4]*2,-R[7]*2],[0,0,0]);break}
     if(b.bt>8&&b.kind!=='turret'){b.alive=0;b.t1=S.t}}
@@ -393,7 +403,7 @@ function create(o,hits,snap){build();var S=snap?JSON.parse(JSON.stringify(snap))
   var sim={S:S,SF:SF,M:MD,step:function(n){n=n||1;for(var j=0;j<n;j++)stepS(S,SF)},hit:function(w,x,y,z,ex){hit(S,w,x,y,z,ex)},mag:function(id,cause){for(var m=0;m<MAGS.length;m++)if(MAGS[m][0]===id)magBoom(S,m,cause||'direct')},
     snap:function(){return JSON.parse(JSON.stringify(S))},waterH:function(x,z){return waterH(S,x,z)},main:function(){return mainBody(S)},roll:function(b){return rollOf(b||mainBody(S))},trim:function(b){return trimOf(b||mainBody(S))},
     flood:function(){var t=0;for(var k=0;k<S.C.length;k++)t+=S.C[k].Vw;return t*RHO},side:function(sd){var t=0;for(var k=0;k<S.C.length;k++){var c=S.C[k];if(c.side===sd)t+=c.Vw}return t*RHO},
-    deckUnder:function(){var b=mainBody(S);if(!b)return 1;for(var z=-120;z<=120;z+=40){var i=tStrip(z);wpt(b,0,MD.YD[i],z,WP);if(WP[1]<-.3)return 1;for(var s=-1;s<=1;s+=2){wpt(b,s*MD.RM[i],MD.YD[i],z,WP);if(WP[1]<-.8&&Math.abs(z)>70)return 1}}return 0},
+    deckUnder:function(){var b=mainBody(S);if(!b)return 1;for(var z=-120;z<=120;z+=40){var i=tStrip(z);var dy=D.sinkY?Math.min(D.sinkY,MD.YD[i]):MD.YD[i];wpt(b,0,dy,z,WP);if(WP[1]<-.3)return 1;for(var s=-1;s<=1;s+=2){wpt(b,s*MD.RM[i],dy,z,WP);if(WP[1]<-.8&&Math.abs(z)>70)return 1}}return 0},
     bend:function(b){b=b||mainBody(S);var o=[];bend(S,b,o);return o},wpt:function(b,x,y,z){return wpt(b,x,y,z,[0,0,0])}};
   for(var j=0;j<S.B.length;j++)rot(S.B[j]);return sim}
 // ---------- 錄製（每 0.1 s 一筆；可分段執行）----------
@@ -445,8 +455,9 @@ var CASES={
  keel2:{name:'龍骨下 2 發',label:'龍骨下水中爆炸 2 發（V 字斷背）',o:{tc:20,v0:6,tMax:200},hits:[['t',2,'keel',0,0,-7,{Q:300}],['t',9,'keel',0,0,-9,{Q:300}]]},
  light:{name:'輕傷',label:'輕傷（2 雷 2 彈，反注水扶正、不沉）',o:{tc:30,v0:9,tMax:75,torpA:7},hits:[['tf',0,'torp',-1,0,-20],['tf',40,'torp',-1,0,30],['tf',80,'bomb',4,9,-60],['tf',90,'bomb',-5,9,40]]},
  mag2:{name:'二番直擊',label:'二番主砲彈藥庫直擊（瞬間斷成兩段）',o:{tc:20,v0:8,tMax:200},hits:[['t',1.5,'mag',0,10,-27]]}};
+if(D.cases)CASES=D.cases;
 return {build:build,create:create,recorder:recorder,record:record,sample:sample,kin:kin,surf:surf,glob:glob,alive:alive,cases:CASES,KNOB:KNOB,SEGS:SEGS,CUTS:CUTS,TUR:TUR,MAGS:MAGS,hb:function(z,y){return hb(stp(z,[0,0,0,0,0,0,0]),y)},stp:stp,
   model:function(){return build()},ver:'1.0'}}
 var YPH=YPHYS_INIT();
-if(typeof module!=='undefined'&&module.exports)module.exports=YPH;
+if(typeof module!=='undefined'&&module.exports){module.exports=YPH;module.exports.INIT=YPHYS_INIT}
 /*==YPHYS_END==*/

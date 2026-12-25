@@ -97,7 +97,7 @@ O.onSf=[];window.SINK_FX=SFX;
 // 檢查用：讀回模擬貼圖，回傳 {bad：NaN／Inf 的個數, max：最大絕對波高}
 function probe(){if(!R||!R.s)return null;const n=R.C.n,b=new Uint16Array(n*n*4),h=v=>{const e=v>>10&31,m=v&1023;return e===31?NaN:(v&32768?-1:1)*(e?Math.pow(2,e-15)*(1+m/1024):m*5.9604645e-8)};const o={bad:0,max:0,foam:0,oil:0};for(const t of [R.s[1],R.d]){renderer.readRenderTargetPixels(t,0,0,n,n,b);for(let i=0;i<b.length;i++){if((b[i]&31744)===31744){o.bad++;continue}if(t===R.d&&i%4===3){const f=h(b[i]);if(f>.25)o.foam+=100/(n*n);if(f<-.2)o.oil+=100/(n*n)}if(t===R.s[1]&&i%4<2)o.max=Math.max(o.max,Math.abs(h(b[i])))}}return o}
 return Object.assign(O,{probe,advance,GLH:GL_H,GLU:OU,_adv:dt=>advance(dt,null),begin,end,reset,frame,drive,onEvent,dispatch,addBody,setBody,removeBody,waterHeight,waterNormal,follow,recCtx,
-  fx:{crown,jet,column,surge,wall,bubbles,suction,airJet,blastWater,oilLeak,foamAdd,oilAdd,pulse,osc,spray,mist,jetStep,drainStep,debrisRain},
+  K,fx:{crown,jet,column,surge,wall,bubbles,suction,airJet,blastWater,oilLeak,foamAdd,oilAdd,pulse,osc,spray,mist,jetStep,drainStep,debrisRain},
   _:{get R(){return R},rnd,rs,rr,cnt,later,emitter,shipToWorld,bodyAtZ,outDir,nearSt,BS,GB,OU,splat,velAt,sectClip,get needPre(){return needPre}}})})();
 window.__OCEAN=OCEAN;window.__OCW=OCW;
 /*P3_END*/
