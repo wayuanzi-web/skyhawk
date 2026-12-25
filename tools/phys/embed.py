@@ -4,7 +4,7 @@ R=os.path.join(os.path.dirname(__file__),'..','..')
 ih=os.path.join(R,'index.html');s=open(ih,encoding='utf-8').read()
 y=open(os.path.join(R,'tools/phys/yphys.js'),encoding='utf-8').read();a=y.index('/*==YPHYS_BEGIN==*/');b=y.index('/*==YPHYS_END==*/')+len('/*==YPHYS_END==*/');core=y[a:b]
 g=open(os.path.join(R,'tools/phys/sink_game.js'),encoding='utf-8').read()
-blk='/*==SINK_PHYS_BEGIN==*/\n'+core+'\n'+g.rstrip()+'\n/*==SINK_PHYS_END==*/\n'
+blk='/*==SINK_PHYS_BEGIN==*/\n'+core+'\nconst SHOD='+open(os.path.join(R,'tools/phys/shokaku.json'),encoding='utf-8').read().strip()+';\n'+g.rstrip()+'\n/*==SINK_PHYS_END==*/\n'
 if '/*==SINK_PHYS_BEGIN==*/' in s:
   i=s.index('/*==SINK_PHYS_BEGIN==*/');j=s.index('/*==SINK_PHYS_END==*/')+len('/*==SINK_PHYS_END==*/\n');s=s[:i]+blk+s[j:]
 else:

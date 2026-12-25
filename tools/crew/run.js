@@ -1,5 +1,5 @@
 // 離線檢查：node tools/crew/run.js [情境…] → 每 8 秒各狀態人數
-const fs=require('fs'),path=require('path');const Y=require('../phys/yphys.js');const CREWH=JSON.parse(fs.readFileSync(path.join(__dirname,'height.json')));
+const fs=require('fs'),path=require('path');const Y0=require('../phys/yphys.js'),cv=!!process.env.CV,Y=cv?Y0.INIT(JSON.parse(fs.readFileSync(path.join(__dirname,'../phys/shokaku.json')))):Y0;const CREWH=JSON.parse(fs.readFileSync(path.join(__dirname,cv?'height_cv.json':'height.json')));   // CV=1 → 翔鶴級
 const S=eval('('+fs.readFileSync(path.join(__dirname,'crewsim.js'),'utf8').replace(/\/\*[\s\S]*?\*\//g,'').trim()+')')(Y,CREWH);
 const nm=Object.keys(S.A);module.exports={S,Y};
 if(require.main===module)for(const k of (process.argv.slice(2).length?process.argv.slice(2):Object.keys(Y.cases))){const C=Y.cases[k],R=Y.recorder(Object.assign({name:k},C.o,{seed:7}),C.hits,null,20);while(!R.run(5000));

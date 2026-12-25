@@ -11,14 +11,15 @@ var A={idle:0,walk:1,run:2,brace:3,sneak:4,crawl:5,slide:6,cling:7,tumble:8,jump
 // 狀態
 var S_DECK=0,S_SLIDE=1,S_WEDGE=2,S_CLING=3,S_HULL=4,S_HSLIDE=5,S_AIR=6,S_UNDER=7,S_SWIM=8,S_FLOAT=9,S_GONE=10,S_WAIT=11,S_DOWN=12;
 var H=null,HZ=CREWH.NZ,HX=CREWH.NX,Z0=CREWH.z0,X0=CREWH.x0,CS=CREWH.cs,YD=null,o7=[0,0,0,0,0,0,0];
-function dec(){if(H)return;var b=typeof atob==='function'?atob(CREWH.b64):Buffer.from(CREWH.b64,'base64').toString('latin1'),n=HZ*HX,i,k,c;H=new Float32Array(n);YD=new Float32Array(HZ);
+var CV=!!CREWH.cv,HLN=CV?128.4:130.5;   // v0.67：航母（飛行甲板；沒有主砲；CREWH.rle 壓縮格式）
+function dec(){if(H)return;var i;if(CV){var rb=typeof atob==='function'?atob(CREWH.rle):Buffer.from(CREWH.rle,'base64').toString('latin1'),q=0,w=0,v,m;H=new Float32Array(HZ*HX);YD=new Float32Array(HZ);for(i=0;i<HZ;i++)YD[i]=YPH.stp(Z0+(i+.5)*CS,o7)[3];for(q=0;q<rb.length;q+=2){m=rb.charCodeAt(q);v=rb.charCodeAt(q+1);while(m--){var yd=Z0+(((w/HX)|0)+.5)*CS<-112?12.4:15.4;H[w++]=v===0?-99:v<=120?yd-6+(v-1)*.1:yd+6+(v-121)*.3}}return}var b=typeof atob==='function'?atob(CREWH.b64):Buffer.from(CREWH.b64,'base64').toString('latin1'),n=HZ*HX,i,k,c;H=new Float32Array(n);YD=new Float32Array(HZ);
   for(i=0;i<HZ;i++){YD[i]=YPH.stp(Z0+(i+.5)*CS,o7)[3];for(k=0;k<HX;k++){c=b.charCodeAt(i*HX+k);H[i*HX+k]=c===0?-99:c<=120?YD[i]-1+(c-1)*.05:YD[i]+5+(c-121)*.3}}}
 function hAt(x,z){var i=Math.floor((z-Z0)/CS),k=Math.floor((x-X0)/CS);return i<0||k<0||i>=HZ||k>=HX?-99:H[i*HX+k]}
 var OV=null;function ovAt(x,z){if(!OV)OV=typeof atob==='function'?atob(CREWH.ov||''):Buffer.from(CREWH.ov||'','base64').toString('latin1');var i=Math.floor((z-Z0)/CS),k=Math.floor((x-X0)/CS);if(i<0||k<0||i>=HZ||k>=HX)return 0;var n=i*HX+k;return OV.charCodeAt(n>>3)>>(n&7)&1}
 function rng(s){return function(){s=s+0x6D2B79F5|0;var t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 // 舷側剖面折線：u=7 舷側甲板邊 → 0 龍骨平底外緣 → −1 中線
 function sect(z,sg,u,o){var MD=YPH.model(),NV=16,i=0,NS=MD.NS;while(i<NS-1&&MD.E[i+1]<z)i++;var b=i*NV;if(u<0){o[0]=sg*MD.PX[b]*(1+u);o[1]=MD.PY[b];o[2]=0;o[3]=-1;o[4]=max(.5,MD.PX[b]);return o}
-  var k=min(6,Math.floor(u)),f=u-k,xa=MD.PX[b+k],xb=MD.PX[b+k+1],ya=MD.PY[b+k],yb=MD.PY[b+k+1],dx=xb-xa,dy=yb-ya,l=sqrt(dx*dx+dy*dy)||.1;o[0]=sg*(xa+dx*f);o[1]=ya+dy*f;o[2]=sg*dy/l;o[3]=-dx/l;o[4]=l;return o}
+  var k=min(6,Math.floor(u)),f=u-k,xa=MD.PX[b+k],xb=MD.PX[b+k+1],ya=MD.PY[b+k],yb=MD.PY[b+k+1],dx=(CV&&k===6?max(xb,YPH.stp(z,o7)[1]):xb)-xa,dy=yb-ya,l=sqrt(dx*dx+dy*dy)||.1;o[0]=sg*(xa+dx*f);o[1]=ya+dy*f;o[2]=sg*dy/l;o[3]=-dx/l;o[4]=l;return o}
 /* 艦砲甩動：傾斜後旋回／俯仰機構失力，砲塔重心在砲管側 → 往低舷轉、撞止檔回彈；砲管過了摩擦門檻後順著重力垂下或（翻覆後）揚到最大仰角。
    mt＝[{x,z,a(初始方位，0＝朝艦艏),e(初始仰角),k:0 主砲 1 副砲 2 高角砲 3 機砲,lim}]；回傳 {n,dt,nT,A(方位增量),E(仰角),hit:[[t,i,強度]]} */
 var GK=[[.34,.10,.36,.55],[.62,.15,.33,.8],[1.15,.3,.29,1.1],[2.1,.45,.23,0]];
@@ -35,7 +36,7 @@ function guns(rec,mt){var n=mt.length,nT=Math.floor(rec.dur/DT)+1,o={n:n,dt:DT,n
     if(f)for(i=0;i<n;i++)if(o.A[f*n+i]===0&&a[i]!==0){o.A[f*n+i]=a[i];o.E[f*n+i]=e[i]}}
   return o}
 var MAIN5=[{x:0,y:6.85,z:-49.8,a:0,k:0,lim:2.6},{x:0,y:9.8,z:-27.2,a:0,k:0,lim:2.35},{x:0,y:8.9,z:63,a:PI,k:0,lim:2.6},{x:0,y:14,z:-12.7,a:0,k:1,lim:2.1},{x:0,y:13.4,z:49,a:PI,k:1,lim:2.1}];
-function main5(rec){return MAIN5.map(function(q,i){var t0=rec.tr0||[];return {x:q.x,y:q.y,z:q.z,a:q.a+(t0[i*2]||0),e:t0[i*2+1]||0,k:q.k,lim:q.lim}})}
+function main5(rec){return CV?[]:MAIN5.map(function(q,i){var t0=rec.tr0||[];return {x:q.x,y:q.y,z:q.z,a:q.a+(t0[i*2]||0),e:t0[i*2+1]||0,k:q.k,lim:q.lim}})}
 function begin(rec,opt){dec();opt=opt||{};var N=opt.n||N0,R=rng((rec.seed|0)*7919+13),nT=Math.floor(rec.dur/SDT)+1,i,j,k,g6=new Float32Array(6);
   var c={ver:1,n:N,nf:NF,dt:SDT,nT:nT,P:new Float32Array(nT*N*3),Q:new Int16Array(nT*N*4),C:new Uint8Array(nT*N*4),FP:new Float32Array(nT*NF*3),fl:[],sp:[],swp:[],tAb:1e9,look:new Uint8Array(N*4),stat:{}};
   // 棄艦令：最後一次「傾斜不再恢復」之前幾秒
@@ -52,11 +53,11 @@ function begin(rec,opt){dec();opt=opt||{};var N=opt.n||N0,R=rng((rec.seed|0)*791
   var st=new Uint8Array(N),cl=new Uint8Array(N),fate=new Uint8Array(N),fi=new Int16Array(N).fill(-1),stuck=new Uint8Array(N),bq=new Float32Array(N*4);
   function flat(X,Z,r){var h=hAt(X,Z);if(h<-50)return false;var q;for(q=0;q<8;q++){var a=q*PI/4,h2=hAt(X+cos(a)*r,Z+sin(a)*r);if(h2<-50||abs(h2-h)>.35)return false}return true}
   function deckish(X,Z){var h=hAt(X,Z),d=YD[max(0,min(HZ-1,Math.floor((Z-Z0)/CS)))];return h-d<1}
-  function roof(X,Z){var T=YPH.TUR;for(var q=0;q<T.length;q++)if(hyp(X-T[q][2-1],Z-T[q][3])<T[q][5]+5&&!deckish(X,Z))return true;return false}
+  function roof(X,Z){var T=YPH.TUR;if(CV)for(var a=0;a<CREWH.av.length;a++)if(hyp(X-CREWH.av[a][0],Z-CREWH.av[a][1])<5.5)return true;for(var q=0;q<T.length;q++)if(hyp(X-T[q][2-1],Z-T[q][3])<T[q][5]+5&&!deckish(X,Z))return true;return false}
   for(i=0;i<N;i++){var kind=i%10,ok=0,t=0,X=0,Z=0;   // 0–5 主甲板、6–8 上層結構、9 稍後從艙口出來
-    for(t=0;t<400&&!ok;t++){Z=kind<6||kind===9?-112+R()*234:-6+R()*46;X=(R()-.5)*(kind<6||kind===9?38:26);if(!flat(X,Z,.8)||roof(X,Z))continue;var dk=deckish(X,Z);if((kind<6||kind===9)!==dk)continue;
+    for(t=0;t<400&&!ok;t++){Z=kind<6||kind===9?-112+R()*234:-6+R()*46;X=(R()-.5)*(kind<6||kind===9?38:26);if(CV){Z=kind>5&&kind<9?-108+R()*225:-126+R()*250;X=(R()-.5)*(kind>5&&kind<9?37:29);if(!flat(X,Z,.6)||roof(X,Z))continue;if(kind>5&&kind<9&&t<250&&hAt(X,Z)>YD[Math.floor((Z-Z0)/CS)]-1.2)continue;ok=1;break}if(!flat(X,Z,.8)||roof(X,Z))continue;var dk=deckish(X,Z);if((kind<6||kind===9)!==dk)continue;
       if(kind===9&&!(abs(Z)<62))continue;ok=1}
-    if(i%14===3){for(t=0;t<200;t++){var q1=i%28===3?0:2,ra=9+R()*13,an=(q1?0:PI)+(R()-.5)*2.6,X1=sin(an)*ra,Z1=[-49.8,0,63][q1]+cos(an)*ra;if(!flat(X1,Z1,.6)||!deckish(X1,Z1))continue;X=X1;Z=Z1;gunr[i]=1;break}}
+    if(i%14===3&&!CV){for(t=0;t<200;t++){var q1=i%28===3?0:2,ra=9+R()*13,an=(q1?0:PI)+(R()-.5)*2.6,X1=sin(an)*ra,Z1=[-49.8,0,63][q1]+cos(an)*ra;if(!flat(X1,Z1,.6)||!deckish(X1,Z1))continue;X=X1;Z=Z1;gunr[i]=1;break}}
     x[i]=X;z[i]=Z;y[i]=hAt(X,Z);var a=R()*6.283;fx[i]=sin(a);fz[i]=cos(a);uy[i]=1;hx[i]=X;hz[i]=Z;gx[i]=X;gz[i]=Z;ph[i]=R();mu[i]=(25+R()*15)*PI/180;nerve[i]=R();holdA[i]=(52+R()*42)*PI/180;holdT[i]=6+R()*R()*60;spN[i]=.85+R()*.4;dl[i]=R();
     st[i]=S_DECK;wrk[i]=R()*6;c.look[i*4]=R()*256;c.look[i*4+1]=R()*256;c.look[i*4+2]=(R()<.62?1:0)|(R()<.38?2:0)|(R()<.3?4:0);c.look[i*4+3]=R()*256;   // 旗標：1 鐵帽、2 救生衣、4 白色作業服
     if(kind===9){st[i]=S_WAIT;tm[i]=tAb>1e8?R()*rec.dur*.6:max(0,tAb-6+R()*34)}bq[i*4+3]=1}
@@ -99,11 +100,12 @@ function begin(rec,opt){dec();opt=opt||{};var N=opt.n||N0,R=rng((rec.seed|0)*791
   var dY=F(),oil=F(),wet=new Uint8Array(N);
   // 主砲甩動時砲管（離甲板 1–2 m）掃過甲板：來不及趴下的人被掃飛
   var M5=main5(rec);rec.gun=guns(rec,M5);
-  function sweep(){var g=rec.gun,f=min(g.nT-1,step),q,i;for(q=0;q<3;q++){var w=g.W[f*5+q];if(abs(w)<.09)continue;var a=M5[q].a+g.A[f*5+q],dx=-sin(a),dz=-cos(a),by=M5[q].y+2;for(i=0;i<N;i++){var s=st[i];if(s>S_CLING)continue;var X=x[i]-M5[q].x,Z=z[i]-M5[q].z,al=X*dx+Z*dz,la=X*dz-Z*dx;var rear=al<-6&&al>-11&&abs(la)<6.4;if(!rear&&(al<8||al>23.5||abs(la)>4.4))continue;var bh=rear?M5[q].y+.3:by+sin(g.E[f*5+q])*(al-2);if(y[i]+1.62<bh-(rear?0:.3)||y[i]>bh+(rear?3:.3))continue;
+  function sweep(){if(CV)return;var g=rec.gun,f=min(g.nT-1,step),q,i;for(q=0;q<3;q++){var w=g.W[f*5+q];if(abs(w)<.09)continue;var a=M5[q].a+g.A[f*5+q],dx=-sin(a),dz=-cos(a),by=M5[q].y+2;for(i=0;i<N;i++){var s=st[i];if(s>S_CLING)continue;var X=x[i]-M5[q].x,Z=z[i]-M5[q].z,al=X*dx+Z*dz,la=X*dz-Z*dx;var rear=al<-6&&al>-11&&abs(la)<6.4;if(!rear&&(al<8||al>23.5||abs(la)>4.4))continue;var bh=rear?M5[q].y+.3:by+sin(g.E[f*5+q])*(al-2);if(y[i]+1.62<bh-(rear?0:.3)||y[i]>bh+(rear?3:.3))continue;
         if(!duck[i]){duck[i]=R()<.35?1:2}if(duck[i]===1){if(s===S_DECK){cl[i]=A.brace;wrk[i]=-.6}continue}var v=max(2.2,abs(w)*abs(al)*1.1),sg=w>0?1:-1,b=bodyAt(z[i]);if(!b)continue;var tx=-cos(a)*sg*v,tz=sin(a)*sg*v,m=b.m;c.stat.sweep=(c.stat.sweep||0)+1;c.swp.push([+tt.toFixed(2),q]);if(rear)sg=-sg;detach(i,b,m[0]*tx+m[8]*tz+m[4]*2,m[1]*tx+m[9]*tz+2,m[2]*tx+m[10]*tz+m[6]*2,A.tumble);duck[i]=0}}}
   var duck=new Uint8Array(N);
   function hitEv(e){var i,p=e.p||[0,0,0],rk=e.type==='mag'?1:0,b,d;for(i=0;i<N;i++){var s=st[i];if(s===S_GONE||s===S_WAIT&&!rk)continue;var att=s<=S_HSLIDE||s===S_DOWN,X=x[i],Y=y[i],Zz=z[i];if(att){b=bodyAt(z[i]);if(!b)continue;L2W(b.m,x[i],y[i],z[i]);X=T3[0];Y=T3[1];Zz=T3[2]}
       d=hyp(X-p[0],Y-p[1],Zz-p[2]);
+      if(rk&&CV)d*=Math.cbrt(245/(e.yield||60));
       if(rk){if(d<(att?62:75)||s===S_WAIT&&d<90){setS(i,S_GONE);continue}if(d<210&&s!==S_WAIT){if(att&&R()<1.25-d/210){b=bodyAt(z[i]);var kx=(X-p[0])/d,kz=(Zz-p[2])/d,v=(8+R()*12)*(1.15-d/230);detach(i,b,kx*v,5+R()*v*.7,kz*v,A.tumble)}else if(!att){if(R()<.35*(1-d/210)){fate[i]=1;setS(i,S_UNDER);cl[i]=A.under;vy[i]=-1.5}else if(s===S_UNDER){fate[i]=2;vy[i]=4}}}}   // 水下的人被爆炸推回水面（吉田滿證言）
       else if(e.type==='hit'||e.type==='keelBlast'){var up=e.type==='keelBlast'||/bomb|agm/.test(e.w||'');if(att&&s===S_DECK){if(d<(up?14:6)&&R()<.5){b=bodyAt(z[i]);var l=hyp(X-p[0],Zz-p[2])||1;detach(i,b,(X-p[0])/l*(4+R()*5),4+R()*5,(Zz-p[2])/l*(4+R()*5),A.tumble)}else if(d<70){cl[i]=A.brace;wrk[i]=-(1.5+R()*3)}}}
       else if(att&&e.z!=null&&abs(z[i]-e.z)<7&&(e.type==='split')){b=bodyAt(z[i]);if(b)detach(i,b,(R()-.5)*3,1.5+R()*2,(R()-.5)*3,A.tumble)}
@@ -157,7 +159,7 @@ function begin(rec,opt){dec();opt=opt||{};var N=opt.n||N0,R=rng((rec.seed|0)*791
     if(pitchy&&!atRail&&h<7&&R()<.04){tx=(x[i]>=0?1:-1)*(W+2);tz=z[i];sp=2.6}
     if(atRail&&!pitchy){// 到高舷欄杆：丟漂浮物、抓著、等；大傾斜就翻出去
       if(nThr<46&&th<.5&&nerve[i]>.35&&tS[i]>2&&R()<.02){throwIt(i,b,m);return}
-      if(!lowSide&&th>.52&&R()<.06){uu[i]=6.9;sd[i]=side;setS(i,S_HULL);return}
+      if(!lowSide&&th>.52&&(!CV||abs(Ux)>.5)&&R()<.06){uu[i]=6.9;sd[i]=side;setS(i,S_HULL);return}
       face(i,m[0]*side,m[2]*side,.2);cl[i]=wrk[i]>0&&wrk[i]<2?A.heave:th>.28?A.brace:(nerve[i]>.8?A.wave:A.idle);if(wrk[i]>0&&wrk[i]<2){wrk[i]=max(0,wrk[i]-DT);ph[i]+=DT/1.6}else ph[i]+=DT/3;return}
     var ddx=tx-x[i],ddz=tz-z[i];if(stuck[i]>12&&!deckish(x[i],z[i])){// 上層結構：找得到落差就爬下去
       for(var q=0;q<8;q++){var a=q*PI/4,X=x[i]+cos(a)*1.2,Z=z[i]+sin(a)*1.2,hh=hAt(X,Z);if(hh>-50&&hh<y[i]-.9&&hh>y[i]-4.6){x[i]=X;z[i]=Z;face(i,m[0]*-cos(a)+m[8]*-sin(a),m[2]*-cos(a)+m[10]*-sin(a),1);setS(i,S_DOWN);return}}
@@ -173,14 +175,14 @@ function begin(rec,opt){dec();opt=opt||{};var N=opt.n||N0,R=rng((rec.seed|0)*791
     if(Uy<.08){detach(i,b,m[0]*vx[i]+m[8]*vz[i],m[1]*vx[i]+m[9]*vz[i],m[2]*vx[i]+m[10]*vz[i],A.tumble);return}
     var a=G*(sin(th)-.33*cos(th)),v=hyp(vx[i],vz[i]);if(th<mu[i]-.12&&v<1.2){setS(i,S_DECK);return}
     vx[i]+=dx*a*DT;vz[i]+=dz*a*DT;vx[i]*=.995;vz[i]*=.995;var nx=x[i]+vx[i]*DT,nz=z[i]+vz[i]*DT,l=hyp(vx[i],vz[i])||1,h=hAt(nx+vx[i]/l*.4,nz+vz[i]/l*.4);
-    var W=YPHhw(z[i]);if(abs(nx)>W-.5||h<-50||abs(nz)>130.5){// 到舷邊：慢的有機會抓住欄杆
+    var W=YPHhw(z[i]);if(abs(nx)>W-.5||h<-50||abs(nz)>HLN){// 到舷邊：慢的有機會抓住欄杆
       if(v<4.5&&R()<.4&&th<holdA[i]){vx[i]=vz[i]=0;holdT[i]*=.5;hold0(i);setS(i,S_CLING);clingPose(i,m,dx,dz,th);return}
       x[i]+=vx[i]*DT+(vx[i]>0?.5:-.5);detach(i,b,m[0]*vx[i]+m[8]*vz[i]+m[4]*1.2,m[1]*vx[i]+m[9]*vz[i]+1.2,m[2]*vx[i]+m[10]*vz[i]+m[6]*1.2,A.tumble);return}
     if(h-y[i]>.55){if(v>6&&R()<.5){detach(i,b,m[0]*-vx[i]*.2+m[4]*2.5,m[1]*-vx[i]*.2+2.2,m[2]*-vz[i]*.2+m[6]*2.5,A.tumble);return}vx[i]=vz[i]=0;setS(i,S_WEDGE);return}
     if(h-y[i]<-1.1){x[i]=nx+vx[i]/l*.6;z[i]=nz+vz[i]/l*.6;detach(i,b,m[0]*vx[i]+m[8]*vz[i],m[1]*vx[i]+m[9]*vz[i],m[2]*vx[i]+m[10]*vz[i],A.tumble);return}
     x[i]=nx;z[i]=nz;var hh=hAt(nx,nz);if(hh>-50)y[i]+=(hh-y[i])*.7}
   function cling(i,b,m,Ux,Uy,Uz,th,dx,dz){cl[i]=A.cling;ph[i]+=DT*(th>.9?.55:.3);clingPose(i,m,dx,dz,th);
-    var highSide=x[i]*Ux>0&&abs(Ux)>abs(Uz)*.9;if(highSide&&edgeNear(i,1.5)&&th>.5&&R()<.1){uu[i]=6.9;sd[i]=x[i]>=0?1:-1;setS(i,S_HULL);return}
+    var highSide=x[i]*Ux>0&&abs(Ux)>abs(Uz)*.9;if(highSide&&edgeNear(i,1.5)&&th>.5&&(!CV||abs(Ux)>.5)&&R()<.1){uu[i]=6.9;sd[i]=x[i]>=0?1:-1;setS(i,S_HULL);return}
     if(th<mu[i]-.08){setS(i,S_DECK);return}
     if(th>.8)tm[i]-=DT;if(th>holdA[i]||tm[i]<0||Uy<-.1){if(Uy>.25){vx[i]=dx*.5;vz[i]=dz*.5;setS(i,S_SLIDE)}else detach(i,b,m[4]*.8,m[5]*.8,m[6]*.8,R()<.5?A.jump:A.tumble)}}
   // 翻過欄杆站在舷側／艦底
