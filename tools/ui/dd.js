@@ -14,6 +14,7 @@ const DDK=(()=>{const GW=768,GH=96,Z0=-60,ZL=120,XL=15,U={tN:{value:null},tA:{va
       float gry=1.-smoothstep(.02,.05,c.r-c.b),lum=dot(c,vec3(.333));float red=smoothstep(.03,.08,c.r-c.g)*step(p.y,1.),pnt=gry*step(.05,lum);
       vec4 ao=texture2D(tA,vec2((p.z+60.)/120.,(p.x+7.5)/15.));
       vec3 RU=vec3(.135,.058,.024);
+      bool ph=p.z>-49.2&&p.z<-23.6&&abs(p.y-4.6)<.34;if(ph&&lum<.03&&dy<-.8)discard;
       if(dy<-.03&&abs(n.y)<.85){                                   // 船殼
         float st=1.45,yy=p.y-.35,k=floor(yy/st),zz=p.z+mod(k,2.)*3.05,sy=rp(yy,st),sz=rp(zz,6.1);
         float a=ln(sy,.035),b=ln(sz,.028);c*=1.-.42*max(a,b*.8)*near;dG.y+=(smoothstep(.10,.0,sy)*step(0.,sy))*.16*near;
@@ -31,6 +32,7 @@ const DDK=(()=>{const GW=768,GH=96,Z0=-60,ZL=120,XL=15,U={tN:{value:null},tA:{va
         // 舷窗（下排；1945 已封板：只剩框與蓋）
         float inr=step(-48.,p.z)*step(p.z,-24.)+step(31.,p.z)*step(p.z,50.);vec2 q=vec2(rp(p.z,2.4),p.y-(p.z<0.?3.05:2.35));float r=length(q),rim=1.-smoothstep(.035,.035+dPx,abs(r-.2));
         if(inr>.5&&p.y>1.5){c*=1.-.5*rim*near;c=mix(c,c*.86,(1.-smoothstep(.17,.17+dPx,r))*near);c=mix(c,RU,(1.-smoothstep(.02,.16,abs(q.x)))*step(q.y,-.18)*exp((q.y+.18)*1.6)*.5*n2.r);dG.zy+=q/max(r,.01)*rim*.5*near;}
+        if(ph){vec2 q=vec2(rp(p.z+48.3,1.7),p.y-4.6);float r=length(q),gs=1.-smoothstep(.165,.165+dPx,r),rm=1.-smoothstep(.03,.03+dPx,abs(r-.195)),eb=(1.-smoothstep(.022,.022+dPx,abs(r-.27)))*step(.06,q.y);c=mix(c,vec3(.008,.010,.012),gs);dR-=.5*gs;c=mix(c,c*1.18,rm*near);c*=1.-.5*eb*near;dG.zy+=q/max(r,.01)*(rm-eb*.6)*.55*near;c=mix(c,RU,(1.-smoothstep(.02,.13,abs(q.x)))*step(q.y,-.19)*exp((q.y+.19)*1.5)*.5*n2.r);}
       }else if(n.y>.7&&abs(dy)<.22){                               // 露天甲板
         float ed=D.y-ax,stl=max(smoothstep(-43.6,-44.2,p.z),smoothstep(47.,47.6,p.z));stl=max(stl,1.-smoothstep(.42,.46,ed));
         vec3 li=vec3(.098,.050,.030)*(.70+.62*n1.r);li=mix(li,vec3(.125,.092,.070),smoothstep(.42,.75,n2.r*.6+n1.g*.5)*.55);           // 亞麻油地氈：磨白、褪色
@@ -47,11 +49,13 @@ const DDK=(()=>{const GW=768,GH=96,Z0=-60,ZL=120,XL=15,U={tN:{value:null},tA:{va
         float so=smoothstep(3.6,.0,abs(p.y-13.6))*step(ax,2.6)*step(-14.,p.z)*step(p.z,12.)*step(9.5,p.y);c*=1.-.45*so*(.5+n2.r);        // 煙囪頂的煤灰
         c*=mix(1.,.62+.38*smoothstep(-.1,1.1,dy),wall*step(-.1,dy))*mix(1.,ao.g,step(-.1,dy));
       }
+      if(p.z>-30.&&p.z<-25.2&&p.y>9.88&&p.y<10.72&&lum<.03&&abs(n.y)<.4){float u=dot(p.xz,normalize(vec2(-n.z,n.x)+1e-4)),fx=.28-abs(rp(u,.56)),e=min(fx-.045,min(p.y-9.98,10.62-p.y)),gl=smoothstep(-dPx,dPx,e);c=mix(vec3(.10,.115,.12),vec3(.010,.014,.017),gl);dR=mix(dR,-9.,gl);dG=vec3(0.);}   // 駕駛台窗：窗框＋玻璃
+      if(uQ>.5&&c.r-c.b>.03&&lum>.1&&abs(n.y)<.6&&p.y>7.){float u=dot(p.xz,normalize(vec2(-n.z,n.x)+1e-4)),fd=sin(u*9.+sin(p.y*3.+u)*.8),ed=ln(rp(u,.92),.03);c*=.80+.20*smoothstep(-1.,.6,fd);c*=1.-.45*ed*near;c*=1.-.3*ln(rp(p.y+.12,1.02),.04)*near;dG.y+=.0;dG.xz+=vec2(-n.z,n.x)*cos(u*9.)*.16*near;}   // 帆布：皺褶、繫繩
       diffuseColor.rgb=c;}
 `;
   function mat(src,m4){const m=src.clone(),uM={value:m4.clone()};m.name='dd';m.userData={ddk:1};
     m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U,{uM});sh.vertexShader=VH+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMP=(uM*vec4(position,1.)).xyz;vMN=mat3(uM)*normal;');
-      sh.fragmentShader=FH+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+FC).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+dR,.25,1.);').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{float gl=length(dG);if(gl>1e-4)normal=normalize(normal+normalize(normalMatrix*dG)*gl*(gl_FrontFacing?1.:-1.));}')};
+      sh.fragmentShader=FH+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+FC).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=dR<-5.?.07:clamp(roughnessFactor+dR,.25,1.);').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{float gl=length(dG);if(gl>1e-4)normal=normalize(normal+normalize(normalMatrix*dG)*gl*(gl_FrontFacing?1.:-1.));}')};
     m.customProgramCacheKey=()=>'ddk';return m}
   {const h=THREE.MeshStandardMaterial.prototype.clone;THREE.MeshStandardMaterial.prototype.clone=function(){const c=h.call(this);if(this.userData&&this.userData.ddk){c.onBeforeCompile=this.onBeforeCompile;c.customProgramCacheKey=this.customProgramCacheKey}return c}}   // 沉沒切割會複製材質
   // 甲板上方高度圖（每格 0.156 m；只看甲板上 0–4 m，避開天線）→ R 甲板接觸陰影、G 較寬的環境遮蔽
@@ -73,6 +77,10 @@ const DDK=(()=>{const GW=768,GH=96,Z0=-60,ZL=120,XL=15,U={tN:{value:null},tA:{va
     put(6,.45,.65,1,(x,y,z)=>{Q.add(Y(10),RP,x,y+.5,z,1.571,0,0,.3,1,.3);for(const s of [-1,1])Q.add(Y(12),GR,x,y+.5,z+s*.53,1.571,0,0,.45,.05,.45).add(X,DK,x,y+.24,z+s*.6,0,0,0,.5,.48,.06)});
     put(8,.42,.42,0,(x,y,z)=>{for(let i=0;i<3;i++)Q.add(TR,RP,x,y+.06+i*.09,z,1.571,0,0,.36-i*.03,.36-i*.03,.4)});
     const mw=new THREE.Matrix4();
+    // 主砲：原本的方砲管在載入時拿掉（見 cutBarrel），換成有錐度的圓管、砲口、護套箍
+    const TB=(a,b)=>new THREE.CylinderGeometry(a,b,1,14,1,true);for(const[z,y,s]of[[-40.5,7.97,-1],[38.5,5.57,1]])for(const x of[-.5,.5]){const r=s*1.571;Q.add(TB(.135,.19),GR,x,y,z+s*4.6,r,0,0,1,4.6,1).add(TB(.115,.135),GR,x,y,z+s*7.55,r,0,0,1,1.7,1).add(TB(.155,.155),GR,x,y,z+s*8.32,r,0,0,1,.3,1).add(new THREE.RingGeometry(.07,.155,14),DK,x,y,z+s*8.471,0,s<0?Math.PI:0,0).add(new THREE.CircleGeometry(.07,12),0x050506,x,y,z+s*8.466,0,s<0?Math.PI:0,0);for(const k of[3.2,5.2,6.7])Q.add(Y(14),DK,x,y,z+s*k,1.571,0,0,.2-(k-3)*.014,.05,.2-(k-3)*.014)}
+    // 小艇：座板、舷緣繩環、縱樑
+    for(const s of[-1,1]){for(let i=0;i<4;i++)Q.add(X,RP,s*3.8,6.6,6.9+i*1.05,0,0,0,1.1,.05,.22);Q.add(X,DK,s*3.8,6.63,8.4,0,0,0,.12,.06,4);for(const e of[-1,1])for(const q of[-.3,.3])Q.add(Y(6),RP,s*3.8+q,6.72,8.4+e*.1,1.571,0,0,.035,3.8,.035)}
     // 絞盤、錨鍊、錨
     {const z=-47.2,y=H.DY[ix(z)];if(free(0,z,.6,.6)){Q.add(Y(12),DK,0,y+.2,z,0,0,0,.62,.4,.62).add(Y(12),GR,0,y+.62,z,0,0,0,.34,.5,.34).add(Y(12),DK,0,y+.92,z,0,0,0,.5,.14,.5)}for(const s of [-1,1])for(let i=0;i<13;i++){const u=i/12,x=s*(.5+u*.55),zz=z-.6-u*4.2;Q.add(X,BK,x,H.DY[ix(zz)]+.07,zz,0,s*.13,i&1?1.571:0,.16,.07,.4)}
       for(const s of [-1,1]){{const x=s*2.28;Q.add(Y(12),BK,x,5.35,-51.6,0,0,1.571,.36,.1,.36).add(X,DK,x+s*.12,4.7,-51.6,0,0,0,.18,1.5,.2).add(X,DK,x+s*.12,4.02,-51.6,0,0,0,.26,.26,1.25);for(const q of [-1,1])Q.add(X,DK,x+s*.13,4.3,-51.6+q*.55,q*.35,0,0,.16,.62,.26)}}}
@@ -81,13 +89,16 @@ const DDK=(()=>{const GW=768,GH=96,Z0=-60,ZL=120,XL=15,U={tN:{value:null},tA:{va
       if(ty)for(let i=0;i<6;i++){Q.add(X,DK,x+s*.1,y+.25+i*.3,z,0,0,0,.05,.05,.44);if(!i)for(const q of [-.22,.22])Q.add(X,DK,x+s*.1,y+.95,z+q,0,0,0,.05,1.9,.05)}
       else{Q.add(X,GR,x,y+1.02,z,0,0,0,.07,1.68,.74).add(X,DK,x+s*.035,y+1.02,z,0,0,0,.05,1.5,.58);for(const h of [.45,1.02,1.6])Q.add(X,BK,x+s*.08,y+h,z+.3,0,0,0,.05,.06,.2);Q.add(X,GR,x+s*.1,y+1.95,z,0,0,s*-.3,.28,.05,.9)}}
     const g=Q.geo();g.applyMatrix4(mw.copy(L0.matrix).invert());g.computeBoundingSphere();return{g,n}}
+  // 去掉原模型的方砲管（只動最近一層的索引；四根各自的範圍）
+  function cutBarrel(m){const g=m.geometry,I=g.index;if(!I||g.userData.cut)return;g.userData.cut=1;const P=g.attributes.position,v=V3(),k=new Uint8Array(P.count);for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(m.matrix);const a=Math.abs(Math.abs(v.x)-.5)<.16;if(a&&(v.z<-42.7&&v.z>-49.1&&Math.abs(v.y-7.97)<.17||v.z>40.7&&v.z<47.1&&Math.abs(v.y-5.57)<.17))k[i]=1}
+    const o=[];for(let t=0;t<I.count;t+=3){const a=I.getX(t),b=I.getX(t+1),c=I.getX(t+2);if(!(k[a]&&k[b]&&k[c]))o.push(a,b,c)}api.cut=(I.count-o.length)/3;g.setIndex(o)}
   // 掛到所有驅逐艦：三層精細度各自的材質（共用同一支著色器）；零件是 LOD0 的子物件，沉沒切割、過場會跟著複製
   function apply(){const SS=YM.ships.filter(S=>S.kind==='dd'&&!S.cargo&&S.lods);if(!SS.length||made)return;made=1;const S0=SS[0],L0=S0.lods[0],mL=L0.isMesh?L0:L0.children.find(o=>o.isMesh);L0.updateMatrix();if(mL!==L0){mL.updateMatrix()}
-    U.tN.value=noise();U.uD.value=S0.dk.map(q=>new THREE.Vector2(q[1],q[2]));const H=hmap([mL],S0.dk),pt=parts(mL,H);const pm=new THREE.Mesh(pt.g);pm.matrix.copy(mL.matrix);U.tA.value=aoTex(hmap([mL,pm],S0.dk));
+    cutBarrel(mL);api.noise();U.uD.value=S0.dk.map(q=>new THREE.Vector2(q[1],q[2]));const H=hmap([mL],S0.dk),pt=parts(mL,H);const pm=new THREE.Mesh(pt.g);pm.matrix.copy(mL.matrix);U.tA.value=aoTex(hmap([mL,pm],S0.dk));
     const ms=S0.lods.map(o=>{const q=o.isMesh?o:o.children.find(c=>c.isMesh);q.updateMatrix();return mat(q.material,q.matrix)});
     for(const S of SS)S.lods.forEach((o,i)=>{o.traverse(m=>{if(m.isMesh)m.material=ms[i]});if(!i){const q=o.isMesh?o:o.children.find(c=>c.isMesh),d=new THREE.Mesh(pt.g,ms[0]);d.name='ddk';d.castShadow=d.receiveShadow=true;q.add(d)}});for(const m of ms)SHIPLK.add(m);
     api.n=pt.n;api.tri=pt.g.attributes.position.count/3}
-  const api={apply,U,n:0,tri:0,q(){U.uQ.value=LOOK.q}};return api})();
+  const api={apply,U,n:0,tri:0,q(){U.uQ.value=LOOK.q},noise(){if(!U.tN.value)U.tN.value=noise()}};return api})();
 {const f=MDL.G.yam.find(f=>f.n==='kagero'),h=f.use;f.use=function(buf){return h(buf).then(r=>{const t=performance.now();try{DDK.q();DDK.apply()}catch(e){console.warn('DDK',e)}DDK.ms=performance.now()-t;return r})}}
 CINE.hooks.push(()=>DDK.q());
 Object.assign(window.__G,{DDK,skSplit,skSplitOn});
