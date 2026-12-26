@@ -8,7 +8,7 @@ const CAMP={re:0,S:null,
     dmg:[20,22,25],ciws:[3,4,6],   // 每枚反艦飛彈扣航母耐久；每第幾枚被近迫快砲攔下
     stars:s=>[['守住航母',s.hp>0],['航母沒有中彈',s.nHit===0],['敵機全部擊落',s.down>=s.tot]]}},
   CV:{pos:V3(),vel:V3(),alive:true},
-  nav:S=>M.ms.nav(S),cin:S=>!M.ms.cin||M.ms.cin(S),
+  nav:S=>M.ms.nav(S),cin:S=>S.us||!M.ms.cin||M.ms.cin(S),
   init(){if(M.ms.init)return M.ms.init(this.re);const D=M.ms,W=D.W(M.diff),r=this.re;this.S={w:r?r.w:0,hp:r?Math.max(60,r.hp):100,gap:r?3:5,on:false,asm:[],nAsm:r?r.nAsm:0,nHit:r?r.nHit:0,down:r?r.down:0,esc:r?r.esc:0,tot:W.reduce((a,w)=>a+w[0]+w[1],0),end:0,fire:[],E:[],late:0,W};
     if(r){Object.assign(CB,JSON.parse(JSON.stringify(r.C)));M.t=r.t}this.mark();this.CV.pos.set(0,22,0);this.CV.alive=true;
     say(r?'從第 '+(r.w+1)+' 波重新開始':'敵方攻擊機從南方飛來，目標是我們的航母！跟著橘色標記去攔截',7)},
@@ -23,7 +23,7 @@ const CAMP={re:0,S:null,
   act(e){if(e.raid!==1)return;const r=Math.hypot(e.pos.x,e.pos.z);if(r>7000||P.state==='dead'&&!M.failT)return;const f=V3().copy(e.vel).normalize();if(f.x*-e.pos.x+f.z*-e.pos.z<.7*r)return;
     e.raid=2;e.rT=0;const m=launch({pos:e.pos.clone().addScaledVector(f,6).add(V3(0,-2,0)),vel:e.vel.clone(),tgt:this.CV,orig:this.CV,owner:e,vsP:false,seeker:'radar',N:3,maxG:20,boost:110,burn:3,drag:1e-5,life:60,fuze:32});m.asm=1;const s=this.S;m.cw=++s.nAsm%M.ms.ciws[M.diff]===0;s.asm.push(m);
     say('攻擊機射出反艦飛彈！',2.6);beep(700,.2)},
-  upd(dt){const s=this.S;if(!s||M.over)return;const D=M.ms;if(P.state==='fly'&&!s.end)M.t+=dt;this.burn(dt);if(D.upd){D.upd(s,dt);return}
+  upd(dt){const s=this.S;if(!s||M.over)return;const D=M.ms;if(P.state==='fly'&&!s.end)M.t+=dt;if(!(s.end&&s.hp<=0&&USN.M.cvn&&!USN.M.cvn.alive))this.burn(dt);if(s.end&&(ymCinBusy()||SPH.pend))return;if(D.upd){D.upd(s,dt);return}
     for(let i=s.asm.length-1;i>=0;i--){const m=s.asm[i],d=m.pos.distanceTo(this.CV.pos);
       if(m.alive&&m.cw&&d<1300){detonate(m,null);s.asm.splice(i,1);say('近迫快砲攔下一枚反艦飛彈！',2.4,1);continue}
       if(m.alive)continue;s.asm.splice(i,1);if(d<120)this.hit(m)}
@@ -38,8 +38,8 @@ const CAMP={re:0,S:null,
       this.mark();s.gap=11;P.hp=Math.min(100,P.hp+25);applyLoadout();syncBtns();say('第 '+s.w+' 波擊退！飛彈補滿，下一波 11 秒後到',5)}},
   burn(dt){const s=this.S;
     for(const f of s.fire){f.k-=dt;if(f.k<=0){f.k=LOOK.q?.09:.2;puff(f.p,t1.set(6+Math.random()*4,13,(Math.random()-.5)*5),7,7,42*f.s,.6,0x1c1a18,PUFF.S);if(Math.random()<.5)puff(f.p,t1.set(0,5,0),.7,3,8*f.s,.95,0xff8a30,PUFF.S)}}},
-  hit(m){const s=this.S,D=M.ms;if(s.end&&s.hp<=0)return;s.nHit++;s.hp=Math.max(0,s.hp-(m.dmg||D.dmg[M.diff]));const p=V3(m.pos.x*.25,24,clamp(m.pos.z,-110,110)*.8+(s.nHit%3-1)*45);boom(p,m.shell?14:34);if(!m.shell)debris(p,null,18,30);if(!m.shell||s.nHit%4===1)s.fire.push({p,k:0,s:Math.min(2,1+s.nHit*.12)});beep(150,.4);
-    if(s.hp<=0){M.why='航母失去戰力';s.end=4;boom(V3(0,30,-40),60);boom(V3(4,28,60),50);say('航母失去戰力！任務失敗',4)}else if(!m.shell)say('航母中彈！剩餘耐久 '+s.hp+'%',3)},
+  hit(m){const s=this.S,D=M.ms;if(s.end&&s.hp<=0)return;s.nHit++;s.hp=Math.max(0,s.hp-(m.dmg||D.dmg[M.diff]));const p=V3(m.pos.x*.25,24,clamp(m.pos.z,-110,110)*.8+(s.nHit%3-1)*45);USN.hit('cvn',p);boom(p,m.shell?14:34);if(!m.shell)debris(p,null,18,30);if(!m.shell||s.nHit%4===1)s.fire.push({p,k:0,s:Math.min(2,1+s.nHit*.12)});beep(150,.4);
+    if(s.hp<=0){M.why='航母失去戰力';s.end=4;boom(V3(0,30,-40),60);boom(V3(4,28,60),50);say('航母失去戰力！任務失敗',4);USN.sink('cvn')}else if(!m.shell)say('航母中彈！剩餘耐久 '+s.hp+'%',3)},
   wp(){return M.ms.wp?M.ms.wp():null},   // 敵機本身就有橘色標記與畫面外箭頭，不再疊一個航點
   hud(c,k){const s=this.S;if(!s)return;if(M.ms.hud){M.ms.hud(c,k,s);return}const w=(M.ms.hudR?356:300)*k,x=W/2-w/2,y=H-27*k;c.save();c.shadowBlur=0;c.fillStyle='rgba(0,0,0,.42)';c.fillRect(x,y,w,21*k);c.font=`bold ${12.5*k}px sans-serif`;c.textBaseline='middle';const m=y+10.5*k,col=s.hp>60?'#8df0a0':s.hp>30?'#ffd060':'#ff6050';
     c.textAlign='left';c.fillStyle=col;c.fillText('航母 '+s.hp+'%',x+7*k,m);c.strokeStyle=col;c.lineWidth=1;c.strokeRect(x+76*k,m-4*k,64*k,8*k);c.fillRect(x+76*k,m-4*k,64*k*s.hp/100,8*k);
@@ -179,7 +179,7 @@ CAMP.D.sup={id:'sup',base:'yamato',mdl:'dd',nm:'黃昏補給線',sky:'gold',alt:
       if(o){S.pos.x=o[0];S.pos.z=o[1];S.hp=o[2];S.eng=o[3];S.rud=o[4];S.hd=o[6];if(!o[5]){msOff(S);S.cnt=1;if(i>2)s.dk++;else if(o[7]){S.gone=1;s.out++}else s.k++}}ymXf(S)});
     if(r&&r.st)Object.assign(YM.st,r.st);YM.sup=1e9;P.hpn=this.hq[M.diff];this.mark();say(r?'繼續攔截運補船隊':'敵方運補船隊趁黃昏偷渡。護衛艦有兩艘，趕在船隊進港前擊沉運補船！',7)},
   mark(){const s=CAMP.S;CAMP.mark();Object.assign(CAMP.ck,{w:0,esc2:s.esc,st:JSON.parse(JSON.stringify(YM.st)),sh:this.list().map(S=>[Math.round(S.pos.x),Math.round(S.pos.z),S.hp,S.eng,S.rud,S.alive?1:0,S.hd,S.gone||0])})},
-  nav(S){return[-Math.PI/2,10]},cin:()=>false,
+  nav(S){return[-Math.PI/2,10]},cin:S=>!!S.cargo&&!CARGO.some(q=>q!==S&&q.alive),   // 過場只播最後一艘運補船
   upd(s,dt){if(s.over)return;const L=this.list(),C=L.slice(0,3);
     if(s.end){s.end-=dt;if(s.end<=0&&P.state!=='dead'){s.end=0;s.over=1;showResult(!!s.win)}return}
     if(P.state==='dead')return;s.t+=dt;

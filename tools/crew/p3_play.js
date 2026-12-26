@@ -1,5 +1,5 @@
 // ---------- 船員播放：讀 rec.crew（tools/crew/crewsim.js 烘好的軌跡）逐幀擺放；同一時刻必定同一畫面（可拖時間軸）----------
-let CREWS=CREWSIM_INIT(YPH,CREWH);const CREWSX={bb:CREWS,cv:CREWSIM_INIT(YPC,CREWHC),dd:CREWSIM_INIT(YPD,CREWHD)};   // sphUse(S) 切換
+let CREWS=CREWSIM_INIT(YPH,CREWH);const CREWSX={bb:CREWS,cv:CREWSIM_INIT(YPC,CREWHC),dd:CREWSIM_INIT(YPD,CREWHD),cvn:CREWSIM_INIT(YPN,CREWHS.cvn),ddg:CREWSIM_INIT(YPG,CREWHS.ddg),cg:CREWSIM_INIT(YPF,CREWHS.cg),pb:CREWSIM_INIT(YPB,CREWHS.pb)};   // sphUse(S) 切換
 const CRN=['甲板集合','甲板滑落','攀上艦底','海面求生','生還者','主砲甩動'];
 const CREW=(()=>{const cA=CREWS.A,O={on:true,ok:false,g:null,n:[0,0,0,0],ms:0,spl:0,rate:[.45,.8,1]},cv1=V3(),cv2=V3(),cv3=V3(),cq=new THREE.Quaternion(),cq2=new THREE.Quaternion(),cm=new THREE.Matrix4(),MF=new Float32Array(16),YP=V3(0,1,0);
   const CAP=[26,80,240,460];let L=[],FL=null,DS=null;
@@ -27,7 +27,7 @@ const CREW=(()=>{const cA=CREWS.A,O={on:true,ok:false,g:null,n:[0,0,0,0],ms:0,sp
   function add(l,p,q,a,b,k,ph,fl,sd,wet,oil,sc=1){let o=L[l];while(o.n>=o.cap&&l<3)o=L[++l];if(o.n>=o.cap)return;const i=o.n++*4;o.iP[i]=p.x;o.iP[i+1]=p.y;o.iP[i+2]=p.z;o.iP[i+3]=sc;o.iQ[i]=q.x;o.iQ[i+1]=q.y;o.iQ[i+2]=q.z;o.iQ[i+3]=q.w;o.iA[i]=a;o.iA[i+1]=b;o.iA[i+2]=k;o.iA[i+3]=ph;o.iL[i]=fl;o.iL[i+1]=sd;o.iL[i+2]=wet;o.iL[i+3]=oil}
   function disc(x,y,z,q,r,kind,al,t,sd){if(DS.n>=DS.cap)return;const i=DS.n++*4;DS.iP[i]=x;DS.iP[i+1]=y;DS.iP[i+2]=z;DS.iP[i+3]=r;DS.iQ[i]=q.x;DS.iQ[i+1]=q.y;DS.iQ[i+2]=q.z;DS.iQ[i+3]=q.w;DS.iL[i]=kind;DS.iL[i+1]=al;DS.iL[i+2]=t;DS.iL[i+3]=sd}
   const _id=new THREE.Quaternion(),wh=(x,z)=>OCEAN.waterHeight(x,z);
-  function draw(){const C=SINKCIN,P=C.P;if(!O.on||!C.active||!P||!P.rec||!P.rec.crew){if(O.g&&O.g.visible)O.g.visible=false;return}build();O.g.visible=true;const T0=performance.now(),rec=P.rec,c=rec.crew,r=SPH.t,tail=Math.max(0,C.t-(P.edit.d0??1e9));
+  function draw(){const C=SINKCIN,P=C.P;if(!O.on||!C.active||!P||!P.rec||!P.rec.crew){if(O.g&&O.g.visible)O.g.visible=false;return}build();O.g.visible=true;CRB.us.value=SINKCIN.S.us?(SINKCIN.S.kind==='cvn'?2:1):0;const T0=performance.now(),rec=P.rec,c=rec.crew,r=SPH.t,tail=Math.max(0,C.t-(P.edit.d0??1e9));
     if(!P.crQ)P.crQ=new THREE.Quaternion().setFromRotationMatrix(P.base);for(const o of L)o.n=0;FL.n=DS.n=0;if(tail>0){if(P.epi)epilogue(P,tail);fin();return}if(EP.g)EP.g.visible=false;
     cam.updateMatrixWorld();fm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);frus.setFromProjectionMatrix(fm);const kpx=renderer.domElement.clientHeight/(2*Math.tan(cam.fov*Math.PI/360))*1.7,n=Math.round(c.n*O.rate[LOOK.q]),q0=LOOK.q;
     for(let i=0;i<n;i++){const fl=sample(P,i,r);if(!fl)continue;const p=S.p;const sea=fl&4;
@@ -93,7 +93,7 @@ const CREW=(()=>{const cA=CREWS.A,O={on:true,ok:false,g:null,n:[0,0,0,0],ms:0,sp
       const e=u*u*(3-2*u),dd=k===4?lerp(7.5,5,e):6.2-.8*u,s=k===4?.42:.34;o.p.set(a.x+K.dx*dd-K.dz*dd*s,0,a.z+K.dz*dd+K.dx*dd*s);o.p.y=wh(o.p.x,o.p.z)+(k===4?lerp(2,1.55,e):1.05);
       if(k===4){o.l.copy(a);o.l.y=wh(a.x,a.z)+lerp(.1,.12,e);o.fov=lerp(44,17,e)}else{o.l.set(lerp(a.x,K.bx,.22),wh(a.x,a.z)+3.2,lerp(a.z,K.bz,.22));o.fov=50}return o}}
   // ---- 尾聲：驅逐艦救援 ----
-  const EP={g:null,st:0,men:[],ddy:4.4};const dd=()=>YM.ships.find(s=>s.kind==='dd'&&!s.cargo&&s.lods&&s.lods[0]&&s!==SINKCIN.S&&!(SPH.pend&&SPH.pend.S===s))||YM.ships.find(s=>s.kind==='dd'&&!s.cargo&&s.lods&&s.lods[0]);
+  const EP={g:null,st:0,men:[],ddy:4.4};const usS=()=>SINKCIN.S&&SINKCIN.S.us||SPH.S&&SPH.S.us,dd=()=>usS()?USN.get('ddg'):YM.ships.find(s=>s.kind==='dd'&&!s.cargo&&s.lods&&s.lods[0]&&s!==SINKCIN.S&&!(SPH.pend&&SPH.pend.S===s))||YM.ships.find(s=>s.kind==='dd'&&!s.cargo&&s.lods&&s.lods[0]);
   function epiBuild(){const S0=dd();EP.g=new THREE.Group();scene.add(EP.g);const n=S0.lods[0].clone(true);n.visible=true;n.traverse(o=>{o.visible=true});EP.g.add(n);EP.ship=n;const bw=z=>{const D=S0.dk;for(let i=0;i<D.length-1;i++)if(z<=D[i+1][0]){const u=clamp((z-D[i][0])/(D[i+1][0]-D[i][0]),0,1);return [lerp(D[i][1],D[i+1][1],u),lerp(D[i][2],D[i+1][2],u),lerp(D[i][3],D[i+1][3],u)]}return D[D.length-1].slice(1)};EP.bw=bw;
     // 舷側攀爬網（繩格）與垂下的繩索
     const P=[];EP.nets=[-9,2.5,13];for(const z0 of EP.nets){const a=bw(z0),x0=a[1]+.12,x1=Math.max(a[2],a[1]-.4)+.2;for(let i=0;i<=8;i++){const z=z0-1.8+i*.45;P.push(x0,a[0]+.25,z,x1,-.8,z+Math.sin(i*2)*.12)}for(let j=0;j<=12;j++){const u=j/12;P.push(lerp(x0,x1,u),lerp(a[0]+.25,-.8,u)-.04,z0-1.8,lerp(x0,x1,u),lerp(a[0]+.25,-.8,u)-.04,z0+1.8)}}
@@ -101,7 +101,7 @@ const CREW=(()=>{const cA=CREWS.A,O={on:true,ok:false,g:null,n:[0,0,0,0],ms:0,sp
     const R=SKrng(77),cA=CREWS.A;EP.men.length=0;for(const z0 of EP.nets){const a=bw(z0);for(let j=0;j<3;j++)EP.men.push({k:'net',z:z0-1.1+j*1.1,h:R()*2.2-1.1,sp:.24+R()*.14,sd:R(),x0:a[1]+.12,x1:Math.max(a[2],a[1]-.4)+.2,top:a[0]});for(let j=0;j<4;j++)EP.men.push({k:'rail',z:z0-2.4+j*1.55+R()*.4,x:a[1]-.55,y:a[0],cl:j%3===1?cA.wave:cA.brace,sd:R(),fl:R()<.5?1:0});for(let j=0;j<6;j++)EP.men.push({k:'sea',z:z0-4+R()*8,x:a[2]+2.2+R()*9,sd:R(),cl:j<3?cA.breast:j===3?cA.wave2:cA.tread,fl:0})}
     for(let j=0;j<12;j++){const z=-26+R()*54,a=bw(z);EP.men.push({k:'rail',z,x:a[1]-.7-R()*.8,y:a[0],cl:cA.idle,sd:R(),fl:R()<.6?1:0})}EP.fl=[];for(let j=0;j<9;j++)EP.fl.push([8+R()*17,-18+R()*38,j%7,R()])}
   function epiPos(P){if(!P.epo){const c=P.rec.crew,f=(c.nT-1)*c.n;let x=0,z=0,n=0;for(let i=0;i<c.n;i++)if(c.C[(f+i)*4+2]&4){x+=c.P[(f+i)*3];z+=c.P[(f+i)*3+2];n++}cv1.set(n?x/n:0,0,n?z/n:0).applyMatrix4(P.base);P.epo=[cv1.x+260,cv1.z+180,P.hd0+.6]}return P.epo}
-  function epilogue(P,t){if(!EP.g)epiBuild();const e=epiPos(P);EP.g.visible=true;EP.g.position.set(e[0],Math.sin(t*.7)*.07,e[1]);EP.g.rotation.set(0,e[2],Math.sin(t*.55)*.013,'YXZ');EP.g.updateMatrixWorld(true);const m=EP.g.matrixWorld,cA=CREWS.A,q=cq,face=new THREE.Euler();
+  function epilogue(P,t){const uk=usS()?1:0;if(EP.g&&EP.us!==uk){scene.remove(EP.g);EP.g=null}EP.us=uk;if(!EP.g)epiBuild();const e=epiPos(P);EP.g.visible=true;EP.g.position.set(e[0],Math.sin(t*.7)*.07,e[1]);EP.g.rotation.set(0,e[2],Math.sin(t*.55)*.013,'YXZ');EP.g.updateMatrixWorld(true);const m=EP.g.matrixWorld,cA=CREWS.A,q=cq,face=new THREE.Euler();
     EP.men.forEach((u,i)=>{let a=u.cl,ph=(t*.35+u.sd)%1,fl=u.fl|0,wet=1,oil=.45+.5*u.sd,yaw=Math.PI/2,sea=0;if(u.k==='net'){const h=u.h+u.sp*t;const k=clamp(1-(h+.0)/u.top,0,1.3);cv1.set(lerp(u.x0,u.x1,k)+.16,Math.min(h,u.top-.1),u.z);a=cA.cling;ph=(t*u.sp*1.3+u.sd)%1}
       else if(u.k==='rail'){cv1.set(u.x,u.y,u.z);yaw=-Math.PI/2;wet=oil=0}else{const s=a===cA.breast?Math.max(1.4,u.x-EP.bw(u.z)[2]-.5*t):u.x-EP.bw(u.z)[2];if(a===cA.breast&&s<1.6)a=cA.tread;cv1.set(EP.bw(u.z)[2]+s,0,u.z);sea=1;fl=u.sd<.35?2:0}
       cq.setFromEuler(face.set(0,yaw+(u.sd-.5)*.5,0));cq.premultiply(cq2.setFromRotationMatrix(m));cv1.applyMatrix4(m);if(sea)cv1.y=0;const d=cv1.distanceTo(cam.position);add(LOOK.q>0&&d<15?0:d<34?1:d<90?2:3,cv1,cq,a,a,0,ph,fl|(sea?8:0),u.sd*200,wet,oil);if(sea)disc(cv1.x,.05,cv1.z,_id,1,1,.45,t+i,u.sd)});
@@ -111,13 +111,13 @@ const CREW=(()=>{const cA=CREWS.A,O={on:true,ok:false,g:null,n:[0,0,0,0],ms:0,sp
   const TN=['T1','T2','T3','S1','S2'],TB=[0,0,Math.PI,0,Math.PI];
   function gA(g,i,r){const f=clamp(r/g.dt,0,g.nT-1.001),j=f|0,u=f-j;return [lerp(g.A[j*g.n+i],g.A[(j+1)*g.n+i],u),lerp(g.E[j*g.n+i],g.E[(j+1)*g.n+i],u)]}
   function setTur(n,yaw,el){n.rotation.y=yaw;for(const g of n.children)if(/g\d$/.test(g.name)||g.userData.gun)g.rotation.x=el}
-  function gunPrep(S,rec){if(!rec.gunA){const mt=[];for(const m of S.aa)mt.push({x:m.p.x,z:m.p.z,a:m.a,k:3,lim:2.7});for(const m of S.ha)mt.push({x:m.p.x,z:m.p.z,a:m.a,k:2,lim:1.5});rec.gunA=CREWS.guns(rec,mt)}}
+  function gunPrep(S,rec){if(!rec.gunA){const mt=[];for(const m of S.aa||[])mt.push({x:m.p.x,z:m.p.z,a:m.a,k:3,lim:2.7});for(const m of S.ha||[])mt.push({x:m.p.x,z:m.p.z,a:m.a,k:2,lim:1.5});rec.gunA=CREWS.guns(rec,mt)}}
   function guns(S,P,r,intact){const rec=P.rec;if(!rec.gun)return;const t0=rec.tr0||[];
     if(!P.gz){P.gz={};gunPrep(S,rec)}
     const roots=intact?[S.tilt]:SPHR.groups;for(let i=0;i<rec.gun.n;i++){const B=rec.bodies.find(b=>b&&b.name===TN[i]&&b.kind==='turret'),q=gA(rec.gun,i,B?Math.min(r,B.t0):r),y=(t0[i*2]||0)+q[0];
       if(intact){const z=S.zones.find(z=>z.id===TN[i]);if(z&&z.node){z.node.rotation.y=z.base+y;for(const g of z.guns)g.rotation.x=q[1]}}
       else for(const G of roots){let L=G.tn;if(!L){L=G.tn={};G.g.traverse(o=>{if(TN.includes(o.name))(L[o.name]||(L[o.name]=[])).push([o,o.rotation.y])})}for(const [o] of L[TN[i]]||[]){const bs=o.userData.base??0;if(o.matrixAutoUpdate===false){cv1.setFromMatrixPosition(o.matrix);cv2.setFromMatrixScale(o.matrix);o.matrix.compose(cv1,cq.setFromAxisAngle(YP,bs+y),cv2);o.matrixWorldNeedsUpdate=true}else o.rotation.y=bs+y;for(const g of o.children)if(g.userData.gun||/g\d$/.test(g.name))g.rotation.x=q[1];o.updateMatrixWorld(true)}}}
-    if(intact&&rec.gunA){const g=rec.gunA,n=S.aa.length;P.gl=P.gl||new Float32Array(g.n).fill(0);for(let i=0;i<g.n;i++){const v=gA(g,i,r)[0];if(Math.abs(v-P.gl[i])<.012)continue;P.gl[i]=v;const key=i<n?'aa':'ha',j=i<n?i:i-n,m=S[key][j],a0=m.a;m.a=a0+v;ymMountSet(S,key,j);m.a=a0}}
+    if(intact&&rec.gunA){const g=rec.gunA,n=(S.aa||[]).length;P.gl=P.gl||new Float32Array(g.n).fill(0);for(let i=0;i<g.n;i++){const v=gA(g,i,r)[0];if(Math.abs(v-P.gl[i])<.012)continue;P.gl[i]=v;const key=i<n?'aa':'ha',j=i<n?i:i-n,m=S[key][j],a0=m.a;m.a=a0+v;ymMountSet(S,key,j);m.a=a0}}
     wreckMounts(S,P,r,!intact)}
   // 斷裂後：機砲、高角砲用同一批實例擺到各段上，方位沿用甩動結果（殘骸模型本身不含機砲）
   const WM={g:null,L:[],S:null};
