@@ -5,13 +5,13 @@
    跳海／墜海／被水沖走 → 沒入再浮起（或被捲走）→ 游離沉沒處 → 抓漂浮物、聚成一群。殉爆：近處的人直接消失在火光裡（不做血腥表現），較遠的被震飛。 */
 function CREWSIM_INIT(YPH,CREWH){
 'use strict';
-var DDS=!!CREWH.dd,DT=.1,SDT=.2,N0=DDS?170:460,NF=DDS?56:110,NTH=DDS?18:46,TAIL=0,G=9.81,PI=Math.PI,abs=Math.abs,sqrt=Math.sqrt,min=Math.min,max=Math.max,sin=Math.sin,cos=Math.cos,hyp=Math.hypot;
+var DDS=!!CREWH.dd,DT=.1,SDT=.2,N0=CREWH.n||(DDS?170:460),NF=CREWH.nf||(DDS?56:110),NTH=CREWH.nt||(DDS?18:46),TAIL=0,G=9.81,PI=Math.PI,abs=Math.abs,sqrt=Math.sqrt,min=Math.min,max=Math.max,sin=Math.sin,cos=Math.cos,hyp=Math.hypot;
 // 動作編號（與 crew_body.js 的 CLIPS 同序）
 var A={idle:0,walk:1,run:2,brace:3,sneak:4,crawl:5,slide:6,cling:7,tumble:8,jump:9,under:10,breast:11,tread:12,hold:13,heave:14,wave:15,wave2:16};
 // 狀態
 var S_DECK=0,S_SLIDE=1,S_WEDGE=2,S_CLING=3,S_HULL=4,S_HSLIDE=5,S_AIR=6,S_UNDER=7,S_SWIM=8,S_FLOAT=9,S_GONE=10,S_WAIT=11,S_DOWN=12;
 var H=null,HZ=CREWH.NZ,HX=CREWH.NX,Z0=CREWH.z0,X0=CREWH.x0,CS=CREWH.cs,YD=null,o7=[0,0,0,0,0,0,0];
-var CV=!!CREWH.cv||DDS,HLN=DDS?58.6:CV?128.4:130.5;   // v0.67：航母（飛行甲板；沒有主砲；CREWH.rle 壓縮格式）
+var CV=!!CREWH.cv||DDS,HLN=CREWH.hl||DDS&&58.6||(CV?128.4:130.5);   // v0.67：航母（飛行甲板；沒有主砲；CREWH.rle 壓縮格式）
 function dec(){if(H)return;var i;if(CV){var rb=typeof atob==='function'?atob(CREWH.rle):Buffer.from(CREWH.rle,'base64').toString('latin1'),q=0,w=0,v,m;H=new Float32Array(HZ*HX);YD=new Float32Array(HZ);for(i=0;i<HZ;i++)YD[i]=YPH.stp(Z0+(i+.5)*CS,o7)[3];for(q=0;q<rb.length;q+=2){m=rb.charCodeAt(q);v=rb.charCodeAt(q+1);while(m--){var yd=DDS?YD[(w/HX)|0]:Z0+(((w/HX)|0)+.5)*CS<-112?12.4:15.4;H[w++]=v===0?-99:v<=120?yd-6+(v-1)*.1:yd+6+(v-121)*.3}}return}var b=typeof atob==='function'?atob(CREWH.b64):Buffer.from(CREWH.b64,'base64').toString('latin1'),n=HZ*HX,i,k,c;H=new Float32Array(n);YD=new Float32Array(HZ);
   for(i=0;i<HZ;i++){YD[i]=YPH.stp(Z0+(i+.5)*CS,o7)[3];for(k=0;k<HX;k++){c=b.charCodeAt(i*HX+k);H[i*HX+k]=c===0?-99:c<=120?YD[i]-1+(c-1)*.05:YD[i]+5+(c-121)*.3}}}
 function hAt(x,z){var i=Math.floor((z-Z0)/CS),k=Math.floor((x-X0)/CS);return i<0||k<0||i>=HZ||k>=HX?-99:H[i*HX+k]}
@@ -55,7 +55,7 @@ function begin(rec,opt){dec();opt=opt||{};var N=opt.n||N0,R=rng((rec.seed|0)*791
   function deckish(X,Z){var h=hAt(X,Z),d=YD[max(0,min(HZ-1,Math.floor((Z-Z0)/CS)))];return h-d<1}
   function roof(X,Z){var T=YPH.TUR;if(CREWH.av)for(var a=0;a<CREWH.av.length;a++)if(hyp(X-CREWH.av[a][0],Z-CREWH.av[a][1])<5.5)return true;for(var q=0;q<T.length;q++)if(hyp(X-T[q][2-1],Z-T[q][3])<T[q][5]+5&&!deckish(X,Z))return true;return false}
   for(i=0;i<N;i++){var kind=i%10,ok=0,t=0,X=0,Z=0;   // 0–5 主甲板、6–8 上層結構、9 稍後從艙口出來
-    for(t=0;t<400&&!ok;t++){Z=kind<6||kind===9?-112+R()*234:-6+R()*46;X=(R()-.5)*(kind<6||kind===9?38:26);if(CV){if(DDS){Z=-57+R()*114;X=(R()-.5)*11}else{Z=kind>5&&kind<9?-108+R()*225:-126+R()*250;X=(R()-.5)*(kind>5&&kind<9?37:29)}if(!flat(X,Z,DDS?.45:.6)||roof(X,Z))continue;if(kind>5&&kind<9&&t<250&&hAt(X,Z)>YD[Math.floor((Z-Z0)/CS)]-1.2)continue;ok=1;break}if(!flat(X,Z,.8)||roof(X,Z))continue;var dk=deckish(X,Z);if((kind<6||kind===9)!==dk)continue;
+    for(t=0;t<400&&!ok;t++){Z=kind<6||kind===9?-112+R()*234:-6+R()*46;X=(R()-.5)*(kind<6||kind===9?38:26);if(CV){if(DDS){Z=(CREWH.zr?CREWH.zr[0]:-57)+R()*(CREWH.zr?CREWH.zr[1]:114);X=(R()-.5)*(CREWH.xw||11)}else{Z=kind>5&&kind<9?-108+R()*225:-126+R()*250;X=(R()-.5)*(kind>5&&kind<9?37:29)}if(!flat(X,Z,DDS?.45:.6)||roof(X,Z))continue;if(kind>5&&kind<9&&t<250&&hAt(X,Z)>YD[Math.floor((Z-Z0)/CS)]-1.2)continue;ok=1;break}if(!flat(X,Z,.8)||roof(X,Z))continue;var dk=deckish(X,Z);if((kind<6||kind===9)!==dk)continue;
       if(kind===9&&!(abs(Z)<62))continue;ok=1}
     if(i%14===3&&!CV){for(t=0;t<200;t++){var q1=i%28===3?0:2,ra=9+R()*13,an=(q1?0:PI)+(R()-.5)*2.6,X1=sin(an)*ra,Z1=[-49.8,0,63][q1]+cos(an)*ra;if(!flat(X1,Z1,.6)||!deckish(X1,Z1))continue;X=X1;Z=Z1;gunr[i]=1;break}}
     x[i]=X;z[i]=Z;y[i]=hAt(X,Z);var a=R()*6.283;fx[i]=sin(a);fz[i]=cos(a);uy[i]=1;hx[i]=X;hz[i]=Z;gx[i]=X;gz[i]=Z;ph[i]=R();mu[i]=(25+R()*15)*PI/180;nerve[i]=R();holdA[i]=(52+R()*42)*PI/180;holdT[i]=6+R()*R()*60;spN[i]=.85+R()*.4;dl[i]=R();

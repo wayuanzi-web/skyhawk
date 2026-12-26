@@ -2,7 +2,8 @@
 const CRB={};
 // 跟著畫面上的海面起伏：和海水補片讀同一張 GPU 高度圖（OCEAN 的 ocnH）＋同一組湧浪
 const CRSEA=`uniform float uT,uAmp,uHt;\n${SEAW}\n${OCEAN.GLH}\nuniform vec2 uOcB;\nfloat crO(vec2 p){vec2 u=(p-uOcC.xy)*uOcC.z+.5,b=min(u,1.-u);float f=smoothstep(0.,.09,min(b.x,b.y))*uOcC.w;if(f<=0.)return 0.;vec4 s=texture2D(tOcS,u);if(ocBad(s))return 0.;float h=(s.r+s.g)*(1.+uOcB.x*smoothstep(70.,360.,length(u-.5)*uOcB.y)),a=abs(h),k=max(a-1.1,0.);return sign(h)*(min(a,1.1)+k/(1.+k*.8))*f;}\nfloat crSea(vec2 p){float sr=length(p-cameraPosition.xz)/max(uAmp,.001);return crO(p)+(uAmp>0.?seaWave(p,uT,uHt*(1.-smoothstep(vec4(.55),vec4(1.),sr/vec4(74.4,47.3,31.5,19.2)))).x:0.);}`;
-const crSeaU=sh=>{const u=sh.uniforms;u.uT=SEAU.uT;u.uAmp=SEAU.uAmp;u.uHt=SEAU.uHt;u.tOcS=OCEAN.GLU.tOcS;u.uOcC=OCEAN.GLU.uOcC;u.uOcB=OCEAN.GLU.uOcB};
+const CRUS=CRB.us={value:0};
+const crSeaU=sh=>{const u=sh.uniforms;u.uUS=CRUS;u.uT=SEAU.uT;u.uAmp=SEAU.uAmp;u.uHt=SEAU.uHt;u.tOcS=OCEAN.GLU.tOcS;u.uOcC=OCEAN.GLU.uOcC;u.uOcB=OCEAN.GLU.uOcB};
 {const NB=15,NFm=32,D=Math.PI/180,s=Math.sin,c=Math.cos,T2=Math.PI*2;
 // 骨：0 骨盆 1 胸 2 頭 3 左上臂 4 左前臂 5 右上臂 6 右前臂 7 左大腿 8 左小腿 9 右大腿 10 右小腿 11 左腳 12 右腳 13 左手 14 右手
 const PAR=[-1,0,1,1,3,1,5,0,7,0,9,8,10,4,6],J=[[0,.9,0],[0,1.02,0],[0,1.42,0],[-.18,1.355,0],[-.2,1.1,0],[.18,1.355,0],[.2,1.1,0],[-.095,.88,0],[-.1,.48,0],[.095,.88,0],[.1,.48,0],[-.1,.09,0],[.1,.09,0],[-.21,.87,0],[.21,.87,0]];
@@ -67,6 +68,7 @@ const HEAD=`uniform sampler2D uBn;attribute vec2 aB;attribute float aW,aP;attrib
 mat4 crM(float cl,float ph,float b){float f=ph*32.;float f0=floor(f),k=f-f0;int r0=int(cl)*32+int(mod(f0,32.)),r1=int(cl)*32+int(mod(f0+1.,32.)),x=int(b)*3;
  vec4 a=mix(texelFetch(uBn,ivec2(x,r0),0),texelFetch(uBn,ivec2(x,r1),0),k),c=mix(texelFetch(uBn,ivec2(x+1,r0),0),texelFetch(uBn,ivec2(x+1,r1),0),k),d=mix(texelFetch(uBn,ivec2(x+2,r0),0),texelFetch(uBn,ivec2(x+2,r1),0),k);return mat4(a,c,d,vec4(0.,0.,0.,1.));}
 vec3 crQ(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
+uniform float uUS;
 float crH(float n){return fract(sin(n*12.9898)*43758.5453);}
 ${CRSEA}`;
 const NRM=`
@@ -81,6 +83,7 @@ const POS=`
  vec3 pL=position;bool hide=(aP>3.5&&aP<4.5&&!hm)||(aP>5.5&&aP<6.5&&!vs)||(aP>6.5&&aP<7.5&&(hm||crH(sd+3.)>.6));
  vec3 transformed=(vec4(pL,1.)*bm).xyz;float sc=.955+.1*crH(sd+1.);vec3 pI=iP.xyz;if(mod(floor(fl/8.),2.)>=1.)pI.y+=crSea(pI.xz);transformed=hide?pI:pI+crQ(iQ,transformed*sc)*iP.w;vCP=position;
  vec3 k1=wh?vec3(.36,.35,.31):mix(vec3(.075,.08,.045),vec3(.12,.105,.062),crH(sd+2.)),cc=k1;
+ if(uUS>.5){float jr=floor(crH(sd+9.)*7.);k1=mix(vec3(.030,.040,.070),vec3(.050,.062,.095),crH(sd+2.));if(uUS>1.5&&aP<2.5)k1=jr<1.?vec3(.42,.30,.02):jr<2.?vec3(.04,.20,.06):jr<3.?vec3(.16,.05,.28):jr<4.?vec3(.34,.03,.02):jr<5.?vec3(.03,.09,.36):jr<6.?vec3(.40,.40,.38):vec3(.12,.07,.035);cc=k1;}
  if(aP<.5)cc=mix(vec3(.42,.25,.163),vec3(.3,.163,.1),crH(sd+5.));else if(aP<1.5)cc=k1;else if(aP<2.5)cc=k1*.88;else if(aP<3.5)cc=vec3(.045,.032,.024);else if(aP<4.5)cc=vec3(.05,.058,.04);else if(aP<5.5)cc=vec3(.14,.12,.08);else if(aP<6.5)cc=vec3(.16,.145,.095);else if(aP<7.5)cc=k1*.8;else if(aP<8.5)cc=vec3(.018,.015,.013);else cc=vec3(.07,.042,.022);
  cc*=mix(1.,.5,wet*step(.5,aP));vCC=cc;vCW=vec2(wet,oil);float ck=iA.z>.5?cB:cA;vCF=vec4(aP,sd,(ck==2.||ck==6.||ck==7.||ck==8.||ck==9.||ck==15.||ck==16.)?1.:0.,(hm?1.:0.)+(vs?2.:0.));`;
 // 片段：靜止姿勢座標 vCP 上直接畫五官、縫線、口袋、皺褶（l：0 特寫＝全部＋凹凸、1 近＝五官＋縫線、2 以上＝只有底色）

@@ -1,6 +1,7 @@
 // v0.58 戰役「攔截來襲機群」：放著不管會輸、會打的電腦飛行員各難度勝率、重來、接著玩、畫面
 const {open}=require('./lib');let bad=0;const ck=(n,ok,x)=>{if(!ok)bad++;console.log(ok?'通過':'失敗',n,x===undefined?'':JSON.stringify(x))};const N=+(process.env.N||3);
 (async()=>{const {b,p,errs}=await open({viewport:{width:+process.env.W||844,height:+process.env.H||390},hasTouch:true,isMobile:true});await p.waitForFunction(()=>window.__G&&__G.CAMP&&__G.PARTS&&__G.ENE.su27.src,null,{timeout:90000});
+ await p.evaluate(()=>{__G.SINKCIN.mode='off'});   // v0.69 起航母失守會先播沉沒（由 shipsink.js 測），這裡關掉
  await p.evaluate(()=>{const G=__G,P=G.P,M=G.M,CB=G.CB,L=G.LOCK,V=P.pos.constructor;G.SLO.on=false;const aim=v=>P.aim.copy(v).normalize();
   function evade(){const inc=CB.msl.filter(m=>m.alive&&m.orig.isP&&m.tgt===m.orig&&!m.lost);if(!inc.length)return false;const m=inc.sort((a,b)=>a.pos.distanceTo(P.pos)-b.pos.distanceTo(P.pos))[0],d=m.pos.distanceTo(P.pos),los=m.pos.clone().sub(P.pos).normalize(),s=new V(-los.z,0,los.x);if(s.dot(P.vel)<0)s.negate();aim(s.add(new V(0,P.pos.y>400?-.25:.15,0)));P.thr=1;if(d<2600&&(P._fc=(P._fc||0)-.1)<=0){G.countermeasure();P._fc=.6}return true}
   window.__fly=(d,smart,skill)=>{M.diff=d;G.start('raid');M.paused=true;let t=0;const S=G.CAMP.S;while(t<620&&!M.over){if(P.state==='fly'){if(smart){if(!(skill>.5&&evade())){const w=G.wpNow(),T=CB.ene.filter(e=>e.alive&&e.raid!==2).sort((a,b)=>(b.raid||0)-(a.raid||0)||a.pos.distanceTo(P.pos)-b.pos.distanceTo(P.pos))[0];
