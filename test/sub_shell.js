@@ -1,0 +1,30 @@
+// 潛艇灰模外殼：不帶參數不載入、按鍵不重疊、暫停／離開／重來、既有存檔不變、離開後原本的關卡照常、畫面中斷後重載
+const {open}=require('./lib'),fs=require('fs'),path=require('path');let bad=0;const ck=(n,ok,x)=>{if(!ok)bad++;console.log(ok?'通過':'失敗',n,x===undefined?'':JSON.stringify(x))};
+const ready=p=>p.waitForFunction(()=>window.__SUB&&window.__G&&__G.PARTS&&__G.MDL.done('cv'),null,{timeout:200000});
+(async()=>{ck('掛勾 ≤3 KB',fs.statSync(path.join(__dirname,'../tools/ui/sub.js')).size<=3000,fs.statSync(path.join(__dirname,'../tools/ui/sub.js')).size);
+ {const {b,p,errs}=await open({viewport:{width:844,height:390}});const rq=[];p.on('request',r=>{if(/\/sub\//.test(r.url()))rq.push(r.url())});await p.evaluate(()=>sessionStorage.setItem('skyhawk_resume',JSON.stringify({m:'sub',cp:0,d:0,t:0,at:Date.now()})));await p.reload();await p.waitForFunction(()=>window.__G&&__G.PARTS&&__G.HOM,null,{timeout:200000});await p.waitForTimeout(2500);
+  ck('不帶參數：不請求 sub/、中斷後重載留在首頁',!rq.length&&await p.evaluate(()=>__G.M.mode==='menu'&&!window.__SUB&&document.getElementById('menu').style.display!=='none'&&!!document.getElementById('mNext').offsetParent),rq);ck('不帶參數沒有錯誤',!errs.length,errs);await b.close()}
+ for(const [w,h] of [[667,375],[844,390],[1024,768]]){const {b,p,errs}=await open({viewport:{width:w,height:h},hasTouch:true,isMobile:true},'index.html?sub=1');await ready(p);await p.evaluate(()=>{__G.LOOK.auto=false;__G.setLook(0)});await p.waitForTimeout(600);
+  ck(w+' 開始頁按鈕看得到',await p.evaluate(()=>[...document.querySelectorAll('#subP button')].every(e=>{const r=e.getBoundingClientRect();return r.height>=44&&r.bottom<=innerHeight&&r.top>=0})));
+  const sv=()=>p.evaluate(()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k!=='skyhawk_sub')o[k]=localStorage.getItem(k)}return o});
+  await p.evaluate(()=>{localStorage.setItem('skyhawk_run','{"keep":1}');__G.HOM.star&&0;__SUB.leave();localStorage.setItem('skyhawk_stats',JSON.stringify(__G.ST))});const s0=await sv();
+  await p.tap('#subP .go');await p.waitForTimeout(700);const st={};
+  const lay=()=>p.evaluate(()=>{const L=[...document.querySelectorAll('#sub .b')].filter(e=>e.offsetParent!==null&&getComputedStyle(e).display!=='none').map(e=>{const r=e.getBoundingClientRect();return[e.textContent,r.left,r.top,r.right,r.bottom]}),o=[];for(let i=0;i<L.length;i++){const a=L[i];if(a[3]-a[1]<44||a[4]-a[2]<44)o.push('小 '+a[0]);if(a[1]<0||a[2]<0||a[3]>innerWidth||a[4]>innerHeight)o.push('出界 '+a[0]);for(let j=i+1;j<L.length;j++){const b=L[j];if(a[1]<b[3]&&b[1]<a[3]&&a[2]<b[4]&&b[2]<a[4])o.push(a[0]+'×'+b[0])}}
+   const fly=[...document.querySelectorAll('body>.btn,#thr,#col,#stickBase')].filter(e=>e.offsetParent!==null&&getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden').map(e=>e.id);return{n:L.length,o,fly}});
+  st.down=await lay();await p.tap('#sub .b:text("升鏡")');await p.waitForFunction(()=>__SUB.G.S.up,null,{timeout:20000});st.up=await lay();await p.tap('#sub .b:text("收鏡")');await p.evaluate(()=>{__SUB.I.z=60;__SUB.G.S.susp=100;for(let i=0;i<30;i++)__SUB.tick(1/30)});st.esc=await lay();
+  for(const k in st)ck(w+' '+k+'：9 個鍵（另加選單）、不重疊、沒有飛行按鍵',st[k].n===10&&!st[k].o.length&&!st[k].fly.length,st[k]);
+  // 舵與車速真的有作用
+  const h0=await p.evaluate(()=>{const U=__SUB;U.I.thr='m';U.I.r=1;const a=U.G.S.h;for(let i=0;i<60;i++)U.tick(1/30);U.I.r=0;return[a,U.G.S.h]});ck(w+' 右舵往右轉',h0[1]>h0[0]+.05,h0);
+  // 暫停、繼續、重來、離開
+  await p.tap('#sub .b:text("選單")');await p.waitForTimeout(300);const t1=await p.evaluate(()=>__SUB.G.t);await p.waitForTimeout(500);ck(w+' 暫停會停',await p.evaluate(t=>__SUB.G.t===t&&__G.M.paused&&!!document.getElementById('mResume').offsetParent,t1));await p.tap('#mResume');await p.waitForTimeout(900);ck(w+' 繼續會動',await p.evaluate(t=>__SUB.G.t>t,t1));
+  await p.evaluate(()=>{Object.defineProperty(document,'hidden',{get:()=>window.__hid||false,configurable:true});window.__hid=true;document.dispatchEvent(new Event('visibilitychange'));window.__hid=false;document.dispatchEvent(new Event('visibilitychange'))});ck(w+' 切背景回來是暫停',await p.evaluate(()=>__G.M.paused&&__G.M.mode==='sub'));
+  await p.tap('#mRetry');await p.waitForTimeout(500);ck(w+' 重新開始',await p.evaluate(()=>__G.M.mode==='sub'&&!__G.M.paused&&__SUB.G.t<3));
+  // 輸了：有原因、能重來
+  await p.evaluate(()=>{__SUB.G.S.hp=1;const G=__SUB.G;G.alarm=0;G.S.z=60;G.drops.push({x:G.S.x,y:G.S.y,z:60,t0:G.t,t:G.t,g:999});for(let i=0;i<240;i++)__SUB.tick(1/30)});await p.waitForTimeout(400);
+  const r=await p.evaluate(()=>({t:document.getElementById('rTitle').innerText,b:document.getElementById('rBody').innerText.replace(/\s+/g,' '),f:['rMenu','rRetry'].every(i=>{const q=document.getElementById(i).getBoundingClientRect();return q.height>40&&q.bottom<=innerHeight+1})}));ck(w+' 輸了的結算',/失敗/.test(r.t)&&/炸沉/.test(r.b)&&r.f&&!/undefined|NaN/.test(r.b),r);
+  await p.tap('#rRetry');await p.waitForTimeout(500);ck(w+' 輸了能再打一次',await p.evaluate(()=>__G.M.mode==='sub'&&!__G.M.over&&__SUB.G.t<3&&document.getElementById('result').style.display==='none'));
+  await p.tap('#sub .b:text("選單")');await p.tap('#mHome');await p.waitForTimeout(700);const s1=await sv();ck(w+' 離開後既有存檔不變',JSON.stringify(s0)===JSON.stringify(s1),Object.keys(s1).filter(k=>s0[k]!==s1[k]).map(k=>[k,s0[k],s1[k]]));
+  const m=await p.evaluate(()=>({mode:__G.M.mode,sea:__SEA.userData.mesh.visible,sky:__SKY.visible,bg:__G.scene.background,cls:document.body.className}));ck(w+' 離開後畫面還原',m.mode==='menu'&&m.sea&&m.sky&&m.bg===null&&!/submode/.test(m.cls),m);
+  if(w===844){const q=await p.evaluate(async()=>{document.getElementById('mCv').click();await new Promise(r=>setTimeout(r,300));__G.M.paused=true;__G.run(3);const S=__G.YM.cvs[0];return{ms:__G.M.ms&&__G.M.ms.id,vis:S.root.visible,z:Math.round(S.pos.z),st:__G.P.state,plane:__G.plane.visible,on:__G.YM.on,alive:S.alive,roll:S.roll}});ck('離開後「擊沉翔鶴」照常',q.ms==='cv'&&q.vis&&q.on&&q.alive&&q.plane&&q.st==='fly'&&Math.abs(q.z-17500)<300,q);await p.waitForTimeout(500);await p.screenshot({path:'/tmp/sub_after_cv.png'})}
+  ck(w+' 沒有錯誤',!errs.length,errs);await b.close()}
+ console.log(bad?'有 '+bad+' 項失敗':'全部通過');process.exit(bad?1:0)})().catch(e=>{console.error(e);process.exit(1)});

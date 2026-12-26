@@ -4,7 +4,7 @@ export const DT=.1,VT=23.7,TV=11,SP={s:1.03,m:2.57,f:4.63};
 export const C={start:[1500,1700],lat:[450,750],zig:.35,aimUp:10,aimDn:1,look1:3,look2:8,near:800,quiet:2.5,deepQ:3,fire:6,runQ:5,
   errK:.5,shallow:26,shEnd:20,deep:50,deepAim:80,deepR:1300,deepA:[45,135],minR:400,tubes:6,reload:60,
   ddV:17,sonar:{s:200,m:600,f:1500},cut:150,err:15,loud:3.2,row:35,rows:2,rounds:3,nCh:5,gap:25,sink:4,dmg:[35,15],deepMul:2,lose:25,hp:100,
-  acc:.12,turn:3,vz:1.5,tEnd:480,slow:.55,half:128,ddHalf:59,decoys:2,decT:12,decCd:5,win:20,ddMax:1,cd:20,cdLone:10,errLone:10,ff:4};
+  acc:.12,turn:3,vz:1.5,tEnd:480,slow:.55,half:128,ddHalf:59,decoys:2,decT:12,decCd:5,win:20,ddMax:1,cd:20,cdLone:10,errLone:10,ff:4,ffE:2.5};
 export function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const cl=(x,a,b)=>x<a?a:x>b?b:x,wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
 // 射擊解：目標等速直航時，魚雷要跑多久、往哪裡、從什麼角度撞上
@@ -30,7 +30,8 @@ export function create(o={}){const c=Object.assign({},C,o.K||{}),L=!!o.legacy,se
   const tgtOf=()=>S.tgt&&D[S.tgt-1].alive&&G.dds<c.ddMax?D[S.tgt-1]:T;
   const ddHead=d=>({x:d.x,y:d.y,h:d.h,v:d.v});
   const raise=(why,f)=>{G.alarm=G.t;D.forEach(d=>{if(!d.alive)return;d.mode='rush';d.est=f()});ev('alarm',{why})};
-  G.fast=()=>!S.up&&G.alarm<0&&G.near>c.near&&G.torps.some(p=>!p.done);
+  // 快轉倍率：收鏡、沒警報、附近沒敵艦、有魚雷在跑＝4 倍；逃脫中沒有敵艦在攻擊、都在 700 公尺外、沒有炸彈在沉＝2.5 倍；其他＝1
+  G.fast=()=>S.up||!G.t?1:G.alarm<0?(G.near>c.near&&G.torps.some(p=>!p.done)?c.ff:1):S.z>40&&G.near>700&&!D.some(d=>d.mode==='attack')&&!G.drops.some(q=>!q.done)?c.ffE:1;
   G.info=()=>{const X=tgtOf(),Q=X===T?T:ddHead(X),s=solve(S,Q);s.dd=X!==T;s.deepOK=!s.dd&&S.aim>=c.deepAim&&s.run<=c.deepR&&s.run>=c.minR&&s.ang>=c.deepA[0]&&s.ang<=c.deepA[1];s.near=c.minR>=s.run;return s};
   G.step=inp=>{if(G.over)return;G.t+=DT;const t=G.t;
     // ---- 目標 ----
@@ -86,7 +87,7 @@ export function create(o={}){const c=Object.assign({},C,o.K||{}),L=!!o.legacy,se
         G.alarm=-1;G.re++;S.susp=40;T.al=0;G.lp=null;D.forEach(d=>{if(!d.alive)return;d.mode='esc';d.vv=0;d.dec=null;if(L)d.h=0;d.rounds=Math.max(d.rounds,1)});ev('clear')}}
     else if(!L)for(const d of D){if(!d.alive){d.v*=.98;continue}   // 護航：守在目標左右 1,300 公尺
       const gx=T.x-Math.sin(T.h)*d.s*1300-d.x,gy=T.y+Math.cos(T.h)*d.s*1300-d.y,vx=T.v*Math.cos(T.h)+gx*.05,vy=T.v*Math.sin(T.h)+gy*.05,v=Math.hypot(vx,vy),w=Math.min(v,c.ddV);d.h+=cl(wrap(Math.atan2(vy,vx)-d.h),-.05*DT,.05*DT);d.v=w;d.x+=w*Math.cos(d.h)*DT;d.y+=w*Math.sin(d.h)*DT}
-    G.wall+=DT/(G.fast()?c.ff:1);
+    G.wall+=DT/G.fast();
     if(T.x>4200&&G.dead<0)G.over='目標駛離';else if(t>=c.tEnd)G.over=G.dead>=0?'逾時':'目標駛離'};
   G.result=()=>({win:G.over==='勝',msg:G.over,t:G.t,wall:G.wall,shots:G.shots,deepHits:G.deepHits,preFound:G.preFound,tFire:G.tFire,hp:S.hp,rw:!!G.re,dds:G.dds,redraw,escT:G.escT,
     star:G.over==='勝'?[true,!G.preFound,G.shots<=3]:[false,false,false],stars:G.over==='勝'?1+(!G.preFound)+(G.shots<=3):0});
