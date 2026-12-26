@@ -4,7 +4,7 @@ export const DT=.1,VT=23.7,TV=11,SP={s:1.03,m:2.57,f:4.63};
 export const C={start:[1500,1700],lat:[450,750],zig:.35,aimUp:10,aimDn:1,look1:3,look2:8,near:800,quiet:2.5,deepQ:3,fire:6,runQ:5,
   errK:.5,shallow:26,shEnd:20,deep:50,deepAim:80,deepR:1300,deepA:[45,135],minR:400,tubes:6,reload:60,
   ddV:17,sonar:{s:200,m:600,f:1500},cut:150,err:15,loud:3.2,row:35,rows:2,rounds:3,nCh:5,gap:25,sink:4,dmg:[35,15],deepMul:2,lose:25,hp:100,
-  acc:.12,turn:3,vz:1.5,tEnd:480,slow:.55,half:128,ddHalf:59,decoys:2,decT:12,decCd:5,win:20,ddMax:1,cd:20,cdLone:10,errLone:10,ff:4,ffE:2.5};
+  acc:.12,turn:3,vz:1.5,tEnd:480,slow:.55,slowB:.38,half:128,ddHalf:59,decoys:2,decT:12,decCd:5,win:20,ddMax:1,cd:20,cdLone:10,errLone:10,ff:4,ffE:2.5};
 export function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const cl=(x,a,b)=>x<a?a:x>b?b:x,wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
 // 射擊解：目標等速直航時，魚雷要跑多久、往哪裡、從什麼角度撞上
@@ -35,9 +35,9 @@ export function create(o={}){const c=Object.assign({},C,o.K||{}),L=!!o.legacy,se
   G.info=()=>{const X=tgtOf(),Q=X===T?T:ddHead(X),s=solve(S,Q);s.dd=X!==T;s.deepOK=!s.dd&&S.aim>=c.deepAim&&s.run<=c.deepR&&s.run>=c.minR&&s.ang>=c.deepA[0]&&s.ang<=c.deepA[1];s.near=c.minR>=s.run;return s};
   G.step=inp=>{if(G.over)return;G.t+=DT;const t=G.t;
     // ---- 目標 ----
-    if(t>T.next){T.next=t+U(Rn,70,100);T.crs=U(Rn,-c.zig,c.zig)}
-    if(G.alarm>=0&&!T.al){T.al=1;T.crs=T.h+(U(Re,0,1)<.5?-1:1)*1.0;T.next=t+60}
-    nav(T,DT);if(T.hp<=0)T.v*=Math.exp(-.05*DT);else T.v+=(TV*(T.hp>85?1:c.slow)-T.v)*.05*DT;T.x+=T.v*Math.cos(T.h)*DT;T.y+=T.v*Math.sin(T.h)*DT;T.turning=Math.abs(wrap(T.crs-T.h))>.02;
+    if(t>T.next){T.next=t+U(Rn,70,100);T.crs=U(Rn,-c.zig,c.zig);if(T.stern)T.crs=T.h}
+    if(G.alarm>=0&&!T.al){T.al=1;T.crs=T.h+(U(Re,0,1)<.5?-1:1)*1.0;T.next=t+60;if(T.stern)T.crs=T.h}
+    nav(T,DT);if(T.hp<=0)T.v*=Math.exp(-.05*DT);else T.v+=(TV*(T.hp>85?1:T.bow?c.slowB:c.slow)-T.v)*.05*DT;T.x+=T.v*Math.cos(T.h)*DT;T.y+=T.v*Math.sin(T.h)*DT;T.turning=Math.abs(wrap(T.crs-T.h))>.02;
     const I=G.info(),near=G.near=Math.min(...D.map(d=>d.alive?Math.hypot(d.x-S.x,d.y-S.y):1e9));
     const A=(typeof inp==='function'?inp({t,S,T,D,rg:I.rg,run:I.run,ang:I.ang,deepOK:I.deepOK,near,alarm:G.alarm,shots:G.shots,torps:G.torps,c,drops:G.drops,G},Rb):inp)||{};
     // ---- 潛艇 ----
@@ -60,7 +60,7 @@ export function create(o={}){const c=Object.assign({},C,o.K||{}),L=!!o.legacy,se
     for(const p of G.torps){if(p.done)continue;p.x+=VT*Math.cos(p.dir)*DT;p.y+=VT*Math.sin(p.dir)*DT;const X=p.dd?D[p.dd-1]:T,ch=Math.cos(X.h),sh=Math.sin(X.h),lx=(p.x-X.x)*ch+(p.y-X.y)*sh,ly=-(p.x-X.x)*sh+(p.y-X.y)*ch;
       if(p.ly!==undefined&&p.ly*ly<=0&&Math.abs(ly)<60){p.done=1;const at=lx+p.off,sd=p.ly>0?1:-1;
         if(p.dd){if(Math.abs(at)<c.ddHalf&&X.alive&&G.dds<c.ddMax){p.hit=1;X.alive=false;X.mode='sunk';X.cutP=null;G.dds++;const o=D.find(q=>q.alive);if(o)o.rounds+=X.rounds;X.rounds=0;ev('ddsunk',{i:X.i,at,sd})}else ev('miss',{dd:1})}
-        else if(Math.abs(at)<c.half){if(p.deep){if(p.ok){T.hp-=c.deep;G.deepHits++;p.hit=1;T.hits.push({deep:1,at,sd});ev('hit',{deep:1,at,sd,p})}else ev('under',{at})}else{T.hp-=Math.abs(at)<55?c.shallow:c.shEnd;p.hit=1;T.hits.push({deep:0,at,sd});ev('hit',{deep:0,at,sd,p})}}else ev('miss',{at});
+        else if(Math.abs(at)<c.half){if(p.deep){if(p.ok){T.hp-=c.deep;G.deepHits++;p.hit=1;T.hits.push({deep:1,at,sd});ev('hit',{deep:1,at,sd,p})}else ev('under',{at})}else{T.hp-=Math.abs(at)<55?c.shallow:c.shEnd;p.hit=1;T.hits.push({deep:0,at,sd});if(!L){if(at>=55)T.bow=1;if(at<=-55){T.stern=1;T.crs=T.h}}ev('hit',{deep:0,at,sd,p})}}else ev('miss',{at});
         if(p.hit){if(G.hitT<0)G.hitT=t;if(G.alarm<0)raise('hit',()=>[p.x0+U(Re,-120,120),p.y0+U(Re,-120,120)])}
         if(p.hit&&T.hp<=0&&G.dead<0){G.dead=t;ev('doomed')}}
       p.ly=ly;if(t-p.t0>170){p.done=1;ev('miss',{far:1})}}
