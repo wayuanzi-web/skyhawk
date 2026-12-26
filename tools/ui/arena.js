@@ -47,8 +47,7 @@ const ARN={S:null,
   kill(e){const l=this.lv('leech');if(l)P.hp=Math.min(100,P.hp+5*l);if(e.ace){CB.kb+=600;say('擊落王牌！',2.5)}},
   hud(c,k){const s=this.S;if(!s)return;const n=s.E.filter(e=>e.alive).length+(s.q?s.q.length:0),U=this.U.filter(u=>this.lv(u[0])),w=250*k,x=W/2-w/2,y=H-27*k,m=y+10.5*k;c.save();c.shadowBlur=0;c.fillStyle='rgba(0,0,0,.42)';c.fillRect(x,y,w,21*k);c.font=`bold ${12.5*k}px sans-serif`;c.textBaseline='middle';c.textAlign='left';c.fillStyle='#ffe08a';
     c.fillText('第 '+(s.w+(s.on||!s.w?1:0))+(s.clear?' 波（無盡）':'／10 波')+'　'+(s.on?'敵機 '+n:'準備中'),x+7*k,m);c.textAlign='right';c.fillStyle='#9ad8ff';c.fillText((s.sh?'護罩'+s.sh+'　':'')+'強化 '+U.reduce((a,u)=>a+this.lv(u[0]),0),x+w-7*k,m);c.restore()},
-  result(rec,sm,sc,stk){const s=this.S,mm=(M.t/60|0)+' 分 '+(M.t%60|0)+' 秒';$('rBody').className='';$('rTitle').innerHTML=(s.clear?'10 波全部擊退！':'狂暴空戰　倒在第 '+(s.w+1)+' 波')+(rec?' <span class="rec">新紀錄！</span>':'');
-    $('rBody').innerHTML=(M.why&&P.state==='dead'?M.why+'　':'')+'清空 '+s.w+' 波（最多 '+(sm.wv||0)+'）　時間 '+mm+'<br>擊落 '+killTxt()+'<br>分數 <b style="color:var(--amb2)">'+sc+'</b><span style="color:var(--dim);font-size:13px">（最高 '+sm.best+'）</span>'+stk+(this.txt()?'<br><span style="font-size:13px;color:var(--dim)">強化：'+this.txt()+'</span>':'');$('rRetry').textContent='再打一次'}};
+  result(rec,sm,sc,stk){const s=this.S,mm=(M.t/60|0)+' 分 '+(M.t%60|0)+' 秒';HOM.show({win:s.clear?1:-1,t:s.clear?'10 波全部擊退':'倒在第 '+(s.w+1)+' 波',rec,sc,best:sm.best,why:M.why&&P.state==='dead'?M.why:'',hint:this.txt()?'強化：'+this.txt():'',st:'清空 '+s.w+' 波（最多 '+(sm.wv||0)+'）　時間 '+mm+'　擊落 '+killTxt()+stk,btn:'再打一次'})}};
 $('arnR').onclick=()=>ARN.reroll();
 const ARNd=(x,msl)=>M.arena?ARN.dmg(x,msl):x;
 // ---------- 軍階：每局結算給經驗；升階只解鎖外觀與狂暴的小便利，關卡全部開放 ----------
@@ -80,7 +79,7 @@ const RNK={R:[['飛行學員',0],['少尉',150,'塗裝「深海藍」','navy'],[
     pa.needsUpdate=ca.needsUpdate=true}};
 $('mRank').onclick=()=>RNK.open();$('rkC').onclick=()=>{$('rank').style.display='none'};
 RNK.seed();
-{const h=showResult;showResult=function(win){const k=stKey(),st=RNK.stars();if(M.arena&&ARN.S)win=!!ARN.S.clear;const r=h.call(this,win);$('arnP').style.display='none';const g=RNK.add(RNK.gain(k,!!win,cbScore(),RNK.stars()-st));if(g.x)$('rBody').insertAdjacentHTML('beforeend','<div class="rk">'+RNK.html(g)+'</div>');if(g.b>g.a)MUS.win(true);return r}}
+{const h=showResult;showResult=function(win){const k=stKey(),st=RNK.stars();if(M.arena&&ARN.S)win=!!ARN.S.clear;const r=h.call(this,win);$('arnP').style.display='none';const g=RNK.add(RNK.gain(k,!!win,cbScore(),RNK.stars()-st));if(g.x)$('rRk').innerHTML='<div class="rk">'+RNK.html(g)+'</div>';if(g.b>g.a)MUS.win(true);return r}}
 {const h=openMenu;openMenu=function(){const r=h.apply(this,arguments);RNK.draw();return r}}
 {const h=start;start=function(){$('arnP').style.display='none';const r=h.apply(this,arguments);RNK.paint();return r}}
 {const n=setInterval(()=>{RNK.paint();if(RNK.mat.length)clearInterval(n)},700)}

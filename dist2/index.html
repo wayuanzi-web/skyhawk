@@ -90,6 +90,25 @@ h1{margin:0 0 4px;font-size:30px;letter-spacing:6px;color:var(--ink);font-weight
 .card.sea{min-height:62px;background:linear-gradient(160deg,rgba(24,44,62,.94),rgba(12,18,26,.95));border-color:rgba(130,190,240,.5)}.card.sea::before{background:#6cc8ff;opacity:1}.card.sea .k{color:#9ad8ff}
 #hz{position:fixed;left:calc(54px + var(--sl));bottom:calc(56px + var(--sb));display:none;gap:0;align-items:center}#hz span{font-size:11px;color:#d8f0ff;width:28px;line-height:1.25;text-shadow:0 1px 2px #000}#hz .btn:not(:last-child){border-right-width:0}#hz .btn:nth-of-type(1){border-radius:6px 0 0 6px}#hz .btn:nth-of-type(2){border-radius:0}#hz .btn:nth-of-type(3){border-radius:0 6px 6px 0}#hz .btn{position:static;width:50px;min-width:50px;height:44px;padding:0;font-size:13px;border-color:#7ac8ff;color:#d8f0ff}body.inmenu #hz{visibility:hidden}
 #bHpn{right:calc(190px + var(--sr));bottom:calc(140px + var(--sb));width:70px;height:44px;border-color:#7ac8ff;color:#d8f0ff;font-size:13px;display:none}   /* 擊沉大和：沒有敵機可換，魚叉取代「換目標」的位置 */.card.big .t{font-size:24px}
+/* v0.70 首頁：左邊留給 3D 畫面，右邊是選單 */
+#menu{background:linear-gradient(90deg,rgba(6,9,10,.62) 0%,rgba(6,9,10,.08) 34%,rgba(6,9,10,.28) 47%,rgba(6,9,10,.8) 62%,rgba(6,9,10,.86) 100%),linear-gradient(0deg,rgba(6,9,10,.8) 0%,rgba(6,9,10,0) 42%)}#menu::before,#result::before{display:none}#hFade{position:absolute;inset:0;background:#070a0b;opacity:0;pointer-events:none}
+#menu .home{grid-template-columns:minmax(0,45%) minmax(0,1fr);gap:6px 22px}#menu .hL{justify-content:flex-start;z-index:1}#menu .hR{z-index:1}.hSp{flex:1;min-height:10px}#menu .logo{margin:2px 0 0;text-shadow:0 2px 14px rgba(0,0,0,.55)}#menu .logoE{text-shadow:0 1px 8px rgba(0,0,0,.7)}
+#menu .diff{max-width:none;margin-bottom:8px}#menu.fresh .diff{display:none}#menu .diff .mb{background:rgba(14,18,17,.72);min-height:40px;padding:6px 8px}#menu .diff .mb.sel{background:linear-gradient(180deg,#6f8236,#4a5824)}#menu .hLinks{margin-top:8px;max-width:380px}#menu .hLinks .mb{flex:1 1 auto;min-height:40px;padding:8px 10px;background:rgba(14,18,17,.66);border-color:var(--ln);color:var(--ink)}#menu #mRank{flex:1 1 46%;color:var(--amb2)}#menu #mView{flex:1 1 auto}
+#menu .cards{grid-template-columns:repeat(6,1fr);gap:8px}#menu .cards .card{grid-column:span 3;min-height:74px;justify-content:center;padding:9px 12px 9px 15px}#menu .cards .card .t{font-size:19px;letter-spacing:2px}#menu .cards .card .d{font-size:12.5px;color:#c4baa0;white-space:normal}
+#menu .cards .nxt{grid-column:span 4;min-height:112px;padding-right:84px;background:linear-gradient(100deg,rgba(232,162,58,.95),rgba(184,112,28,.93));border-color:#ffd690;color:#1a1306}#menu .cards .nxt::before{display:none}#menu .nxt .k{font:700 12.5px system-ui,sans-serif;letter-spacing:1px;color:#3a2606}#menu .cards .nxt .t{font-size:clamp(21px,3.1vw,27px);line-height:1.15}#menu .cards .nxt .d{color:#3a2606;font-size:12.5px;line-height:1.35}.nxt .go{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:17px;font-weight:900;letter-spacing:3px;padding-left:14px;border-left:1px solid rgba(26,19,6,.35)}
+#menu #mCamp{grid-column:span 2}#menu .cards .sm{grid-column:span 2;min-height:44px;padding:6px 8px;align-items:center}#menu .cards .sm .t{font-size:14.5px;letter-spacing:1px;font-weight:700}#menu .cards .sm::before{display:none}
+#menu.cont #mCont{margin-bottom:8px;background:linear-gradient(160deg,rgba(40,48,42,.95),rgba(18,22,20,.95))}@media(max-height:380px){#menu .cards .nxt{min-height:96px}#menu .cards .card{min-height:64px}#menu .cards .sm{min-height:42px}#menu.cont .cards .nxt{min-height:80px}#menu.cont .cards .card:not(.nxt):not(.sm){min-height:52px}}#menu.cont .cards .sm{min-height:40px}
+#menu.pz .logo,#menu.pz .logoE,#menu.pz .foot{visibility:hidden}#menu.pz{background:linear-gradient(90deg,rgba(6,9,10,.55),rgba(6,9,10,.55) 40%,rgba(6,9,10,.86) 60%)}#menu.cont .nxt .d{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#fresh .card.big{background:linear-gradient(100deg,rgba(232,162,58,.95),rgba(184,112,28,.93));border-color:#ffd690;color:#1a1306}#fresh .card.big .d{color:#3a2606}#fresh .card.big::before,#fresh .k,#fresh .ico{display:none}#fresh .card.big{justify-content:center}
+.st3{color:var(--amb2);letter-spacing:1px}.st3 i{font-style:normal;opacity:.3}.ver{margin-left:8px;opacity:.8}
+/* 結算：上面是畫面與標題，下面是一張面板 */
+#result{flex-direction:column;justify-content:space-between;align-items:stretch;background:linear-gradient(180deg,rgba(6,9,10,.5) 0%,rgba(6,9,10,0) 26%,rgba(6,9,10,.2) 40%,rgba(6,9,10,.86) 100%)}
+.rTop{display:flex;align-items:center;gap:20px;padding:calc(14px + var(--st)) calc(24px + var(--sr)) 0 calc(24px + var(--sl))}.rTop h1{margin:0;font-size:clamp(28px,5vw,42px);letter-spacing:4px;line-height:1.15;text-shadow:0 2px 14px rgba(0,0,0,.6)}#result.win h1{color:var(--amb2)}#result.lose h1{color:#ff9a80}.rTop .rec{margin-left:10px}
+#rStar b{display:inline-block;font-size:clamp(30px,5vw,42px);line-height:1;color:rgba(233,227,207,.28);text-shadow:0 2px 10px rgba(0,0,0,.5)}#rStar b.on{color:var(--amb2);animation:stp .42s cubic-bezier(.2,1.4,.4,1) both}@keyframes stp{0%{transform:scale(2.4);opacity:0}100%{transform:none;opacity:1}}@media(prefers-reduced-motion:reduce){#rStar b.on{animation:none}}
+.rSheet{margin:0 calc(16px + var(--sr)) calc(12px + var(--sb)) calc(16px + var(--sl));background:rgba(15,20,19,.9);border:1px solid var(--ln);padding:12px 16px 12px;max-height:70vh;display:flex;flex-direction:column;box-sizing:border-box}
+#rBody{min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:6px 22px;align-items:start;font-size:14px;line-height:1.5;color:var(--ink);text-align:left}#rBody p{margin:0 0 6px}#rBody .why{font-weight:700;font-size:15px}#rBody .hint{color:#c4baa0;font-size:13px}.gl{list-style:none;margin:0 0 6px;padding:0}.gl li{color:#b5ab90}.gl li.on{color:var(--ink)}.gl li b{color:var(--amb2)}
+.rS{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 14px;margin:0}.rS dt{font-size:12px;color:#b5ab90}.rS dd{margin:0;font-size:17px;font-weight:800;line-height:1.25;font-variant-numeric:tabular-nums}.rS small{display:block;font-size:11.5px;font-weight:500;color:#b5ab90;line-height:1.3}.rS div:first-child dd{color:var(--amb2);font-size:21px}
+#rBody.ymr{line-height:1.4!important;margin:0!important}#rRk{flex:1;min-width:0;align-self:center}#rRk .rk{margin:0;font-size:12.5px;line-height:1.35}#rRk .rkB{max-width:none}#rBody .why .rec,#rRk .rec{font-size:12px;letter-spacing:1px;padding:1px 8px;margin:0}.rBtn{flex:none;display:flex;justify-content:flex-end;gap:10px;margin-top:10px}.rBtn .mb{min-height:46px}.rBtn #rMenu{background:none}.rBtn .pri{min-width:min(190px,27vw)}.rBtn .mb{white-space:nowrap}
 .foot{grid-column:1/-1;font-size:10.5px;letter-spacing:2px;color:rgba(169,159,132,.6);text-align:center}
 /* 設定 */
 .sheet{position:relative;width:min(760px,94%);max-height:92%;display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(28,34,30,.97),rgba(14,17,16,.98));border:1px solid var(--ln);clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px)}
@@ -198,18 +217,16 @@ body.skon .btn,body.skon #thr,body.skon #thrLbl,body.skon #col,body.skon #stickB
 <div class="btn" id="bHpn">魚叉</div>
 <div id="hz"><span>魚叉瞄準</span><div class="btn">船頭</div><div class="btn on">船身</div><div class="btn">船尾</div></div>
 <div class="btn" id="bView">視角</div>
-<div class="panel" id="menu"><div class="home">
-  <div class="stripe"></div>
+<div class="panel" id="menu"><div id="hFade"></div><div class="home">
+  
   <div class="hL">
-    <div class="tag"><span class="dot"></span>CVN-09 ◆ 第七艦載機聯隊 ◆ <b>機密</b></div>
     <h1 class="logo">怒海雄鷹</h1>
     <div class="logoE">OPERATION&nbsp;SEA&nbsp;HAWK</div>
-    <div class="sub">0.69 ｜ F/A-18E 超級大黃蜂</div>
-    <div class="sl" style="margin-top:12px">作戰難度 / DIFFICULTY</div>
-    <div class="seg diff"><button class="mb sel" data-d="0">簡單</button><button class="mb" data-d="1">普通</button><button class="mb" data-d="2">擬真</button></div>
-    <div class="hLinks"><button class="mb ghost" id="mSet">⚙ 設定</button><button class="mb ghost" id="mTrain2">訓練</button><button class="mb ghost" id="mHelp">說明</button><button class="mb pri" id="mPlt" style="display:none">試玩結果</button><button class="mb ghost" id="mStat">★ 戰績</button><button class="mb ghost" id="mRank"></button><button class="mb ghost" id="mView">◈ 模型庫</button></div>
+    <div class="hSp"></div>
+    <div class="hLinks"><button class="mb ghost" id="mPlt" style="display:none">試玩結果</button><button class="mb ghost" id="mRank"></button><button class="mb ghost" id="mStat">戰績</button><button class="mb ghost" id="mView">模型庫</button><button class="mb ghost" id="mTrain2">訓練</button><button class="mb ghost" id="mHelp">說明</button><button class="mb ghost" id="mSet">設定</button></div>
   </div>
   <div class="hR">
+    <div class="seg diff" role="group" aria-label="難度"><button class="mb sel" data-d="0">簡單</button><button class="mb" data-d="1">普通</button><button class="mb" data-d="2">擬真</button></div>
     <div id="resume" style="display:none">
       <div class="sl">任務暫停 / PAUSED</div>
       <button class="card big" id="mResume"><span class="k">CONTINUE</span><span class="t">繼續任務</span></button>
@@ -218,18 +235,18 @@ body.skon .btn,body.skon #thr,body.skon #thrLbl,body.skon #col,body.skon #stickB
     <div id="mainRows">
       <div id="fresh"><div class="sl">第一次飛行 / FIRST FLIGHT</div><button class="card big hot" id="mTrain"><span class="k">START</span><span class="t">開始訓練</span><span class="d" style="font-size:13.5px">90 秒學會轉彎、鎖定、發射、躲飛彈</span><span class="ico">✈</span></button><button class="mb ghost" id="mSkip">我會飛了，直接選任務</button></div>
       <button class="card" id="mCont" style="display:none"><span class="k">CONTINUE</span><span class="t">接著玩</span><span class="d"></span></button>
-      <div class="sl">選擇任務 / SELECT MISSION</div>
       <div class="cards">
-        <button class="card rage" id="mArena"><span class="k">BERSERK AIR WAR</span><span class="t">狂暴空戰</span><span class="d">武器無限，10 波敵機；每波選一項強化，愈打愈強</span><span class="ico">☠</span></button>
-        <button class="card sea" id="mYamato"><span class="k">ANTI-SHIP</span><span class="t">擊沉大和</span><span class="d">護航航母翔鶴、瑞鶴放零戰迎擊；魚叉打水線讓大和翻覆</span><span class="ico">⚓</span></button>
-        <button class="card hot" id="mCamp"><span class="k">CAMPAIGN</span><span class="t">戰役任務</span><span class="d">七關：攔截、驅逐艦、峽谷、翔鶴…</span><span class="ico">✈</span></button>
-        <button class="card hot" id="mCombat"><span class="k">COMBAT</span><span class="t">實戰演練</span><span class="d">敵機一波波來襲，空戰與對地攻擊</span><span class="ico">✦</span></button>
-        <button class="card" id="mFree"><span class="k">FREE FLIGHT</span><span class="t">自由飛行</span><span class="d">沒有任務壓力，熟悉操控</span><span class="ico">◎</span></button>
-        <button class="card" id="mLand"><span class="k">CARRIER OPS</span><span class="t">著艦練習</span><span class="d">從進場點開始，練習鉤住攔阻索</span><span class="ico">⚓</span></button>
+        <button class="card hot nxt" id="mNext"><span class="k" id="nxK">下一關</span><span class="t" id="nxT">攔截來襲機群</span><span class="d" id="nxD"></span><span class="go">出擊</span></button>
+        <button class="card" id="mCamp"><span class="t">戰役</span><span class="d" id="cpSum">七關</span></button>
+        <button class="card sea" id="mYamato"><span class="t">擊沉大和</span><span class="d" id="hmYam">你打哪裡，它就怎麼沉</span></button>
+        <button class="card rage" id="mArena"><span class="t">狂暴空戰</span><span class="d" id="hmArn">10 波敵機，每波選一項強化</span></button>
+        <button class="card sm" id="mCombat"><span class="t">實戰演練</span></button>
+        <button class="card sm" id="mFree"><span class="t">自由飛行</span></button>
+        <button class="card sm" id="mLand"><span class="t">著艦練習</span></button>
       </div>
     </div>
   </div>
-  <div class="foot">◆ 空戰任務為虛構；二戰艦艇與沉沒過場依史實改編 ◆ 建議橫向遊玩</div>
+  <div class="foot">空戰任務為虛構；二戰艦艇與沉沒過場依史實改編　<span class="ver">0.70 ｜ F/A-18E</span></div>
 </div></div>
 <div class="panel" id="set" style="display:none"><div class="sheet">
   <div class="sheetH"><div><div class="sl">SETTINGS</div><div class="sheetT">設定</div></div><button class="mb pri" id="setBack">完成</button></div>
@@ -280,10 +297,11 @@ body.skon .btn,body.skon #thr,body.skon #thrLbl,body.skon #col,body.skon #stickB
   <div style="border:1px solid var(--ln);padding:5px 8px;margin:0 0 5px"><b style="color:var(--amb2)">指定沉法</b>（照做才有第三顆星）<div id="ybOrd" style="display:flex;flex-wrap:wrap;gap:5px;margin:4px 0"></div><div id="ybOrdT" style="color:var(--amb2)"></div></div>
   <div style="font-size:12.5px;line-height:1.5"><b>目標</b>：大和在南方約 20 km，有 3 艘驅逐艦和 2 艘航母護航。<br><b>魚叉</b>：機頭對準約 1 秒鎖定，左下選船頭、船身或船尾。兩舷平均打反而不會翻。<br><b>炸彈、對地飛彈</b>：削弱防空；同一座主砲塔約 4 顆會起火，約 100 秒後殉爆。<br><b>零戰</b>：別跟它慢速纏鬥；炸毀航母前段或中段甲板就停止起飛。<br><b>防空</b>：貼海、或從船頭和船尾方向接近較安全。三式彈警告出現立刻急轉。</div>
   <div class="row" style="justify-content:center;margin:6px 0 0"><button class="mb pri" id="ybGo">出擊</button><button class="mb" id="ybView">看模型</button><button class="mb" id="ybBack">返回</button></div></div></div>
-<div class="panel" id="result" style="display:none"><div class="box">
-  <div class="sl">DEBRIEF</div><h1 id="rTitle"></h1><div id="rBody" style="font-size:16px;line-height:1.9;margin:12px 0"></div>
-  <div class="row"><button class="mb pri" id="rRetry">從檢查點重來</button><button class="mb" id="rMenu">回選單</button></div>
-</div></div>
+<div class="panel" id="result" style="display:none">
+  <div class="rTop"><h1 id="rTitle"></h1><div id="rStar" aria-hidden="true"></div></div>
+  <div class="rSheet"><div id="rBody"></div>
+  <div class="rBtn"><button class="mb" id="rMenu">回首頁</button><div id="rRk"></div><button class="mb" id="rRetry">從檢查點重來</button><button class="mb pri" id="rNext" style="display:none"></button></div></div>
+</div>
 <div id="trP"><div id="trS"></div><button class="mb" id="trX">跳過訓練</button></div>
 <div class="panel" id="pltP" style="display:none;z-index:61"><div class="box" style="max-width:520px;text-align:left"><div class="sl">PLAYTEST</div><pre id="pltT" style="white-space:pre-wrap;font:14px/1.6 system-ui,sans-serif;margin:8px 0;-webkit-user-select:text;user-select:text"></pre><div class="row" style="justify-content:center"><button class="mb pri" id="pltC">傳送／複製</button><button class="mb" id="pltX">關閉</button></div></div></div>
 <div class="panel" id="trE" style="display:none;z-index:60"><div class="box" style="text-align:center;max-width:560px"><div class="sl">TRAINING COMPLETE</div><h1 style="margin:4px 0">訓練完成</h1><div id="trT" style="color:var(--dim);margin-bottom:12px"></div><div class="row" style="justify-content:center"><button class="mb pri" id="trY">第一個任務：擊沉大和</button><button class="mb" id="trC">峽谷突襲</button><button class="mb" id="trH">主選單</button></div></div></div>
@@ -4745,15 +4763,13 @@ function sinkWhy(S,cs){const H=(S.hits||[]),hp=H.filter(h=>h.w==='hpn'),n=(sd,z)
 function showResult(win){if((win||M.mode!=='mission')&&!M.tut&&__G.SAV)__G.SAV.clear();MUS.win(win);PLT.end(win);document.body.classList.add('inmenu');M.over=true;M.paused=true;$('result').style.display='flex';
   const rec=stResult(win),sm=stM(stKey()),sc=cbScore(),stk=CB.best?'　最高連殺 '+CB.best+(CB.sb?'（+'+CB.sb+'）':''):'';
   if(M.ms){CAMP.result(win,rec,sm,sc,stk);return}if(M.arena){ARN.result(rec,sm,sc,stk);return}
-  if(M.mode==='yamato'){const s=YM.st,mm=(YM.t/60|0)+' 分 '+(YM.t%60|0)+' 秒',S=YM.bb;$('rTitle').innerHTML=(win?'大和擊沉　評價 '+ymGrade():'任務失敗')+(rec?' <span class="rec">新紀錄！</span>':'');
-    const nw=win&&SKB.add(s.cause),od=ORD.result(win);if(od.nw&&!rec)$('rTitle').insertAdjacentHTML('beforeend',' <span class="rec">新紀錄！</span>');
-    $('rBody').className='ymr';$('rBody').innerHTML=dmgMap(S)+od.html+(win?'<b style="color:var(--amb2)">'+sinkWhy(S,s.cause)+'</b><br>'+(/^cap|stern/.test(s.cause||'')?s.how.replace(/[左右]舷翻覆/,(S.rollDir>0?'右':'左')+'舷翻覆'):s.how.replace(/^[左右]舷翻覆・/,'')).replace('（物理）','')+'　時間 '+mm+'　'+(nw?'<b style="color:var(--amb)">圖鑑新發現！</b>':'')+'沉法圖鑑 '+SKB.n()+' / '+SKB.L.length+od.tail:(M.why||'')+'　翻覆危險 '+Math.round((YM.dgr||0)*100)+'%　進水 左 '+(S.flL|0)+'% 右 '+(S.flR|0)+'%')+'<br>分數 <b style="color:var(--amb2)">'+sc+'</b><span style="color:var(--dim);font-size:13px">（最高 '+sm.best+'）</span>　機體剩餘 '+Math.max(0,P.hp|0)+'%<br><span style="font-size:12px">命中：魚叉 '+s.hpnH+' / '+s.hpnF+(s.hpnSD?'（被擊落 '+s.hpnSD+'）':'')+'　對地飛彈 '+s.agmH+' / '+Math.max(0,CB.shot-s.hpnF)+'　炸彈 '+s.bombH+' / '+s.bombF+'　擊沉：驅逐艦 '+s.ddSunk+' / 3　航母 '+(s.cvSunk||0)+' / 2　零戰 '+((CB.kt.zero||0)+(s.parkK||0))+'　砲座 '+(s.gunMounts+(s.haK||0))+'</span>';
-    $('rRetry').textContent=od.btn;if(win)M.cp=0;return}
-  $('rBody').className='';$('rTitle').innerHTML=(M.mode==='combat'?(M.arena?'狂暴空戰結束':'演練結束'):win?(M.mode==='mission'?'任務完成':'著艦成功'):'任務失敗')+(rec?' <span class="rec">新紀錄！</span>':'');
-  const mm=(M.t/60|0)+' 分 '+(M.t%60|0)+' 秒',best='<span style="color:var(--dim);font-size:13px">（本模式最高 '+sm.best+'）</span>';
-  // v0.24：多了分數／連殺／紀錄，排得緊一點（667×375 不用捲動就看得到按鈕）
-  $('rBody').innerHTML=M.mode==='combat'?((M.why?M.why+'　':'')+'存活 '+mm+'<br>分數 <b style="color:var(--amb2)">'+sc+'</b>'+best+'<br>擊落敵機：'+killTxt()+'　地面目標：'+GA.kills+'<br>躲過飛彈 '+CB.dodged+' 枚　飛彈命中 '+CB.hit+' / '+CB.shot+stk):win?('著艦評分：'+M.grade+(M.mode==='mission'?'<br>任務時間：'+mm+'　分數 <b style="color:var(--amb2)">'+sc+'</b>'+best+'<br>在峽谷超過高度上限：'+M.expo.toFixed(1)+' 秒<br>擊落敵機：'+killTxt()+'　擊毀地面目標：'+GA.kills+'<br>躲過飛彈：'+CB.dodged+' 枚　飛彈命中：'+CB.hit+' / '+CB.shot+'<br>機體剩餘：'+Math.max(0,P.hp|0)+'%'+stk:'')):(M.why||'');
-  $('rRetry').textContent=M.mode==='combat'?'再打一次':win?'再飛一次':M.mode==='mission'&&M.cp>0?'從檢查點重來':'重新開始';if(win)M.cp=0}
+  if(M.mode==='yamato'){const s=YM.st,mm=(YM.t/60|0)+' 分 '+(YM.t%60|0)+' 秒',S=YM.bb,nw=win&&SKB.add(s.cause),od=ORD.result(win);
+    HOM.show({win:win?1:0,t:win?'大和擊沉':'任務失敗',rec:rec||od.nw,star:od.n,goals:od.goals,k:'yamato',map:dmgMap(S),why:win?sinkWhy(S,s.cause)+(nw?'　<b class="rec">圖鑑新發現</b>':''):M.why||'',sc,best:sm.best,
+      st:(win?'評價 '+ymGrade()+'　':'翻覆危險 '+Math.round((YM.dgr||0)*100)+'%　進水 '+'左 '+(S.flL|0)+'% 右 '+(S.flR|0)+'%　')+'時間 '+mm+'　魚叉命中 '+s.hpnH+' / '+s.hpnF+'　沉法圖鑑 '+SKB.n()+' / '+SKB.L.length+od.tail+(CB.kills?'　擊落 '+killTxt():'')+stk,btn:od.btn});if(win)M.cp=0;return}
+  const mm=(M.t/60|0)+' 分 '+(M.t%60|0)+' 秒',cm=M.mode==='combat',ms=M.mode==='mission';
+  HOM.show({win:cm?-1:win?1:0,t:cm?'演練結束':win?(ms?'任務完成':'著艦成功'):'任務失敗',rec,k:ms?'mission':'',why:win?'':M.why||'',sc,best:cm||ms?sm.best:undefined,
+    st:(win&&!cm?'著艦評分 '+M.grade+'　':'')+'時間 '+mm+(ms?'　超過高度上限 '+M.expo.toFixed(1)+' 秒':'')+(cm||ms?'　擊落 '+killTxt()+'　地面目標 '+GA.kills+'　躲過飛彈 '+CB.dodged+' 枚　飛彈命中 '+CB.hit+' / '+CB.shot:'')+(win&&!cm?'　機體剩餘 '+Math.max(0,P.hp|0)+'%':'')+stk,
+    btn:cm?'再打一次':win?'再飛一次':ms&&M.cp>0?'從檢查點重來':'重新開始'});if(win)M.cp=0}
 {const sel=()=>document.querySelectorAll('[data-w]').forEach(x=>x.classList.toggle('sel',+x.dataset.w===WPN.mode));sel();
   document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{WPN.mode=+b.dataset.w;try{localStorage.setItem('skyhawk_wpn',WPN.mode)}catch(e){}sel();if(M.mode!=='menu'){applyLoadout();syncBtns()}})}
 document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{M.diff=+b.dataset.d;document.querySelectorAll('[data-d]').forEach(x=>x.classList.toggle('sel',x===b))});
@@ -6653,7 +6669,7 @@ function cineSync(cin){const p=CINE.pin;let n=CINE.base,az=null;
   _cso.az=az;CINE.look(n,_cso);LBX.set(cin?1:VW.on&&VW.cine&&!p?2:0)}
 // v0.53 效能報告：設定→效能報告 開；遊戲中左下角顯示，點一下複製
 const PRF=(()=>{let on=false,el=null,L=0,A=[],t0=0,tx='';try{on=/[?&]perf=1/.test(location.search)||localStorage.getItem('skyhawk_perf')==='1'}catch(e){}
-  const mk=()=>{el=document.createElement('div');el.style.cssText='position:fixed;left:60px;bottom:4px;z-index:75;font:11px/1.35 ui-monospace,monospace;color:#cfe;background:#000a;padding:3px 6px;white-space:pre;pointer-events:auto';document.body.appendChild(el);el.onclick=()=>{const T='v0.69 '+tx+'\n'+navigator.userAgent;let ok=false;try{const q=document.createElement('textarea');q.value=T;document.body.appendChild(q);q.select();ok=document.execCommand('copy');q.remove()}catch(e){}if(navigator.clipboard)navigator.clipboard.writeText(T).catch(()=>{});say(ok||navigator.clipboard?'效能報告已複製':'複製失敗，請截圖',2)}};
+  const mk=()=>{el=document.createElement('div');el.style.cssText='position:fixed;left:60px;bottom:4px;z-index:75;font:11px/1.35 ui-monospace,monospace;color:#cfe;background:#000a;padding:3px 6px;white-space:pre;pointer-events:auto';document.body.appendChild(el);el.onclick=()=>{const T='v0.70 '+tx+'\n'+navigator.userAgent;let ok=false;try{const q=document.createElement('textarea');q.value=T;document.body.appendChild(q);q.select();ok=document.execCommand('copy');q.remove()}catch(e){}if(navigator.clipboard)navigator.clipboard.writeText(T).catch(()=>{});say(ok||navigator.clipboard?'效能報告已複製':'複製失敗，請截圖',2)}};
   return{get on(){return on},set(v){on=v;A=[];try{localStorage.setItem('skyhawk_perf',v?'1':'0')}catch(e){}if(el)el.style.display=v?'':'none'},reset(){A=[]},
     tick(n){if(!on){L=0;return}const d=n-L;L=n;if(M.paused||M.mode==='menu'&&!VW.on){return}if(d>0&&d<1000){A.push(d);if(A.length>36000)A.shift()}if(n-t0<1000||A.length<10)return;t0=n;if(!el)mk();
       const S=Float32Array.from(A).sort(),q=k=>S[Math.min(S.length-1,Math.floor(S.length*k))],T=A.reduce((a,b)=>a+b,0)/1000,I=renderer.info;
@@ -6675,7 +6691,7 @@ function frame(now){requestAnimationFrame(frame);if(GLX.lost){last=now;return}PR
     if(U.lexV){const k=P.state==='fly'&&!P.onDeck?clamp((P.alpha-.2)/.18,0,1)*clamp(q/25000,0,1)*(.4+.6*low):0;U.lexV.visible=k>.01;for(const m of U.lexV.children)m.material.uniforms.uK.value=k}
     if(U.vcone){const mach=P.V/(340-P.pos.y*.004),k=P.state==='fly'?Math.max(0,1-Math.abs(mach-.985)/.04)*(.3+.7*low):0;U.vcone.visible=k>.01;U.vcone.material.uniforms.uK.value=k}
     if(U.navL){const t=now/1000;for(const sp of U.navL){sp.material.opacity=sp.userData.f?(t%1.2<.08?1:0):.95;sp.scale.setScalar(sp.userData.f?1.0:.75)}}}
-  if(VW.on)vwCam(rdt);else if(M.mode==='menu'){const t=now/9000;cam.position.set(Math.sin(t)*420,95,Math.cos(t)*420);cam.up.set(0,1,0);cam.lookAt(0,25,0);plane.visible=false}else updCam(dt);
+  if(VW.on)vwCam(rdt);else if(M.mode==='menu')HOM.cam(now);else{HOM.off();updCam(dt);if(M.over)HOM.over(now)}
   // 玩家發射空對空飛彈後 1.6 秒：追蹤鏡頭往飛彈那一側、稍微往上移（只平移不轉向），從斜後方看得到彈體掉落、點火的側面
   if(MCAM.on&&M.mode!=='menu')mslCam(dt);
   if(CB.lcam&&view===0&&M.mode!=='menu'&&!MCAM.on){const k=(CB.clk-CB.lcam.t)/1.6;if(k<0||k>=1)CB.lcam=null;else{const e=Math.sin(Math.PI*k);_lcR.set(1,0,0).applyQuaternion(P.q);_lcU.set(0,1,0).applyQuaternion(P.q);cam.position.addScaledVector(_lcR,CB.lcam.s*10*e).addScaledVector(_lcU,2.5*e)}}
@@ -6848,7 +6864,7 @@ const PLT={o:null,on:/[?&]t=1/.test(location.search),
   ev(k){const o=this.o;if(!o||!o.runs.length)return;const r=o.runs[o.runs.length-1],t=this.T();if(k==='kill'){r.k++;if(o.fk===null)o.fk=t}else if(k==='dodge'){if(o.fd===null)o.fd=t}else if(k==='die')o.dn++;this.save()},
   end(w){if(!this.o||!this.o.runs.length)return;this.o.runs[this.o.runs.length-1].r=w?'過關':'失敗';this.save()},
   pause(){if(this.s0){this.o.play=(this.o.play||0)+performance.now()-this.s0;this.s0=0;this.save()}},
-  text(){const o=this.o,f=t=>t===null?'沒有':(t/60|0)+' 分 '+t%60+' 秒',N={train:'訓練',yamato:'大和',raid:'攔截',dd:'驅逐艦',sead:'防空',cv:'翔鶴',sup:'補給線',mission:'峽谷',arena:'狂暴',combat:'演練',free:'自由',land:'著艦'},tr=o.runs.filter(r=>r.m!=='train');return '【怒海雄鷹 試玩結果】v0.69\n第一次擊落：'+f(o.fk)+'\n第一次躲過飛彈：'+f(o.fd)+'\n3 分鐘內兩件都做到：'+(o.fk!==null&&o.fd!==null&&Math.max(o.fk,o.fd)<=180?'是':'否')+'\n訓練後自己又玩了幾局：'+tr.length+'\n總遊玩：'+f(this.T())+'　墜毀 '+o.dn+' 次\n順序：'+o.runs.map(r=>N[r.m]+(r.r?'（'+r.r+'）':'')).join(' → ')},
+  text(){const o=this.o,f=t=>t===null?'沒有':(t/60|0)+' 分 '+t%60+' 秒',N={train:'訓練',yamato:'大和',raid:'攔截',dd:'驅逐艦',sead:'防空',cv:'翔鶴',sup:'補給線',mission:'峽谷',arena:'狂暴',combat:'演練',free:'自由',land:'著艦'},tr=o.runs.filter(r=>r.m!=='train');return '【怒海雄鷹 試玩結果】v0.70\n第一次擊落：'+f(o.fk)+'\n第一次躲過飛彈：'+f(o.fd)+'\n3 分鐘內兩件都做到：'+(o.fk!==null&&o.fd!==null&&Math.max(o.fk,o.fd)<=180?'是':'否')+'\n訓練後自己又玩了幾局：'+tr.length+'\n總遊玩：'+f(this.T())+'　墜毀 '+o.dn+' 次\n順序：'+o.runs.map(r=>N[r.m]+(r.r?'（'+r.r+'）':'')).join(' → ')},
   show(){const t=this.text();$('pltT').textContent=t;$('pltP').style.display='flex'}};
 PLT.load();if(/[?&]t=0/.test(location.search))try{localStorage.removeItem('skyhawk_plt')}catch(e){}   // ?t=0 清掉試玩紀錄
 document.addEventListener('visibilitychange',()=>{if(PLT.o){if(document.hidden)PLT.pause();else if(M.mode!=='menu')PLT.s0=performance.now()}});
@@ -6903,9 +6919,9 @@ const CAMP={re:0,S:null,
     const n=(s.E||[]).filter(e=>!e.gone&&e.raid===1).length;c.fillStyle='#ffe08a';c.textAlign='right';c.fillText((s.quiet?'練習　':'第 '+(M.ms.wn?M.ms.wn(s):Math.min(s.W.length,s.w+1)+'／'+s.W.length)+' 波　')+(M.ms.hudR?M.ms.hudR(s):s.on?(s.asm.length?'反艦飛彈 '+s.asm.length:'攻擊機 '+n):'準備中'),x+w-7*k,m);if(s.tip){c.font=`800 ${15*k}px sans-serif`;c.textAlign='center';const tw=c.measureText(s.tip).width+18*k,tx=Math.max(W/2,60+tw/2),ty=H*.3;c.fillStyle='rgba(0,0,0,.5)';c.fillRect(tx-tw/2,ty-12*k,tw,24*k);c.fillStyle='#ffe08a';c.fillText(s.tip,tx,ty)}c.restore()},
   result(win,rec,sm,sc,stk){const s=this.S,D=M.ms,L=D.stars(s),n=win?L.filter(q=>q[1]).length:0,mm=(M.t/60|0)+' 分 '+(M.t%60|0)+' 秒',nw=n>(sm.star||0);if(nw){sm.star=n;stSave()}
     this.re=win||D.fresh?0:JSON.parse(JSON.stringify(this.ck));
-    $('rBody').className='';$('rTitle').innerHTML=D.nm+(win?'　<span style="color:var(--amb2)">'+'★'.repeat(n)+'<span style="opacity:.3">'+'★'.repeat(3-n)+'</span></span>':'　任務失敗')+(rec||nw?' <span class="rec">新紀錄！</span>':'');
-    $('rBody').innerHTML=(win?L.map(q=>(q[1]?'<b style="color:var(--amb2)">★ ':'<span style="color:var(--dim)">☆ ')+q[0]+(q[1]?'</b>':'</span>')).join('　'):'<b>'+(M.why||'')+'</b>')+'<br>'+(D.nocv?'':'航母耐久 '+s.hp+'%　')+(D.info?D.info(s):'攔到 '+(Math.min(s.W.length,s.w+(win?0:1)))+'／'+s.W.length+' 波')+'　時間 '+mm+'<br>'+(D.info2?D.info2(s):'擊落 '+killTxt()+'　逃走 '+s.esc+' 架')+'<br>分數 <b style="color:var(--amb2)">'+sc+'</b><span style="color:var(--dim);font-size:13px">（最高 '+sm.best+'）</span>'+(D.info2?'':'　飛彈命中 '+CB.hit+' / '+CB.shot)+stk+(win?'':'<br><span style="font-size:13px;color:var(--dim)">提示：'+(D.hint||'先打雷達上橘色的攻擊機，在它離航母 7 公里前擊落')+'</span>');
-    $('rRetry').textContent=win?'再打一次':this.re&&this.re.w?D.cont?D.cont(this.re).slice(1):'從第 '+(D.wn?D.wn(this.re).split('／')[0]:this.re.w+1)+' 波重來':'重新開始'},
+    HOM.show({win:win?1:0,t:D.nm+(win?'':'　失敗'),rec:rec||nw,star:n,goals:L,k:D.id,why:win?'':M.why||'',hint:win?'':D.hint||'先打雷達上橘色的攻擊機，在它離航母 7 公里前擊落',sc,best:sm.best,
+      st:(D.nocv?'':'航母耐久 '+s.hp+'%　')+(D.info?D.info(s):'攔到 '+(Math.min(s.W.length,s.w+(win?0:1)))+'／'+s.W.length+' 波')+'　時間 '+mm+'　'+(D.info2?D.info2(s):'擊落 '+killTxt()+'　逃走 '+s.esc+' 架')+(D.info2?'':'　飛彈命中 '+CB.hit+' / '+CB.shot)+stk,
+      btn:win?'再打一次':this.re&&this.re.w?D.cont?D.cont(this.re).slice(1):'從第 '+(D.wn?D.wn(this.re).split('／')[0]:this.re.w+1)+' 波重來':'重新開始'})},
   // 戰役選單
   menu(){const st=k=>{const n=stM(k).star||0;return'★'.repeat(n)+'<span style="opacity:.3">'+'★'.repeat(3-n)+'</span>'},ok=k=>stM(k).clears?'已完成':'未完成';$('cpRaid').innerHTML=st('raid');$('cpDD').innerHTML=st('dd');$('cpSead').innerHTML=st('sead');$('cpCv').innerHTML=st('cv');$('cpSup').innerHTML=st('sup');$('cpMis').textContent=ok('mission');$('cpYam').innerHTML=st('yamato');$('camp').style.display='flex'},
   sum(){return['raid','dd','sead','cv','sup','yamato'].reduce((a,k)=>a+(stM(k).star||0),0)}};
@@ -7103,8 +7119,7 @@ const ARN={S:null,
   kill(e){const l=this.lv('leech');if(l)P.hp=Math.min(100,P.hp+5*l);if(e.ace){CB.kb+=600;say('擊落王牌！',2.5)}},
   hud(c,k){const s=this.S;if(!s)return;const n=s.E.filter(e=>e.alive).length+(s.q?s.q.length:0),U=this.U.filter(u=>this.lv(u[0])),w=250*k,x=W/2-w/2,y=H-27*k,m=y+10.5*k;c.save();c.shadowBlur=0;c.fillStyle='rgba(0,0,0,.42)';c.fillRect(x,y,w,21*k);c.font=`bold ${12.5*k}px sans-serif`;c.textBaseline='middle';c.textAlign='left';c.fillStyle='#ffe08a';
     c.fillText('第 '+(s.w+(s.on||!s.w?1:0))+(s.clear?' 波（無盡）':'／10 波')+'　'+(s.on?'敵機 '+n:'準備中'),x+7*k,m);c.textAlign='right';c.fillStyle='#9ad8ff';c.fillText((s.sh?'護罩'+s.sh+'　':'')+'強化 '+U.reduce((a,u)=>a+this.lv(u[0]),0),x+w-7*k,m);c.restore()},
-  result(rec,sm,sc,stk){const s=this.S,mm=(M.t/60|0)+' 分 '+(M.t%60|0)+' 秒';$('rBody').className='';$('rTitle').innerHTML=(s.clear?'10 波全部擊退！':'狂暴空戰　倒在第 '+(s.w+1)+' 波')+(rec?' <span class="rec">新紀錄！</span>':'');
-    $('rBody').innerHTML=(M.why&&P.state==='dead'?M.why+'　':'')+'清空 '+s.w+' 波（最多 '+(sm.wv||0)+'）　時間 '+mm+'<br>擊落 '+killTxt()+'<br>分數 <b style="color:var(--amb2)">'+sc+'</b><span style="color:var(--dim);font-size:13px">（最高 '+sm.best+'）</span>'+stk+(this.txt()?'<br><span style="font-size:13px;color:var(--dim)">強化：'+this.txt()+'</span>':'');$('rRetry').textContent='再打一次'}};
+  result(rec,sm,sc,stk){const s=this.S,mm=(M.t/60|0)+' 分 '+(M.t%60|0)+' 秒';HOM.show({win:s.clear?1:-1,t:s.clear?'10 波全部擊退':'倒在第 '+(s.w+1)+' 波',rec,sc,best:sm.best,why:M.why&&P.state==='dead'?M.why:'',hint:this.txt()?'強化：'+this.txt():'',st:'清空 '+s.w+' 波（最多 '+(sm.wv||0)+'）　時間 '+mm+'　擊落 '+killTxt()+stk,btn:'再打一次'})}};
 $('arnR').onclick=()=>ARN.reroll();
 const ARNd=(x,msl)=>M.arena?ARN.dmg(x,msl):x;
 // ---------- 軍階：每局結算給經驗；升階只解鎖外觀與狂暴的小便利，關卡全部開放 ----------
@@ -7136,7 +7151,7 @@ const RNK={R:[['飛行學員',0],['少尉',150,'塗裝「深海藍」','navy'],[
     pa.needsUpdate=ca.needsUpdate=true}};
 $('mRank').onclick=()=>RNK.open();$('rkC').onclick=()=>{$('rank').style.display='none'};
 RNK.seed();
-{const h=showResult;showResult=function(win){const k=stKey(),st=RNK.stars();if(M.arena&&ARN.S)win=!!ARN.S.clear;const r=h.call(this,win);$('arnP').style.display='none';const g=RNK.add(RNK.gain(k,!!win,cbScore(),RNK.stars()-st));if(g.x)$('rBody').insertAdjacentHTML('beforeend','<div class="rk">'+RNK.html(g)+'</div>');if(g.b>g.a)MUS.win(true);return r}}
+{const h=showResult;showResult=function(win){const k=stKey(),st=RNK.stars();if(M.arena&&ARN.S)win=!!ARN.S.clear;const r=h.call(this,win);$('arnP').style.display='none';const g=RNK.add(RNK.gain(k,!!win,cbScore(),RNK.stars()-st));if(g.x)$('rRk').innerHTML='<div class="rk">'+RNK.html(g)+'</div>';if(g.b>g.a)MUS.win(true);return r}}
 {const h=openMenu;openMenu=function(){const r=h.apply(this,arguments);RNK.draw();return r}}
 {const h=start;start=function(){$('arnP').style.display='none';const r=h.apply(this,arguments);RNK.paint();return r}}
 {const n=setInterval(()=>{RNK.paint();if(RNK.mat.length)clearInterval(n)},700)}
@@ -7265,7 +7280,7 @@ const ORD={sel:null,
   // 結算：三顆星（擊沉、機體剩一半、照指定）
   result(win){const k=this.cur(),sm=stM('yamato'),ok=!!(win&&k&&YM.st.cause===k),A=[['擊沉大和',win],['機體剩 50% 以上',win&&P.hp>=50],[k?'指定沉法：'+this.D[k][0]:'指定沉法（這次沒指定）',ok]],n=A.filter(q=>q[1]).length;let nw=false;
     if(win){if(ok&&!this.has(k)){sm.od=(sm.od|0)|1<<this.i(k);nw=true}if(n>(sm.star||0)){sm.star=n;nw=true}stSave();if(ok)this.sel=this.next()}
-    return{n,nw,ok,k,html:win?A.map(q=>(q[1]?'<b style="color:var(--amb2)">★ ':'<span style="color:var(--dim)">☆ ')+q[0]+(q[1]?'</b>':'</span>')).join('　')+'<br>':'',btn:win?ok&&this.n()<6?'下一個：'+this.D[this.sel][0]:'再打一次':'重新出擊',tail:'　指定沉法 '+this.n()+'／6'}}};
+    return{n,nw,ok,k,goals:A,btn:win?ok&&this.n()<6?'下一個：'+this.D[this.sel][0]:'再打一次':'重新出擊',tail:'　指定沉法 '+this.n()+' / 6'}}};
 {const h=ymReset;ymReset=function(){const r=h.apply(this,arguments);if(M.mode==='yamato'&&!M.ms)ORD.cur();return r}}
 {const h=ymHud;ymHud=function(c,k){const r=h.apply(this,arguments);ORD.hud(c,k);return r}}
 Object.assign(window.__G,{ORD});
@@ -7793,6 +7808,39 @@ const SHI=(()=>{const st={},C={},v1=V3(),v2=V3(),m1=new THREE.Matrix4(),q1=new T
   return{cfg,plan,events,mag,st}})();
 Object.assign(window.__G,{SHI});
 /*==SHI_END==*/
+/*==HOM_BEGIN==*/
+// v0.70 首頁與結算（tools/ui/home.js；由 embed.py 放進來）
+// 首頁：背景是真的 3D 鏡頭；主按鈕只有一個「下一關」（依進度自動挑）。結算：上方留畫面、下方分區；贏了主按鈕是下一關，輸了是重來
+const HOM=(()=>{const K=[['raid','mRaid'],['dd','mDD'],['mission','mMission'],['sead','mSead'],['cv','mCv'],['sup','mSup'],['yamato','mYam2']],
+    star=k=>k==='mission'?(stM(k).clears?3:0):(stM(k).star||0),done=k=>k==='mission'?!!stM(k).clears:star(k)>0,ST3=n=>'<span class="st3" aria-label="'+n+' 顆星">'+'★'.repeat(n)+'<i>'+'★'.repeat(3-n)+'</i></span>',
+    card=k=>{const b=$(K.find(q=>q[0]===k)[1]);return{t:b.querySelector('.t').textContent.replace(/^二戰：/,''),d:b.querySelector('.d').textContent,go:()=>b.click()}};
+  // 下一關：從 k 之後找第一個沒過的；都過了就找星數最少的；全部三星＝null
+  function next(k){const i=K.findIndex(q=>q[0]===k),o=[...K.slice(i+1),...K.slice(0,i+1)].map(q=>q[0]),u=o.find(q=>!done(q));if(u)return{k:u,why:'new'};const m=o.filter(q=>q!==k&&star(q)<3).sort((a,b)=>star(a)-star(b))[0];return m?{k:m,why:'star'}:null}
+  function draw(){const n=next(),t=K.filter(q=>q[0]!=='mission').reduce((a,q)=>a+star(q[0]),0),c=K.filter(q=>done(q[0])).length;
+    if(n){const q=card(n.k);$('nxK').textContent=n.why==='new'?(c?'下一關　已過 '+c+' / 7':'第一關'):'補滿三顆星　目前 '+star(n.k)+' 顆';$('nxT').textContent=q.t;$('nxD').textContent=q.d;$('mNext').onclick=()=>{audioOn();q.go()}}
+    else{$('nxK').textContent='全部三星';$('nxT').textContent='無盡挑戰';$('nxD').textContent='狂暴空戰 10 波之後繼續，看你撐到第幾波';$('mNext').onclick=()=>$('mArena').click()}
+    $('cpSum').innerHTML=c?'過 '+c+' / 7 關<br>★ '+t+' / 18':'七關';const y=stM('yamato'),a=stM('arena');$('hmYam').innerHTML=y.clears?ST3(star('yamato'))+'　沉法 '+ORD.n()+' / 6':'你打哪裡，它就怎麼沉';$('hmArn').textContent=a.wv?'最多清到第 '+a.wv+' 波':'10 波敵機，每波選一項強化'}
+  // ---- 首頁鏡頭：起點、終點 [相機, 看點]、視角、往左擺幾成（右半邊是選單） ----
+  const Q=[[[31,25,-128,34,22,-70],[27,23.4,-121,34,22,-72],40,.16],[[60,8,-250,8,16,-70],[96,11,-236,4,16,-60],42,.2],[[-6,22.6,-74,24,30,30],[-1,22.8,-60,25,31,34],46,.2],[[190,34,40,10,20,-30],[176,30,84,8,20,-20],40,.2]],T=15;
+  let sw=0,on=false,f0=0;const ease=u=>u*u*(3-2*u);
+  function cam_(now){if(!on){on=true;f0=cam.fov;sw=now}const cont=calm(),i=Math.floor((now-sw)/1000/T)%Q.length,u=cont?.5:((now-sw)/1000%T)/T,[a,b,fov,off]=Q[cont?0:i],e=ease(u),L=j=>a[j]+(b[j]-a[j])*e;
+    cam.position.set(L(0),L(1),L(2));cam.up.set(0,1,0);cam.lookAt(L(3),L(4),L(5));cam.fov=fov;cam.updateProjectionMatrix();cam.rotateOnWorldAxis(_Y,-off*2*Math.atan(Math.tan(fov*Math.PI/360)*cam.aspect));plane.visible=false;
+    const k=cont?0:clamp(1-Math.min(u,1-u)*T/.7,0,1);if(fd!==k){fd=k;$('hFade').style.opacity=k}}
+  let fd=-1;const calm=()=>ACC.shake||matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function off(){if(!on)return;on=false;cam.fov=f0||60;cam.updateProjectionMatrix()}
+  // ---- 結算鏡頭：飛機還在就慢慢繞著它，擺在畫面右上 ----
+  let o0=0,oP=null;function over(now){if(P.state==='dead'||view!==0||P.onDeck||!plane.visible){oP=null;return}if(!oP){oP=now;o0=Math.atan2(cam.position.x-P.pos.x,cam.position.z-P.pos.z)}
+    const a=o0+(calm()?0:(now-oP)/14000),y=P.pos.y+3.2;cam.position.set(P.pos.x+Math.sin(a)*27,Math.max(y,groundH(P.pos.x,P.pos.z)+4),P.pos.z+Math.cos(a)*27);cam.up.set(0,1,0);cam.lookAt(P.pos.x,P.pos.y-8.6,P.pos.z);cam.rotateOnWorldAxis(_Y,.3)}
+  // ---- 結算版面 ----
+  // o＝{win:1|0|-1（-1＝沒有輸贏）,t 標題,rec,star 星數,goals [[文字,達成]],map,why 原因,hint,st '鍵 值（附註）　鍵 值…',sc,best,btn,k 戰役代號}
+  function show(o){const R=$('result');R.className='panel '+(o.win>0?'win':o.win<0?'end':'lose');$('rTitle').innerHTML=o.t+(o.rec?' <span class="rec">新紀錄</span>':'');$('rStar').innerHTML=o.star>=0&&o.win>0?[0,1,2].map(i=>'<b class="'+(i<o.star?'on':'')+'" style="animation-delay:'+(.25+i*.28)+'s">★</b>').join(''):'';
+    const tl=[['分數',o.sc,o.best!==undefined?'最高 '+o.best:'']].concat(o.st.split('　').filter(Boolean).map(s=>{const m=s.match(/^(\S+)[ ：](.*?)(?:（(.*)）)?$/);return m?[m[1],m[2],m[3]||'']:[s,'','']}));
+    $('rBody').className=o.map?'ymr':'';$('rBody').innerHTML='<div class="rL">'+(o.why?'<p class="why">'+o.why+'</p>':'')+(o.map||'')+(o.goals&&o.win>0?'<ul class="gl">'+o.goals.map(q=>'<li class="'+(q[1]?'on':'')+'"><b>'+(q[1]?'★':'☆')+'</b> '+q[0]+'</li>').join('')+'</ul>':'')+(o.hint?'<p class="hint">'+o.hint+'</p>':'')+'</div><dl class="rS">'+tl.map(q=>'<div><dt>'+q[0]+'</dt><dd>'+q[1]+(q[2]?'<small>'+q[2]+'</small>':'')+'</dd></div>').join('')+'</dl>';
+    $('rRk').innerHTML='';$('rRetry').textContent=o.btn;const n=o.win>0&&o.k?next(o.k):null,b=$('rNext');b.style.display=n?'':'none';$('rRetry').classList.toggle('pri',!n);if(n){const q=card(n.k);b.textContent=(n.why==='new'?'下一關：':'補星：')+q.t;b.onclick=()=>{$('rMenu').click();q.go()}}oP=null;R.querySelector('.rSheet').scrollTop=0}
+  $('campX').addEventListener('click',()=>draw());return{next,draw,cam:cam_,off,over,show,star,done,Q}})();
+{const h=openMenu;openMenu=function(){const r=h.apply(this,arguments);$('menu').classList.toggle('pz',$('resume').style.display!=='none');HOM.draw();return r}}HOM.draw();
+Object.assign(window.__G,{HOM});
+/*==HOM_END==*/
 </script>
 </body>
 </html>
