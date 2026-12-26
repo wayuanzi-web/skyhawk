@@ -7843,7 +7843,7 @@ Object.assign(window.__G,{HOM});
 /*==HOM_END==*/
 /*==SUB_BEGIN==*/
 // 潛艇灰模掛勾（tools/ui/sub.js；由 embed.py 放進來）：網址有 ?sub=1 才載入 sub/sub.js；平常只多幾個判斷
-{const V='39ce76bf',on=/[?&]sub=1/.test(location.search)&&!window.__SPLIT;let U=null;const is=()=>U&&M.mode==='sub';
+{const V='33485896',on=/[?&]sub=1/.test(location.search)&&!window.__SPLIT;let U=null;const is=()=>U&&M.mode==='sub';
 {const f=simStep;simStep=function(d){if(!is())return f(d)}}{const f=updWorld;updWorld=function(d){return is()?U.tick(d):f(d)}}
 {const f=updCam;updCam=function(d){return is()?U.cam(d):f(d)}}{const f=drawHUD;drawHUD=function(d){return is()?U.hud(d):f(d)}}
 {const f=start;start=function(m){if(m!=='sub'){if(U)U.leave(1);return f(m)}if(U)U.open()}}   // 畫面中斷後重載會呼叫 start('sub')
