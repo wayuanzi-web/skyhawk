@@ -1,0 +1,94 @@
+// 潛艇戰（甲案灰模）規則核心：不碰畫面。網頁（sub.js）與自動測試（test/sub_rules.js）共用同一份。
+// 座標：x、y 為水平面（公尺），z 為潛艇深度（正＝往下）；每步 0.1 秒。規則說明見 docs/PLAN-submarine.md 與玩法定案稿。
+export const DT=.1,VT=23.7,TV=11,SP={s:1.03,m:2.57,f:4.63};
+export const C={start:[1500,1700],lat:[450,750],zig:.35,aimUp:10,aimDn:1,look1:3,look2:8,near:800,quiet:2.5,deepQ:3,fire:6,runQ:5,
+  errK:.5,shallow:26,shEnd:20,deep:50,deepAim:80,deepR:1300,deepA:[45,135],minR:400,tubes:6,reload:60,
+  ddV:17,sonar:{s:200,m:600,f:1500},cut:150,err:15,loud:3.2,row:35,rows:2,rounds:3,nCh:5,gap:25,sink:4,dmg:[35,15],deepMul:2,lose:25,hp:100,
+  acc:.12,turn:3,vz:1.5,tEnd:480,slow:.55,half:128,ddHalf:59,decoys:2,decT:12,decCd:5,win:20,ddMax:1,cd:20,cdLone:10,errLone:10,ff:4};
+export function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const cl=(x,a,b)=>x<a?a:x>b?b:x,wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
+// 射擊解：目標等速直航時，魚雷要跑多久、往哪裡、從什麼角度撞上
+export function solve(S,T){const dx=T.x-S.x,dy=T.y-S.y,rg=Math.hypot(dx,dy),vx=T.v*Math.cos(T.h),vy=T.v*Math.sin(T.h),a=vx*vx+vy*vy-VT*VT,b=2*(dx*vx+dy*vy),q=rg*rg,tt=(-b-Math.sqrt(Math.max(0,b*b-4*a*q)))/(2*a),ix=dx+vx*tt,iy=dy+vy*tt,run=Math.hypot(ix,iy);
+  return{rg,tt,ix,iy,run,ang:Math.acos(cl(-(ix*Math.cos(T.h)+iy*Math.sin(T.h))/run,-1,1))*180/Math.PI}}
+function nav(T,dt){const d=cl(wrap(T.crs-T.h),-.029*dt,.029*dt);T.h+=d}
+// 開局檢查：照固定做法用 5 節攔截，能打「深」的時間有幾秒
+export function windowOf(c,seed,S0){const R=rng(seed),T={x:0,y:0,h:0,crs:0,v:TV,next:30+60*R()},S={x:S0.x,y:S0.y,h:S0.y>0?-Math.PI/2:Math.PI/2},dt=.2;let w=0;
+  for(let t=0;t<300;t+=dt){if(t>T.next){T.next=t+70+30*R();T.crs=-c.zig+2*c.zig*R()}nav(T,dt);T.x+=T.v*Math.cos(T.h)*dt;T.y+=T.v*Math.sin(T.h)*dt;
+    const px=-Math.sin(T.h),py=Math.cos(T.h),off=(S.x-T.x)*px+(S.y-T.y)*py,g=off>=0?1:-1,m=Math.abs(off);
+    if(m>750||m<450){const want=m>750?Math.atan2(-g*py,-g*px):Math.atan2(g*py,g*px),k=c.turn*Math.PI/180*dt;S.h+=cl(wrap(want-S.h),-k,k);S.x+=SP.m*Math.cos(S.h)*dt;S.y+=SP.m*Math.sin(S.h)*dt}
+    const o=solve(S,T);if(o.run>c.minR&&o.run<c.deepR&&o.ang>c.deepA[0]&&o.ang<c.deepA[1])w+=dt}
+  return w}
+export function create(o={}){const c=Object.assign({},C,o.K||{}),L=!!o.legacy,seed=o.seed||1;   // legacy＝只有規劃時的規則、單一亂數（用來和舊模擬逐局比對）
+  const R0=rng(seed*7919+13),mk=i=>L?R0:rng(seed*7919+13+i*104729),Re=mk(1),Rd=mk(2),Rf=mk(3),Rb=mk(4),Rp=mk(5),U=(r,a,b)=>a+(b-a)*r();let Rn=R0,redraw=0;
+  const T={x:0,y:0,h:0,crs:0,next:0,hp:100,v:TV,hits:[]},S={x:0,y:0,h:0,v:SP.m,w:0,thr:'m',z:18,zt:18,up:0,upT:0,aim:0,susp:0,ammo:c.tubes,rel:0,hp:c.hp,decoys:L?0:c.decoys,tgt:0};
+  if(L){T.next=U(R0,30,90);S.x=U(R0,...c.start);S.y=U(R0,...c.lat)*(R0()<.5?-1:1)}
+  else for(let k=0;k<20;k++){S.x=U(Rp,...c.start);S.y=U(Rp,...c.lat)*(Rp()<.5?-1:1);const s=seed*15485863+k*32452843;Rn=rng(s);T.next=U(Rn,30,90);redraw=k;if(windowOf(c,s,S)>=c.win)break}
+  S.h=S.y>0?-Math.PI/2:Math.PI/2;
+  const D=[-1,1].map((s,i)=>({i,s,x:0,y:s*1300,h:0,mode:'esc',rounds:c.rounds,est:null,cd:0,vv:0,v:TV,alive:true}));
+  const G={t:0,c,S,T,D,torps:[],drops:[],decs:[],ev:[],alarm:-1,shots:0,deepHits:0,preFound:false,dead:-1,contactT:0,over:'',re:0,cutN:0,redraw,wall:0,tFire:-1,escT:-1,lp:null,hitT:-1,dds:0,Rb};
+  let lastF=-9,lastDec=-99,grp=0;const pv={},ev=(k,x)=>{if(!L)G.ev.push(Object.assign({k,t:G.t},x))};
+  const tgtOf=()=>S.tgt&&D[S.tgt-1].alive&&G.dds<c.ddMax?D[S.tgt-1]:T;
+  const ddHead=d=>({x:d.x,y:d.y,h:d.h,v:d.v});
+  const raise=(why,f)=>{G.alarm=G.t;D.forEach(d=>{if(!d.alive)return;d.mode='rush';d.est=f()});ev('alarm',{why})};
+  G.fast=()=>!S.up&&G.alarm<0&&G.near>c.near&&G.torps.some(p=>!p.done);
+  G.info=()=>{const X=tgtOf(),Q=X===T?T:ddHead(X),s=solve(S,Q);s.dd=X!==T;s.deepOK=!s.dd&&S.aim>=c.deepAim&&s.run<=c.deepR&&s.run>=c.minR&&s.ang>=c.deepA[0]&&s.ang<=c.deepA[1];s.near=c.minR>=s.run;return s};
+  G.step=inp=>{if(G.over)return;G.t+=DT;const t=G.t;
+    // ---- 目標 ----
+    if(t>T.next){T.next=t+U(Rn,70,100);T.crs=U(Rn,-c.zig,c.zig)}
+    if(G.alarm>=0&&!T.al){T.al=1;T.crs=T.h+(U(Re,0,1)<.5?-1:1)*1.0;T.next=t+60}
+    nav(T,DT);if(T.hp<=0)T.v*=Math.exp(-.05*DT);else T.v+=(TV*(T.hp>85?1:c.slow)-T.v)*.05*DT;T.x+=T.v*Math.cos(T.h)*DT;T.y+=T.v*Math.sin(T.h)*DT;T.turning=Math.abs(wrap(T.crs-T.h))>.02;
+    const I=G.info(),near=G.near=Math.min(...D.map(d=>d.alive?Math.hypot(d.x-S.x,d.y-S.y):1e9));
+    const A=(typeof inp==='function'?inp({t,S,T,D,rg:I.rg,run:I.run,ang:I.ang,deepOK:I.deepOK,near,alarm:G.alarm,shots:G.shots,torps:G.torps,c,drops:G.drops,G},Rb):inp)||{};
+    // ---- 潛艇 ----
+    if(!L&&A.tgt!==undefined&&A.tgt!==S.tgt&&(A.tgt===0||D[A.tgt-1].alive&&G.dds<c.ddMax)){S.tgt=A.tgt;S.aim=0}
+    if(S.tgt&&tgtOf()===T){S.tgt=0;S.aim=0}
+    S.thr=A.thr||S.thr;S.zt=A.z||S.zt;const up=!!A.up&&S.z<20&&S.zt<20;if(up&&!S.up){S.upT=0;ev('up')}else if(!up&&S.up)ev('down');S.up=up?1:0;
+    S.v+=(SP[S.thr]-S.v)*c.acc*DT;const h0=S.h,k=c.turn*Math.PI/180*DT*Math.min(1,S.v/2.2);
+    if(A.rud!==undefined)S.h+=A.rud*k;else S.h+=cl(wrap((A.h??S.h)-S.h),-k,k);
+    S.w=wrap(S.h-h0)/DT;S.x+=S.v*Math.cos(S.h)*DT;S.y+=S.v*Math.sin(S.h)*DT;S.z+=cl(S.zt-S.z,-c.vz*DT,c.vz*DT);
+    const seen=S.up&&A.on!==false,tn=I.dd?false:T.turning;if(S.up)S.upT+=DT;
+    if(seen){S.aim=Math.min(100,S.aim+(c.aimUp+(tn?-14:0))*DT);S.aim=Math.max(0,S.aim)}else S.aim=Math.max(0,S.aim-(c.aimDn+(tn?2:0))*DT);
+    if(G.alarm<0){const sm=c.sm||1;let q=S.up?(S.upT<c.look1?3:c.look2)*(near<c.near?2:1):S.z>=59?-c.deepQ:S.thr==='s'?-c.quiet*1.3:S.thr==='m'?-c.quiet:0;if(S.thr==='f'&&near<2000)q=Math.max(q,0)+c.runQ;if(q>0)q*=sm;G.sq=q;S.susp=cl(S.susp+q*DT,0,100)}
+    if(S.rel>0){S.rel-=DT;if(S.rel<=0){S.ammo=c.tubes;ev('loaded')}}
+    if(A.fire&&S.up&&S.ammo>0&&t-lastF>1.2&&I.run>c.minR){lastF=t;S.ammo--;G.shots++;if(G.tFire<0)G.tFire=t;if(S.ammo===0)S.rel=c.reload;
+      const er=(1-S.aim/100)*I.run*c.errK,deep=!!A.deep&&!I.dd,off=(I.dd?0:(A.part||0)*70)+U(Rf,-er,er),X=tgtOf();
+      G.torps.push({x:S.x,y:S.y,x0:S.x,y0:S.y,dir:Math.atan2(I.iy,I.ix),t0:t,tt:I.tt,deep,ok:I.deepOK,off,dd:I.dd?S.tgt:0,th:X.h});ev('fire',{deep,ok:I.deepOK,dd:I.dd});if(G.alarm<0)S.susp=cl(S.susp+c.fire,0,100)}
+    if(!L&&A.decoy&&S.decoys>0&&t-lastDec>c.decCd){let d=null,m=1e9;for(const q of D)if(q.alive){const r=Math.hypot(q.x-S.x,q.y-S.y);if(r<m){m=r;d=q}}if(d){lastDec=t;S.decoys--;const e={x:S.x,y:S.y,z:S.z,t0:t,end:t+c.decT,d:d.i};G.decs.push(e);if(!d.cutP)d.dec=e;ev('decoy',{late:!!d.cutP||S.v>c.loud})}}
+    if(G.alarm<0&&S.susp>=100){if(!G.shots)G.preFound=true;raise('seen',()=>[S.x+U(Re,-60,60),S.y+U(Re,-60,60)])}
+    // ---- 魚雷 ----
+    for(const p of G.torps){if(p.done)continue;p.x+=VT*Math.cos(p.dir)*DT;p.y+=VT*Math.sin(p.dir)*DT;const X=p.dd?D[p.dd-1]:T,ch=Math.cos(X.h),sh=Math.sin(X.h),lx=(p.x-X.x)*ch+(p.y-X.y)*sh,ly=-(p.x-X.x)*sh+(p.y-X.y)*ch;
+      if(p.ly!==undefined&&p.ly*ly<=0&&Math.abs(ly)<60){p.done=1;const at=lx+p.off,sd=p.ly>0?1:-1;
+        if(p.dd){if(Math.abs(at)<c.ddHalf&&X.alive&&G.dds<c.ddMax){p.hit=1;X.alive=false;X.mode='sunk';X.cutP=null;G.dds++;const o=D.find(q=>q.alive);if(o)o.rounds+=X.rounds;X.rounds=0;ev('ddsunk',{i:X.i,at,sd})}else ev('miss',{dd:1})}
+        else if(Math.abs(at)<c.half){if(p.deep){if(p.ok){T.hp-=c.deep;G.deepHits++;p.hit=1;T.hits.push({deep:1,at,sd});ev('hit',{deep:1,at,sd,p})}else ev('under',{at})}else{T.hp-=Math.abs(at)<55?c.shallow:c.shEnd;p.hit=1;T.hits.push({deep:0,at,sd});ev('hit',{deep:0,at,sd,p})}}else ev('miss',{at});
+        if(p.hit){if(G.hitT<0)G.hitT=t;if(G.alarm<0)raise('hit',()=>[p.x0+U(Re,-120,120),p.y0+U(Re,-120,120)])}
+        if(p.hit&&T.hp<=0&&G.dead<0){G.dead=t;ev('doomed')}}
+      p.ly=ly;if(t-p.t0>170){p.done=1;ev('miss',{far:1})}}
+    // ---- 驅逐艦 ----
+    if(G.alarm>=0){let contact=false;const rounds=()=>D.every(d=>d.rounds<=0);
+      for(const d of D){if(!d.alive){d.v*=.98;continue}
+        if(d.dec&&(t>d.dec.end||S.v>c.loud)){d.dec=null;if(d.mode==='attack'&&!d.cutP){d.mode='search';d.sa=d.h;d.cd=8}}
+        const E=d.dec,qx=E?E.x:S.x,qy=E?E.y:S.y,ex=qx-d.x,ey=qy-d.y,dr=Math.hypot(ex,ey),hear=E?1500:c.sonar[S.thr]*(S.z>75?.8:1);
+        if(d.mode==='rush'){const gx=d.est[0]-d.x,gy=d.est[1]-d.y;if(Math.hypot(gx,gy)<200){d.mode='search';d.sa=U(Re,0,6.28);ev('search',{i:d.i})}d.h=Math.atan2(gy,gx);d.vv=c.ddV}
+        if(d.mode==='search'){d.vv=8;d.sa+=.02*DT*3;d.h=d.sa;if(d.rounds>0&&dr<hear){if(!E){contact=true;G.lp=[S.x,S.y]}if(d.cd<=0&&!D.some(q=>q!==d&&q.mode==='attack')){d.mode='attack';d.vv=c.ddV;ev('attack',{i:d.i})}}
+          else if(dr>300&&d.rounds>0){const Q=G.lp||d.est,g=Math.atan2(Q[1]-d.y+U(Re,-300,300),Q[0]-d.x+U(Re,-300,300));d.sa+=cl(wrap(g-d.sa),-.05*DT,.05*DT)}}
+        if(d.mode==='attack'){if(!E||d.cutP)contact=true;if(!d.cutP&&!E)G.lp=[S.x,S.y];d.vv=c.ddV;
+          if(!d.cutP){d.h=Math.atan2(ey,ex);if(dr>hear*1.4+100){d.mode='search';d.sa=d.h;d.cd=8;ev('lost',{i:d.i})}
+            else if(dr<c.cut){const tL=dr/c.ddV,z=E?E.z:S.z,sv=E?0:S.v,sw=E?0:S.w,TT=tL+z/c.sink,pr=sv*TT,r=(G.dds?c.errLone:c.err)*Math.sqrt(Rd()),q=U(Rd,0,6.28);let ax=Math.cos(S.h)*pr,ay=Math.sin(S.h)*pr;if(Math.abs(sw)>.002){ax=sv/sw*(Math.sin(S.h+sw*TT)-Math.sin(S.h));ay=-sv/sw*(Math.cos(S.h+sw*TT)-Math.cos(S.h))}
+              d.cutP=[qx+ax+r*Math.cos(q),qy+ay+r*Math.sin(q),z+U(Rd,-6,6)];d.cutT=t;d.tL=tL;d.two=!E&&S.v>c.loud;G.cutN++;ev('cut',{i:d.i,decoy:!!E,two:d.two})}}
+          else if(t-d.cutT>=d.tL){const w=U(Rd,0,6.28),n=++grp;for(let j=0;j<(d.two?c.rows:1);j++)for(let i=0;i<c.nCh;i++)G.drops.push({x:d.cutP[0]+(i-2)*c.gap*Math.cos(w)-(j-(c.rows>2&&d.two?1:0))*c.row*Math.sin(w),y:d.cutP[1]+(i-2)*c.gap*Math.sin(w)+(j-(c.rows>2&&d.two?1:0))*c.row*Math.cos(w),z:d.cutP[2],t0:t+(i-2)*1.2,t:t+d.cutP[2]/c.sink+(i-2)*1.2,g:n});
+            d.rounds--;d.cutP=null;d.dec=null;d.mode='search';d.sa=d.h;d.cd=G.dds?c.cdLone:c.cd;ev('drop',{i:d.i,n:c.nCh*(d.two?c.rows:1)})}}
+        d.cd-=DT;const v=d.vv||T.v;d.x+=(d.vv?v*Math.cos(d.h):v)*DT;d.y+=d.vv?v*Math.sin(d.h)*DT:0;d.v=v}
+      if(contact||D.some(d=>d.mode==='rush'&&d.rounds))G.contactT=t;G.contact=contact;
+      for(const q of G.drops){if(q.done||t<q.t)continue;q.done=1;const r=Math.hypot(q.x-S.x,q.y-S.y,q.z-S.z);let k=r<15?c.dmg[0]:r<30?c.dmg[1]:0;if(k&&S.z>75)k*=c.deepMul;const g=q.g,p0=pv[g]||0;let dm=0;if(k>p0){dm=k-p0;S.hp-=dm;pv[g]=k}ev('boom',{x:q.x,y:q.y,z:q.z,r,dm})}
+      if(S.hp<=0){G.over='潛艇沉沒';return}
+      const spent=rounds(),cold=t-G.contactT>c.lose;
+      if(!G.drops.some(q=>!q.done)&&!D.some(d=>d.mode==='attack')&&(cold||spent)&&!G.torps.some(p=>!p.done)){if(G.dead>=0){G.over='勝';G.escT=t;return}
+        G.alarm=-1;G.re++;S.susp=40;T.al=0;G.lp=null;D.forEach(d=>{if(!d.alive)return;d.mode='esc';d.vv=0;d.dec=null;if(L)d.h=0;d.rounds=Math.max(d.rounds,1)});ev('clear')}}
+    else if(!L)for(const d of D){if(!d.alive){d.v*=.98;continue}   // 護航：守在目標左右 1,300 公尺
+      const gx=T.x-Math.sin(T.h)*d.s*1300-d.x,gy=T.y+Math.cos(T.h)*d.s*1300-d.y,vx=T.v*Math.cos(T.h)+gx*.05,vy=T.v*Math.sin(T.h)+gy*.05,v=Math.hypot(vx,vy),w=Math.min(v,c.ddV);d.h+=cl(wrap(Math.atan2(vy,vx)-d.h),-.05*DT,.05*DT);d.v=w;d.x+=w*Math.cos(d.h)*DT;d.y+=w*Math.sin(d.h)*DT}
+    G.wall+=DT/(G.fast()?c.ff:1);
+    if(T.x>4200&&G.dead<0)G.over='目標駛離';else if(t>=c.tEnd)G.over=G.dead>=0?'逾時':'目標駛離'};
+  G.result=()=>({win:G.over==='勝',msg:G.over,t:G.t,wall:G.wall,shots:G.shots,deepHits:G.deepHits,preFound:G.preFound,tFire:G.tFire,hp:S.hp,rw:!!G.re,dds:G.dds,redraw,escT:G.escT,
+    star:G.over==='勝'?[true,!G.preFound,G.shots<=3]:[false,false,false],stars:G.over==='勝'?1+(!G.preFound)+(G.shots<=3):0});
+  return G}
+export const play=(seed,bot,K,legacy)=>{const G=create({seed,K,legacy}),E={};while(!G.over)G.step((s,R)=>bot(s,E,R));return G.result()};
