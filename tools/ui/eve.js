@@ -5,7 +5,7 @@ const EVE={K:'skyhawk_eve',P:{aa:['火網弱點','大和這一舷的防空失靈
   ok(o){if(!o||typeof o!=='object')return null;const p=[...new Set(Array.isArray(o.p)?o.p:[])].filter(k=>Object.hasOwn(this.P,k)),n=Math.max(0,Math.min(3,o.n|0));return{d:[0,1,2].includes(o.d)?o.d:0,p:p.slice(0,4),n,hurt:!!o.hurt,...(o.side===1||o.side===-1?{side:o.side}:{})}},
   raw(){let o=null;try{o=JSON.parse(localStorage.getItem(this.K)||'null')}catch(e){}o=o||this.mem;return o&&o.v===1&&Date.now()-o.at<14*864e5&&this.ok(o)?o:null},get(){const o=this.raw();return o?this.ok(o):null},inf:()=>!!WPN.inf,mem:null,
   // 同一局（rid 相同）邊玩邊存；重新跟蹤時，比上次差就保留上次的。回傳 false＝保留了舊的
-  put(o){const q=this.ok(o),w=this.raw(),sc=e=>e.p.length*2+(e.n>=3?3:0)+(e.hurt||!e.n?0:2)+e.n*.1;if(w&&w.rid!==o.rid&&!(q.d>w.d&&q.n)&&sc(this.ok(w))>sc(q))return false;const r=Object.assign({v:1,at:Date.now(),rid:o.rid||0},q);this.mem=r;try{localStorage.setItem(this.K,JSON.stringify(r))}catch(e){}return true},clear(){this.mem=null;try{localStorage.removeItem(this.K)}catch(e){}},
+  put(o){const q=this.ok(o),w=this.raw(),sc=e=>e.p.length*2+(e.n>=3?3:0)+(e.hurt||!e.n?0:2)+e.n*.1;if(w&&w.rid!==o.rid&&!(q.d>w.d&&q.n)&&sc(this.ok(w))+(w.d>q.d?.01:0)>sc(q))return false;const r=Object.assign({v:1,at:Date.now(),rid:o.rid||0},q);this.mem=r;try{localStorage.setItem(this.K,JSON.stringify(r))}catch(e){}return true},clear(){this.mem=null;try{localStorage.removeItem(this.K)}catch(e){}},
   side(){const k=ORD.cur();return k==='capL'?-1:k==='capR'?1:(this._s||1)},
   // 難度鎖在跟蹤那一晚的（暫停時改難度再重來也一樣）
   lock(d){if(M.diff!==d){M.diff=d;document.querySelectorAll('[data-d]').forEach(x=>x.classList.toggle('sel',+x.dataset.d===d))}},
