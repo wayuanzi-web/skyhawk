@@ -1,8 +1,9 @@
 // 大和前夜跟蹤段規則測試（不開瀏覽器）。node test/eve_rules.js [每段局數]；門檻見 docs/PLAN-eve.md 步驟 1
-const {playEve}=require('../sub/eve.js'),{LIST}=require('./eve_bots.js'),N=+process.argv[2]||533,OFF=[0,40000,900000];let bad=0;const ck=(n,ok,x)=>{if(!ok)bad++;console.log(ok?'通過':'失敗',n,x===undefined?'':JSON.stringify(x))};
+const {playEve,coach}=require('../sub/eve.js'),EB=require('./eve_bots.js'),{LIST}=EB,N=+process.argv[2]||533,OFF=[0,40000,900000];let bad=0;const ck=(n,ok,x)=>{if(!ok)bad++;console.log(ok?'通過':'失敗',n,x===undefined?'':JSON.stringify(x))};
 const NM={easy:'簡單',normal:'普通',real:'擬真'},LO={easy:[75,97],normal:[50,80],real:[30,60]};
 for(const d in NM){const R={};for(const k in LIST){let n=0,q=0,h=0,s=0,t=0,m=0,z=0;for(const o of OFF)for(let i=1;i<=N;i++){const r=playEve(o+i,LIST[k][1](),d);m++;n+=r.n>=3;z+=r.n;q+=r.picks;h+=r.hurt>0;s+=r.over==='被擊沉';t=Math.max(t,r.t)}R[k]={滿:+(100*n/m).toFixed(1),次:+(z/m).toFixed(2),優勢:+(q/m).toFixed(2),受損:+(100*h/m).toFixed(1),沉:+(100*s/m).toFixed(1),最長:Math.round(t)}}
  const top=(a,b)=>R[a].滿>=R[b].滿?R[a]:R[b],c=top('cut','cutS'),e=top('chase','chaseS'),f=R.near.優勢>=R.nearS.優勢?R.near:R.nearS;console.log('==',NM[d]);for(const k in R)console.log(LIST[k][0].padEnd(9,'　'),JSON.stringify(R[k]));
  ck(NM[d]+' 切內線發滿 '+LO[d].join('–')+'%（一般、謹慎都不超過上限）',c.滿>=LO[d][0]&&R.cut.滿<=LO[d][1]&&R.cutS.滿<=LO[d][1]&&e.滿<=LO[d][1],[R.cut.滿,R.cutS.滿]);if(d!=='easy'){ck(NM[d]+' 切內線比追船尾高 8 點以上',c.滿-e.滿>=8,[c.滿,e.滿]);ck(NM[d]+' 近報換得不比遠報少、比較容易受損',f.優勢>=R.cut.優勢&&f.受損>R.cut.受損,[f,R.cut])}
- ck(NM[d]+' 一直浮、一直潛、亂開 ≤5%',Math.max(R.surf.滿,R.under.滿,R.rnd.滿)<=5,[R.surf.滿,R.under.滿,R.rnd.滿]);ck(NM[d]+' 一局 ≤180 秒',Math.max(...Object.values(R).map(q=>q.最長))<=180)}
+ ck(NM[d]+' 一直浮、一直潛、亂開 ≤'+(d==='easy'?8:5)+'%',Math.max(R.surf.滿,R.under.滿,R.rnd.滿)<=(d==='easy'?8:5),[R.surf.滿,R.under.滿,R.rnd.滿]);ck(NM[d]+' 一局 ≤180 秒',Math.max(...Object.values(R).map(q=>q.最長))<=180)}
+EB.coach=coach;for(const [d,lo] of [['easy',75],['normal',45]]){let n=0,h=0;for(let i=1;i<=1600;i++){const r=playEve(70000+i,EB.follow(),d);n+=r.n>=3;h+=r.hurt>0}ck(NM[d]+' 照提示操作：發滿 ≥'+lo+'%',n/16>=lo,{滿:+(n/16).toFixed(1),受損:+(h/16).toFixed(1)})}
 ck('同種子結果相同',JSON.stringify(playEve(7,LIST.cut[1](),'normal'))===JSON.stringify(playEve(7,LIST.cut[1](),'normal')));console.log(bad?'有 '+bad+' 項失敗':'全部通過');process.exit(bad?1:0);

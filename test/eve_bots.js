@@ -10,3 +10,5 @@ const mk=o=>{o=Object.assign({cut:1,near:0,hi:75,lo:30,s0:40,turn:1,dive:1,R:250
   return{down:!!E.d,h,rep:want,slow:G.rep>0}}};
 exports.mk=mk;exports.LIST={cut:['切內線、遠報',()=>mk({})],cutS:['切內線、謹慎',()=>mk({hi:65,lo:25,s0:30})],chase:['一直追船尾',()=>mk({cut:0})],chaseS:['追船尾、謹慎',()=>mk({cut:0,hi:65,lo:25,s0:30})],near:['切內線、近報',()=>mk({near:1})],nearS:['近報、謹慎',()=>mk({near:1,hi:65,lo:25,s0:30})],noturn:['回音停不轉',()=>mk({turn:0})],nodive:['被追不下潛',()=>mk({dive:0,turn:0})],
   surf:['一直浮著追著報',()=>G=>({h:Math.atan2(G.F.y-G.S.y,G.F.x-G.S.x),rep:1,down:false})],under:['一直潛著',()=>()=>({down:true,h:0})],rnd:['亂開',()=>{let n=0,a={};return(G,R)=>{if(G.t>n){n=G.t+6+8*R();a={down:R()<.4,h:(R()-.5)*3,rep:R()<.5}}return a}}]};
+// 照遊戲提示操作的人：看到提示 1 秒後照做，一直開著自動轉向
+exports.follow=()=>{let k='',t0=0,down=false,rep=false,h=null,b=null;return(G,R)=>{const c=exports.coach(G);if(c.k+c.t!==k){k=c.k+c.t;t0=G.t}if(G.t-t0>1){if(c.k==='dive'&&/浮起來/.test(c.t))down=false;else if(c.k==='dive')down=true;rep=c.k==='rep'}else if(c.k!=='rep')rep=false;const bm=G.booms.find(q=>!q.done);if(bm&&G.t-t0>1){if(b!==bm){b=bm;h=G.S.h+(R()<.5?-1:1)*1.9}return{down:true,h}}return{down,rep,h:G.advise().h}}};

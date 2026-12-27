@@ -25,7 +25,7 @@ export function createEve(o={}){const c=Object.assign({},C,EVE[o.diff||'normal']
     F.h+=cl(wrap(F.crs-F.h),-.09*dt,.09*dt);F.x+=c.vF*Math.cos(F.h)*dt;F.y+=c.vF*Math.sin(F.h)*dt;
     const A=(typeof inp==='function'?inp(G,Rb):inp)||{};
     // ---- 潛艇 ----
-    if(A.down!==undefined&&!!A.down!==S.down){S.down=!!A.down;ev(S.down?'dive':'rise')}S.slow=!!A.slow;const z0=S.z;S.z=cl(S.z+(S.down?1:-1)*dt/c.dive,0,1);if(z0>0&&S.z===0)ev('surf');
+    if(A.down!==undefined&&!!A.down!==S.down){S.down=!!A.down;ev(S.down?'dive':'rise')}S.slow=!!A.slow||!!A.rep&&G.rep>0;const z0=S.z;S.z=cl(S.z+(S.down?1:-1)*dt/c.dive,0,1);if(z0>0&&S.z===0)ev('surf');
     const vt=S.z<.3?(S.slow?c.vSl:c.vS):c.vU;S.v+=(vt-S.v)*.9*dt;const k=c.turn*D2*dt,h0=S.h;G.turnK=k/dt;S.h+=A.rud!==undefined?cl(A.rud,-1,1)*k:cl(wrap((A.h??S.h)-S.h),-k,k);S.w=wrap(S.h-h0)/dt;S.x+=S.v*Math.cos(S.h)*dt;S.y+=S.v*Math.sin(S.h)*dt;
     // ---- 驅逐艦 ----
     let lit=false;for(const d of D){d.beam=wrap(d.beam+c.beamW*dt*d.s);const q=Math.hypot(d.x-S.x,d.y-S.y);
@@ -45,3 +45,10 @@ export function createEve(o={}){const c=Object.assign({},C,EVE[o.diff||'normal']
   G.result=()=>({over:G.over,n:G.reps.length,picks:G.picks(),t:G.t,hp:S.hp,hurt:G.hurt,runs:G.runs});
   return G}
 export const playEve=(seed,bot,diff,K)=>{const G=createEve({seed,diff,K});while(!G.over)G.step(bot);return G.result()};
+// 提示：現在該按哪個鍵（k＝介面鍵名）、一句話。畫面和測試共用；只看規則狀態
+export function coach(G){const S=G.S,f=G.info(),up=S.z<.3,run=G.D.some(d=>d.mode==='run');if(G.booms.some(b=>!b.done))return{k:'helm',t:'回音停了：舵打到底，離開現在的航線'};
+  if(run)return up?{k:'dive',t:'被發現了，快下潛！'}:{k:'auto',t:'潛著避開。注意聽：回音一停就急轉'};if(up&&G.see>(G.rep>0?90:70))return{k:'dive',t:'快被發現了，先下潛躲一下'};
+  const wait=!f.fresh&&f.r<2100;
+  if(S.down)return G.see>=30?{k:'auto',t:'等「被發現」降下來再上浮'}:wait&&G.see>0?{k:'auto',t:'夠近了，潛著等艦隊轉向'}:{k:'dive',t:f.fresh&&f.inA?'位置對了，浮起來發報':'安全了，浮起來追'};if(up&&wait&&G.see>12)return{k:'dive',t:'還沒有新情報，先潛著等'};if(!up)return{k:'auto',t:'上浮中'};
+  if(f.ok)return G.rep>0?{k:'rep',t:'按住別放'}:G.see>45?{k:'dive',t:'位置對了，但太顯眼：先潛一下再報'}:{k:'rep',t:'按住「發報」'+(f.near?'（詳細回報：換兩項）':'')};
+  return{k:'auto',t:f.why==='old'?'等艦隊轉向，先搶好位置':f.why==='behind'?'在艦隊後方看不清楚，搶到它的前半邊':'太遠了，靠近一點'}}
