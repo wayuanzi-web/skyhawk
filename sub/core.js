@@ -10,6 +10,11 @@ const cl=(x,a,b)=>x<a?a:x>b?b:x,wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-M
 // 射擊解：目標等速直航時，魚雷要跑多久、往哪裡、從什麼角度撞上
 export function solve(S,T){const dx=T.x-S.x,dy=T.y-S.y,rg=Math.hypot(dx,dy),vx=T.v*Math.cos(T.h),vy=T.v*Math.sin(T.h),a=vx*vx+vy*vy-VT*VT,b=2*(dx*vx+dy*vy),q=rg*rg,tt=(-b-Math.sqrt(Math.max(0,b*b-4*a*q)))/(2*a),ix=dx+vx*tt,iy=dy+vy*tt,run=Math.hypot(ix,iy);
   return{rg,tt,ix,iy,run,ang:Math.acos(cl(-(ix*Math.cos(T.h)+iy*Math.sin(T.h))/run,-1,1))*180/Math.PI}}
+// 這一局的命中 → 沉沒物理的輸入。物理的 z：艦艉為正，所以要反號；龍骨下的舷別固定 0
+export const SINKO={tc:60,v0:8,tMax:260,cf:0,seed:7};
+export function sinkHits(H){let T=2,p=null;return H.map(h=>{if(p!==null)T+=Math.min(4,Math.max(.6,h.t-p));p=h.t;const z=-Math.round(Math.max(-118,Math.min(118,h.at)));return h.deep?['t',+T.toFixed(1),'keel',0,0,z,{Q:300}]:['t',+T.toFixed(1),'torp',h.sd,0,z]})}
+// 錄好的結果是什麼樣的沉法：斷成幾段、往哪側倒、哪端先沉
+export function sinkKind(rec){const G=rec.G;let roll=0,trim=0;for(let f=0;f<rec.n;f++){const a=G[f*6],b=G[f*6+1];if(Math.abs(a)>Math.abs(roll))roll=a;if(Math.abs(b)>Math.abs(trim))trim=b}return{sunk:rec.ev.some(e=>e.type==='submerged'),split:rec.nb>1,nb:rec.nb,roll,trim}}
 function nav(T,dt){const d=cl(wrap(T.crs-T.h),-.029*dt,.029*dt);T.h+=d}
 // 開局檢查：照固定做法用 5 節攔截，能打「深」的時間有幾秒
 export function windowOf(c,seed,S0){const R=rng(seed),T={x:0,y:0,h:0,crs:0,v:TV,next:30+60*R()},S={x:S0.x,y:S0.y,h:S0.y>0?-Math.PI/2:Math.PI/2},dt=.2;let w=0;
@@ -65,7 +70,7 @@ export function create(o={}){const c=Object.assign({},C,o.K||{}),L=!!o.legacy,se
     for(const p of G.torps){if(p.done)continue;p.x+=VT*Math.cos(p.dir)*DT;p.y+=VT*Math.sin(p.dir)*DT;const X=p.dd?D[p.dd-1]:T,ch=Math.cos(X.h),sh=Math.sin(X.h),lx=(p.x-X.x)*ch+(p.y-X.y)*sh,ly=-(p.x-X.x)*sh+(p.y-X.y)*ch;
       if(p.ly!==undefined&&p.ly*ly<=0&&Math.abs(ly)<60){p.done=1;const at=lx+p.off,sd=p.ly>0?1:-1;
         if(p.dd){if(Math.abs(at)<c.ddHalf&&X.alive&&G.dds<c.ddMax){p.hit=1;X.alive=false;X.mode='sunk';X.cutP=null;G.dds++;const o=D.find(q=>q.alive);if(o)o.rounds+=X.rounds;X.rounds=0;ev('ddsunk',{i:X.i,at,sd})}else ev('miss',{dd:1})}
-        else if(Math.abs(at)<c.half){if(p.deep){if(p.ok){T.hp-=c.deep;G.deepHits++;p.hit=1;T.hits.push({deep:1,at,sd});ev('hit',{deep:1,at,sd,p})}else ev('under',{at})}else{T.hp-=Math.abs(at)<55?c.shallow:c.shEnd;p.hit=1;T.hits.push({deep:0,at,sd});if(!L){if(at>=55)T.bow=1;if(at<=-55){T.stern=1;T.crs=T.h}}ev('hit',{deep:0,at,sd,p})}}else ev('miss',{at});
+        else if(Math.abs(at)<c.half){if(p.deep){if(p.ok){T.hp-=c.deep;G.deepHits++;p.hit=1;T.hits.push({deep:1,at,sd,t});ev('hit',{deep:1,at,sd,p})}else ev('under',{at})}else{T.hp-=Math.abs(at)<55?c.shallow:c.shEnd;p.hit=1;T.hits.push({deep:0,at,sd,t});if(!L){if(at>=55)T.bow=1;if(at<=-55){T.stern=1;T.crs=T.h}}ev('hit',{deep:0,at,sd,p})}}else ev('miss',{at});
         if(p.hit){if(G.hitT<0)G.hitT=t;if(G.alarm<0)raise('hit',()=>[p.x0+U(Re,-120,120),p.y0+U(Re,-120,120)])}
         if(p.hit&&T.hp<=0&&G.dead<0){G.dead=t;ev('doomed')}}
       p.ly=ly;if(t-p.t0>170){p.done=1;ev('miss',{far:1})}}

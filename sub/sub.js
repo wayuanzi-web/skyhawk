@@ -1,10 +1,10 @@
 // 潛艇戰（甲案灰模）：畫面、操作、聲音、結算。規則全部在 core.js。由 index.html 的掛勾在網址有 ?sub=1 時載入。
 const Q=new URL(import.meta.url).searchParams.get('v')||'';
-const {create,DT,SP}=await import('./core.js?v='+Q);
+const {create,DT,SP,sinkHits,sinkKind,SINKO}=await import('./core.js?v='+Q);
 export default function init(X){
 const {THREE,scene,cam,renderer,$,M,P,YM,hx}=X,V3=(x,y,z)=>new THREE.Vector3(x,y,z),OZ=22000,cl=(x,a,b)=>x<a?a:x>b?b:x,wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a},D2=Math.PI/180;
 const hdOf=h=>Math.atan2(-Math.cos(h),-Math.sin(h));      // 規則角度（0＝+x、順時針為正）→ 船模型的航向
-let trk=[],heel=0,rud=0,dive=0,camH=0,upAt=0,G=null,acc=0,I=null,pv=null,cu=null,A=1,T=null,DD=[],ui={},yaw=0,pitch=0,orb=[0,.3],msg=['',0,0],hint='',shk=0,tm=0,rec=null,recK='',end=0,pipT=0,pipP=null,smoke=[],cutN=0,cutT=-9,pingT=0,propT=0,offT=0,alarmT=-99,phase={},ended=false,bot=null,dbg={};
+let recN=-1,trk=[],heel=0,rud=0,dive=0,camH=0,upAt=0,G=null,acc=0,I=null,pv=null,cu=null,A=1,T=null,DD=[],ui={},yaw=0,pitch=0,orb=[0,.3],msg=['',0,0],hint='',shk=0,tm=0,rec=null,recK='',end=0,pipT=0,pipP=null,smoke=[],cutN=0,cutT=-9,pingT=0,propT=0,offT=0,alarmT=-99,phase={},ended=false,bot=null,dbg={};
 // ---------- 模型（程式拼的簡單外形） ----------
 const mat=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.85,metalness:.1},o)),R=new THREE.Group();R.visible=false;scene.add(R);
 const boat=(()=>{const g=new THREE.Group(),pts=[];for(let i=0;i<=24;i++){const u=i/24;pts.push(new THREE.Vector2(4.1*Math.pow(Math.sin(Math.PI*Math.pow(u,.82)),.55)+.02,(u-.5)*95))}
@@ -88,7 +88,7 @@ const mmss=t=>(t/60|0)+' 分 '+(t%60|0)+' 秒';
 function begin(seed){X.SINKCIN.onDone=null;PN.style.display='none';for(const k of ['menu','set','result'])$(k).style.display='none';X.SINKCIN.reset();X.MV.reset();Object.assign(M,{mode:'sub',ms:null,arena:false,tut:false,over:false,failT:0,paused:false});X.MCAM.on=false;Object.assign(P,{state:'fly',onDeck:false,thr:0,thrAct:0,thrEff:0,V:0,alpha:0,hp:100});P.vel.set(0,0,0);X.inp.fire=false;X.plane.visible=false;document.body.classList.remove('inmenu');document.body.classList.add('submode');X.histArm();
   const go=()=>{M.over=false;setup(seed)};if(X.MDL.done('cv'))go();else X.MDL.gate('cv',go)}
 function setup(seed){X.ymReset();X.SINKCIN.reset();X.SINKCIN.clearFx();T=YM.cvs[0];DD=YM.ships.filter(s=>s.kind==='dd'&&!s.cargo).slice(0,2);if(!T.parkIM)try{X.cvPark(T)}catch(e){}for(const s of [T,...DD]){s.root.visible=true;s.roll=s.pitch=s.sinkY=0;s.wake.visible=true}
-  G=create({seed:seed||1+(Math.random()*1e6|0)});I={l:0,r:0,rud:0,auto:false,thr:'m',z:18,up:false,part:0,deep:true,fire:false,decoy:false,on:true};acc=0;tm=0;ui.ping=undefined;track.b=undefined;pingT=propT=0;rec=null;recK='';end=0;ended=false;smoke=[];cutN=0;cutT=-9;pipT=0;pipP=null;alarmT=-99;shk=0;phase={};snap();pv=cu;for(const a of [TP,TW,DC,BB,DEC])for(const m of a)m.visible=false;for(const b of BB)b.userData.t=9;R.visible=true;orb=[0,.3];trk=[];rud=dive=0;camH=G.S.h;face();say('翔鶴在 1,600 公尺外。先升鏡看一眼',5);draw()}
+  G=create({seed:seed||1+(Math.random()*1e6|0)});I={l:0,r:0,rud:0,auto:false,thr:'m',z:18,up:false,part:0,deep:true,fire:false,decoy:false,on:true};acc=0;tm=0;ui.ping=undefined;track.b=undefined;pingT=propT=0;rec=null;recK='';recN=-1;end=0;ended=false;smoke=[];cutN=0;cutT=-9;pipT=0;pipP=null;alarmT=-99;shk=0;phase={};snap();pv=cu;for(const a of [TP,TW,DC,BB,DEC])for(const m of a)m.visible=false;for(const b of BB)b.userData.t=9;R.visible=true;orb=[0,.3];trk=[];rud=dive=0;camH=G.S.h;face();say('翔鶴在 1,600 公尺外。先升鏡看一眼',5);draw()}
 function leave(k){X.SINKCIN.onDone=null;if(k===1)PN.style.display='none';if(M.mode==='sub'){X.SINKCIN.reset();X.SINKCIN.clearFx();if(X.SPH.pend)X.SPH.pend=null;X.ymReset();M.mode='menu';M.over=false}G=null;R.visible=false;under(false);document.body.classList.remove('submode');X.eng();if(cam.fov!==60){cam.fov=60;cam.updateProjectionMatrix()}cam.up.set(0,1,0);return 0}
 function retry(){begin();return 1}
 // ---------- 每幀：推進規則、內插位置 ----------
@@ -96,7 +96,7 @@ const pick=o=>({x:o.x,y:o.y,h:o.h,v:o.v});function snap(){pv=cu;cu={S:{...pick(G
 const mixA=(a,b,k)=>a+wrap(b-a)*k,lp=(a,b)=>({x:a.x+(b.x-a.x)*A,y:a.y+(b.y-a.y)*A,h:mixA(a.h,b.h,A),v:b.v,z:a.z===undefined?0:a.z+(b.z-a.z)*A});
 let N=null,orbU=0;const W=(o,y,v)=>v.set(o.x,y,OZ+o.y);const _a=V3(),_b=V3(),_c=V3();
 function step(){const f=G.info();const b=bot&&bot(G);G.step(b||{rud:steer(),thr:I.thr,z:I.z,up:I.up,on:I.on,tgt:I.tgt,part:I.part,deep:I.deep,fire:I.fire&&I.on,decoy:I.decoy});if(!b){I.fire=I.decoy=false;I.tgt=undefined}else{I.up=!!G.S.up;I.thr=G.S.thr;I.z=G.S.zt}snap();for(const e of G.ev.splice(0))event(e)}
-function tick(dt){if(!G)return;tm+=dt;if(pipT>0)pipT-=dt;if(X.SPH.pend)X.sphPendTick();X.updBooms(dt);if(ended){finish(dt);place(dt);return}
+function tick(dt){if(!G)return;tm+=dt;if(pipT>0)pipT-=dt;if(X.SPH.pend)X.sphPendTick();record();X.updBooms(dt);if(ended){finish(dt);place(dt);return}
   if(G.S.up&&!bot)track(dt);else I.on=true;
   acc+=dt*G.fast();let n=0;while(acc>=DT&&n<8){step();acc-=DT;n++;if(G.over){over();break}}if(n>=8)acc=0;A=cl(acc/DT,0,1);
   place(dt);sound(dt);const m=mode();phase[m]=(phase[m]||0)+dt;draw()}
@@ -130,7 +130,7 @@ function event(e){const s=G.S;
   else if(e.k==='hit'){hitAt(T,e.at,e.sd,14,e.deep);smoke.push({s:T,p:V3(e.sd*8,10,-e.at),c:0});pipP={x:e.p.wx,y:e.p.wy,d:Math.atan2(e.p.wy-e.p.y0,e.p.wx-e.p.x0)};pipT=2.6;const z=Math.abs(e.at)<55?'艦舯':e.at>0?'艦艏':'艦艉';say(e.deep?'龍骨下引爆！翔鶴艦體彎曲':z+'命中！'+(z==='艦艏'?'速度大減':z==='艦艉'?'舵壞了，轉不動':''),3)}
   else if(e.k==='under')say('深雷從船底穿過，沒有引爆',3);else if(e.k==='miss')say('魚雷沒打中',2.5);
   else if(e.k==='ddsunk'){const q=DD[e.i];hitAt(q,e.at,e.sd,5,true);smoke.push({s:q,p:V3(0,5,-e.at),c:0});say('驅逐艦擊沉！剩下那艘會更兇，也不會再被打中',4)}
-  else if(e.k==='doomed'){say('翔鶴撐不住了！快下潛離開',5);const k=G.deepHits>0?'cvkeel':'cvs';recK=k;const C=X.YPC.cases[k];rec=null;const g=G;try{X.sphRecord(Object.assign({name:k},C.o,{seed:7}),C.hits,null,q=>{if(G===g)rec=q},T)}catch(x){console.warn('sub rec',x);rec=0}}
+  else if(e.k==='doomed'){say('翔鶴撐不住了！快下潛離開',5);}
   else if(e.k==='alarm'){alarmT=G.t;setTimeout(()=>{if(G&&G.alarm>=0&&G.dead<0)say(e.why==='seen'?'被發現了！驅逐艦衝過來，先收鏡再下潛':'敵艦知道你在這裡了，收鏡、下潛',4)},e.why==='seen'?0:2600);horn()}
   else if(e.k==='cut'){if(e.decoy){say('敵艦被誘餌騙走了',3)}else{cutT=G.t;cutN++;say('回音停了！急轉、開全速',4)}}
   else if(e.k==='drop'){shk=Math.max(shk,.05);for(let i=0;i<Math.min(6,e.n);i++)splashSnd(i*1.2)}
@@ -201,8 +201,13 @@ function hintOf(){const s=G.S,f=G.info(),fl=G.torps.some(p=>!p.done),m=mode();if
   if(m==='up')return G.alarm>=0?'按「收鏡」再下潛':s.upT>3?'看太久了，先收鏡':fl&&G.shots>=2?'魚雷在路上，可以先收鏡下潛':'';if(fl)return'魚雷航行中'+(G.fast()>1?'（4 倍快轉）':'');if(s.z>=20)return I.z===18?'上浮中，到 18 公尺就能升鏡':'要再看一眼，先按「升鏡」上浮';if(s.susp>60)return'等「被發現」降下來再升鏡';{const a=G.advise(),d=Math.round(wrap(a.h-s.h)/D2);if(!a.hold&&Math.abs(d)>14)return I.auto?'':(d<0?'往左':'往右')+'轉 '+Math.abs(d)+'°，'+(a.k==='aim'?'讓船頭朝向射擊方向（綠色菱形）':'把船頭對準上方的綠色菱形');if(a.k==='aim')return f.run>1300?'船頭對準了。開靜音，等翔鶴靠近':'位置和船頭都好，升鏡瞄準';if(a.k==='in')return'航向正確，保持。開到翔鶴航線的側面';if(a.k==='out')return'太靠近翔鶴的航線，往外開';if(a.k==='past')return'翔鶴已經開過去了，追著打';}return'升鏡看 3 秒，再收鏡'}
 // ---------- 結束：沉沒過場 → 結算 ----------
 function over(){ended=true;end=0;const r=G.result();if(r.win){say('脫離成功！',2);if(rec===null&&!X.SPH.pend)rec=0}else say(r.msg==='潛艇沉沒'?'船體破裂……':r.msg==='逾時'?'時間到':'翔鶴開走了',3)}
+// 魚雷都跑完、目標判定會沉之後，在背後用這一局實際的命中算沉沒；算出來不沉就改用現有情境（標「示意」）
+function record(){if(G.dead<0||X.SPH.pend||G.torps.some(p=>!p.done)||recN===G.T.hits.length)return;const g=G,H=G.T.hits.slice();recN=H.length;rec=null;recK='';
+  const go=(o,h,cb)=>{try{X.sphRecord(o,h,null,q=>{if(G===g&&recN===H.length)cb(q)},T)}catch(x){console.warn('sub rec',x);cb(0)}};
+  const back=()=>{const k=H.some(h=>h.deep)?'cvkeel':'cvs',C=X.YPC.cases[k];recK='示意';go(Object.assign({name:k},C.o,{seed:7}),C.hits,q=>{rec=q})};
+  go(Object.assign({name:'sub'},SINKO),sinkHits(H),q=>{const k=q&&sinkKind(q);if(!k||!k.sunk){back();return}const d=H.filter(h=>h.deep).length,n=H.length-d;recK=[d?'深雷 '+d+' 枚':'',n?'淺雷 '+n+' 枚':''].filter(x=>x).join('、')+'　'+(k.split?'龍骨折斷':Math.abs(k.roll)>60?(k.roll>0?'向右':'向左')+'翻覆':k.trim>0?'艦艏先沉':'艦艉先沉');rec=q})}
 function finish(dt){end+=dt;if(ended==='done')return;const r=G.result();if(!r.win){if(end>2.6)result(r);return}if(end<1.6)return;if(rec===null&&end<30){say('……',1);return}
-  if(!rec){result(r);return}ended='done';for(const a of [TP,TW,DC,BB,DEC])for(const m of a)m.visible=false;under(false);mEl.textContent=hEl.textContent='';T.roll=T.pitch=T.sinkY=0;const K=X.SINKCIN,md=K.mode,od=K.onDone;K.mode='short';try{const C=X.YPC.cases[recK];X.sphPlay(T,rec,{label:recK==='cvkeel'?'龍骨下引爆，艦體折斷':'舷側中雷，進水沉沒',note:'示意',mode:recK,case:recK,title:''});K.onDone=()=>{K.onDone=od;result(r)}}catch(e){console.warn('sub cine',e);K.onDone=od;result(r)}K.mode=md}
+  if(!rec){result(r);return}ended='done';for(const a of [TP,TW,DC,BB,DEC])for(const m of a)m.visible=false;under(false);mEl.textContent=hEl.textContent='';T.roll=T.pitch=T.sinkY=0;const K=X.SINKCIN,md=K.mode,od=K.onDone;K.mode='short';try{X.sphPlay(T,rec,{label:recK==='示意'?'翔鶴沉沒':recK,note:recK==='示意'?'示意':'依這一局命中位置計算',mode:'sub',case:'sub',title:''});K.onDone=()=>{K.onDone=od;result(r)}}catch(e){console.warn('sub cine',e);K.onDone=od;result(r)}K.mode=md}
 function result(r){ended='done';M.over=true;M.paused=true;document.body.classList.add('inmenu');under(false);const L0=LOG.get(),sc=r.win?600*r.stars+Math.round(r.hp)*4:Math.round((100-Math.max(0,G.T.hp))*3),best=Math.max(0,...L0.map(q=>q.c||0)),why={'潛艇沉沒':'被深水炸彈炸沉。回音一停就急轉、開全速；平常慢慢走。','目標駛離':G.shots?'翔鶴開出海域了。命中不夠，下次先瞄準到 80% 再打深。':'翔鶴開出海域了，一枚都沒打出去。早一點升鏡看它的航向。','逾時':'拖太久，敵方援軍趕到了。'}[r.msg]||'';
   LOG.add({r:r.win?'擊沉':r.msg,s:r.stars,t:Math.round(r.t),c:sc,p:Object.fromEntries(Object.entries(phase).map(([k,v])=>[k,Math.round(v)])),n:r.shots,h:Math.round(r.hp)});
   X.HOM.show({win:r.win?1:0,t:r.win?'翔鶴擊沉':'任務失敗',rec:r.win&&sc>best,star:r.stars,goals:[['擊沉翔鶴並脫離',r.star[0]],['第一枚發射前沒被發現',r.star[1]],['用 3 枚以內擊沉',r.star[2]]],why,hint:'',st:'時間 '+mmss(r.t)+'　魚雷 '+r.shots+' 枚　深雷命中 '+r.deepHits+' 枚　艇身 '+Math.max(0,Math.round(r.hp))+'%　躲過攻擊 '+G.cutN+' 次',sc,best,btn:'再打一次'});$('result').style.display='flex'}
