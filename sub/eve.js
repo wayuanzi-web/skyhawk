@@ -1,6 +1,6 @@
 // 大和前夜「跟蹤段」規則核心：不碰畫面，每步 0.1 秒。計劃見 docs/PLAN-eve.md。
 // 座標同 core.js：x、y 水平面（公尺），角度 0＝+x、順時針為正。實際移動是畫面航速的 3 倍（SCALE），跳過慢慢跟的時間。
-import {rng} from './core.js';
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}   // 和 core.js 的 rng 相同；不用 import，因為沒帶版本的網址不會進離線快取
 export const DT=.1,SCALE=3;
 const D2=Math.PI/180,X=SCALE;
 export const C={vF:11.3*X,vS:11.3*X*1.3,vSl:3*X,vU:4*X,turn:12,dive:4,leg:[22,28],zig:[.9,1.3],warn:12,x0:2300,lose:4500,T:170,need:3,
