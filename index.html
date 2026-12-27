@@ -6471,7 +6471,7 @@ function mvUpd(dt){if(MV.mode!==1){MV.vis=0;MV.m=null;return}
 // 子畫面位置：右上，在「選單」鈕右邊、右上按鈕群左邊、高度表上方；寬最多 34% 畫面、16:9；DOM 位置每秒更新一次
 const MVL={t:0};
 let thrX=0,thrT=0;function thrR(){const n=performance.now();if(n>thrT){thrT=n+1000;const r=$('thr').getBoundingClientRect();thrX=Math.max(54,r.width?r.right+8:0)}return thrX}   // 油門桿右邊：左側文字從這裡開始，瀏海機種不會壓到油門
-function mvRect(){const now=performance.now();if(now>MVL.t||!MVL.c){MVL.t=now+250;const c=$('col').getBoundingClientRect(),pz=$('bPause').getBoundingClientRect();const tg=$('bTgt').getBoundingClientRect();MVL.c=Math.min(c.width>0?c.left:W-160,tg.width>0&&tg.top<60?tg.left:W);MVL.p=pz.width>0?pz.right:W/2+30}
+function mvRect(){const now=performance.now();if(now>MVL.t||!MVL.c){MVL.t=now+250;const c=$('col').getBoundingClientRect(),pz=$('bPause').getBoundingClientRect();const f=$('bFire').getBoundingClientRect();MVL.c=Math.min(c.width>0?c.left:W-160,f.width>0?f.right-60:W);   /* 右上固定留一欄 70 像素給「換目標」「換飛彈」 */MVL.p=pz.width>0?pz.right:W/2+30}
   const k=clamp(Math.min(W,H)/420,.8,1.5),x1=MVL.c-8,x0=MVL.p+10,y0=6,y1=H*.42-20*k-9*k-6;let w=Math.min(W*.34,x1-x0),h=w*9/16;if(h>y1-y0){h=y1-y0;w=h*16/9}if(w<110)return null;return{x:Math.round(x1-w),y:y0,w:Math.round(w),h:Math.round(h)}}
 const MVB=(()=>{const sc=new THREE.Scene(),oc=new THREE.OrthographicCamera(-1,1,1,-1,0,1),mat=new THREE.ShaderMaterial({uniforms:{map:{value:null},op:{value:1}},transparent:true,depthTest:false,depthWrite:false,
     vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform sampler2D map;uniform float op;varying vec2 vU;void main(){gl_FragColor=vec4(texture2D(map,vU).rgb,op);}'});
