@@ -56,7 +56,7 @@ const RNK={R:[['飛行學員',0],['少尉',150,'塗裝「深海藍」','navy'],[
   i(){let i=0;while(i<this.R.length-1&&ST.xp>=this.R[i+1][1])i++;return i},has(k){return this.R.findIndex(r=>r[3]===k)<=this.i()&&this.R.some(r=>r[3]===k)},
   // 舊玩家：依既有戰績折算一次
   seed(){if(ST.xp!==undefined&&isFinite(ST.xp))return;let x=0;for(const k in ST.m){const m=ST.m[k];x+=Math.min(m.plays||0,60)*20+Math.min(m.clears||0,20)*80+Math.min(400,(m.best||0)/20)+(m.star||0)*40}ST.xp=Math.round(Math.min(x,3000));stSave()},
-  stars:()=>Object.values(ST.m).reduce((a,m)=>a+(m.star||0),0),
+  stars:()=>[...Object.values(ST.m),...Object.values(ST.m.eve||{})].reduce((a,m)=>a+(m.star||0),0),
   gain(k,win,sc,st){const d=M.diff;if(k==='train')return 0;let x=Math.min(250,sc/20);if(k==='arena')x+=ARN.S.w*12+(ARN.S.clear?100:0);else if(win)x+=[60,100,160][d];x+=Math.max(0,st)*40;return Math.round(x)},
   add(x){const a=this.i(),x0=ST.xp;ST.xp+=x;stSave();return{x,x0,a,b:this.i()}},
   bar(){const i=this.i(),n=this.R[i+1];return n?clamp((ST.xp-this.R[i][1])/(n[1]-this.R[i][1]),0,1):1},

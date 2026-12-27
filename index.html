@@ -1942,14 +1942,14 @@ function onKill(e){const S=CB.stk||(CB.stk={n:0,t:-99});S.n=CB.clk-S.t<STK_W?S.n
   if(SLO.on&&P.state==='fly'&&!CB.msl.some(m=>m.alive&&m.tgt===TP&&!m.lost&&m.pos.distanceTo(P.pos)<4000))SLO.t=.6}
 // 戰績（localStorage skyhawk_stats）：各模式最高分、出擊、通關、擊落、最高連殺、最快通關；累計擊落分機型、地面目標、總飛行時間
 const ST=(()=>{let s=null;try{s=JSON.parse(localStorage.getItem('skyhawk_stats')||'null')}catch(e){}return s&&s.v===1&&s.m?s:{v:1,m:{},kt:{},gk:0,fly:0}})();
-const stM=k=>ST.m[k]||(ST.m[k]={best:0,plays:0,clears:0,kills:0,stk:0,bestT:0});
-const stKey=()=>M.tut?'train':M.ms?M.ms.id:M.arena?'arena':M.mode;
+const stM=k=>{let m=ST.m;if(k==='eve'){m=m.eve||(m.eve={});k=['easy','normal','real'][M.eve?M.eve.d:M.diff]}return m[k]||(m[k]={best:0,plays:0,clears:0,kills:0,stk:0,bestT:0})};   // 大和前夜：三難度各一組
+const stKey=()=>M.eve?'eve':M.tut?'train':M.ms?M.ms.id:M.arena?'arena':M.mode;
 function stSave(){try{localStorage.setItem('skyhawk_stats',JSON.stringify(ST))}catch(e){}}
 function stKill(ty){ST.kt[ty]=(ST.kt[ty]||0)+1;stM(stKey()).kills++}
 function stResult(win){const k=stKey(),m=stM(k),sc=cbScore();let rec=false;
   if(k==='combat'||k==='arena'||M.ms||(k==='mission'&&win)){if(sc>m.best){rec=sc>0;m.best=sc}}
-  if(k==='yamato'&&sc>m.best){rec=sc>0;m.best=sc}
-  if(win&&(k==='mission'||k==='yamato')){m.clears++;if(!m.bestT||M.t<m.bestT)m.bestT=Math.round(M.t)}if(win&&(k==='land'||k==='arena'||M.ms))m.clears++;
+  if((k==='yamato'||k==='eve')&&sc>m.best){rec=sc>0;m.best=sc}
+  if(win&&(k==='mission'||k==='yamato'||k==='eve')){m.clears++;if(!m.bestT||M.t<m.bestT)m.bestT=Math.round(M.t)}if(win&&(k==='land'||k==='arena'||M.ms))m.clears++;
   m.stk=Math.max(m.stk||0,CB.best||0);stSave();return rec}
 function showStats(){const fm=t=>{t=Math.round(t);const h=t/3600|0,mi=(t%3600)/60|0;return h?h+' 小時 '+mi+' 分':mi+' 分 '+(t%60)+' 秒'};const L=[['raid','MISSION 01','攔截機群'],['dd','MISSION 02','驅逐艦隊'],['mission','MISSION 03','峽谷突襲'],['sead','MISSION 04','防空壓制'],['cv','MISSION 05','擊沉翔鶴'],['sup','MISSION 06','黃昏補給線'],['combat','COMBAT','實戰演練'],['arena','BERSERK','狂暴空戰'],['yamato','ANTI-SHIP','擊沉大和']];
   let h='<div class="sg"><div class="sl">總計 / CAREER</div><div class="stv">總飛行時間 <b>'+fm(ST.fly||0)+'</b>　累計擊落 <b>'+Object.keys(ENE).reduce((a,k)=>a+(ST.kt[k]||0),0)+'</b> 架（'+Object.keys(ENE).map(k=>ENE[k].name+' '+(ST.kt[k]||0)).join('、')+'）　地面目標 <b>'+(ST.gk||0)+'</b></div></div><div class="stc">';
@@ -4733,11 +4733,11 @@ addEventListener('pagehide',autoPause);
 // v0.53：WebGL context lost（記憶體不足時系統收回）→ 暫停、停畫、記住進度；重新載入後回到同一關（峽谷回檢查點，其他模式重新開始）
 const GLX={lost:false};
 $('gl').addEventListener('webglcontextlost',e=>{e.preventDefault();GLX.lost=true;stSave();const g=M.mode!=='menu'&&!M.over,sv=!!(g&&window.__G&&__G.SAV&&__G.SAV.take());M.paused=true;const cp=g&&M.mode==='mission'?M.cp:0;
-  try{if(g)sessionStorage.setItem('skyhawk_resume',JSON.stringify({m:M.arena?'arena':M.mode,cp,sv,d:M.diff,t:M.t,at:Date.now()}));else sessionStorage.removeItem('skyhawk_resume')}catch(_){}
+  try{if(g)sessionStorage.setItem('skyhawk_resume',JSON.stringify({m:M.arena?'arena':M.eve?'eve':M.mode,cp,sv,d:M.diff,t:M.t,at:Date.now()}));else sessionStorage.removeItem('skyhawk_resume')}catch(_){}
   $('glxT').textContent=!g?'手機記憶體不足時會這樣，重新載入就好。':cp>0?'進度已記住，重新載入後從檢查點繼續。':sv?'進度已記住，重新載入後接著打。':'重新載入後，這一局會從頭開始。';$('glx').style.display='flex'},false);
 $('glxB').onclick=()=>location.reload();
 setTimeout(function rs(){let q=null;try{q=JSON.parse(sessionStorage.getItem('skyhawk_resume')||'null')}catch(e){}if(!q)return;if(!PARTS){setTimeout(rs,200);return}try{sessionStorage.removeItem('skyhawk_resume')}catch(e){}if(Date.now()-q.at>36e5||M.mode!=='menu')return;
-  M.diff=q.d;document.querySelectorAll('[data-d]').forEach(x=>x.classList.toggle('sel',+x.dataset.d===M.diff));const go=()=>{if(q.sv&&__G.SAV.go(true))return;start(q.m);if(q.cp>0){spawn(q.cp);M.t=q.t||0}openMenu(true)};if(q.m==='yamato')MDL.need('yam').then(go,go);else go()},300);addEventListener('pageshow',audioWake);
+  M.diff=q.d;document.querySelectorAll('[data-d]').forEach(x=>x.classList.toggle('sel',+x.dataset.d===M.diff));const go=()=>{if(q.sv&&__G.SAV.go(true))return;start(q.m);if(q.cp>0){spawn(q.cp);M.t=q.t||0}openMenu(true)};if(q.m==='yamato'||q.m==='eve')MDL.need('yam').then(go,go);else go()},300);addEventListener('pageshow',audioWake);
 for(const k of ['touchend','pointerup','keydown'])document.addEventListener(k,()=>{if(M.mode!=='menu')audioOn();else audioWake()},{capture:true,passive:true});
 // 返回鍵／返回手勢：遊戲中先暫停，不直接離開
 function histArm(){try{if(!(history.state&&history.state.sk))history.pushState({sk:1},'')}catch(e){}}
@@ -4764,7 +4764,7 @@ function showResult(win){if((win||M.mode!=='mission')&&!M.tut&&__G.SAV)__G.SAV.c
   const rec=stResult(win),sm=stM(stKey()),sc=cbScore(),stk=CB.best?'　最高連殺 '+CB.best+(CB.sb?'（+'+CB.sb+'）':''):'';
   if(M.ms){CAMP.result(win,rec,sm,sc,stk);return}if(M.arena){ARN.result(rec,sm,sc,stk);return}
   if(M.mode==='yamato'){const s=YM.st,mm=(YM.t/60|0)+' 分 '+(YM.t%60|0)+' 秒',S=YM.bb,nw=win&&SKB.add(s.cause),od=ORD.result(win);
-    HOM.show({win:win?1:0,t:win?'大和擊沉':'任務失敗',rec:rec||od.nw,star:od.n,goals:od.goals,k:'yamato',map:dmgMap(S),why:win?sinkWhy(S,s.cause)+(nw?'　<b class="rec">圖鑑新發現</b>':''):M.why||'',sc,best:sm.best,
+    HOM.show({win:win?1:0,t:win?'大和擊沉':'任務失敗',rec:rec||od.nw,star:od.n,goals:od.goals,k:M.eve?'':'yamato',map:dmgMap(S),why:win?sinkWhy(S,s.cause)+(nw?'　<b class="rec">圖鑑新發現</b>':''):M.why||'',sc,best:sm.best,
       st:(win?'評價 '+ymGrade()+'　':'翻覆危險 '+Math.round((YM.dgr||0)*100)+'%　進水 '+'左 '+(S.flL|0)+'% 右 '+(S.flR|0)+'%　')+'時間 '+mm+'　魚叉命中 '+s.hpnH+' / '+s.hpnF+'　沉法圖鑑 '+SKB.n()+' / '+SKB.L.length+od.tail+(CB.kills?'　擊落 '+killTxt():'')+stk,btn:od.btn});if(win)M.cp=0;return}
   const mm=(M.t/60|0)+' 分 '+(M.t%60|0)+' 秒',cm=M.mode==='combat',ms=M.mode==='mission';
   HOM.show({win:cm?-1:win?1:0,t:cm?'演練結束':win?(ms?'任務完成':'著艦成功'):'任務失敗',rec,k:ms?'mission':'',why:win?'':M.why||'',sc,best:cm||ms?sm.best:undefined,
@@ -6864,7 +6864,7 @@ const PLT={o:null,on:/[?&]t=1/.test(location.search),
   ev(k){const o=this.o;if(!o||!o.runs.length)return;const r=o.runs[o.runs.length-1],t=this.T();if(k==='kill'){r.k++;if(o.fk===null)o.fk=t}else if(k==='dodge'){if(o.fd===null)o.fd=t}else if(k==='die')o.dn++;this.save()},
   end(w){if(!this.o||!this.o.runs.length)return;this.o.runs[this.o.runs.length-1].r=w?'過關':'失敗';this.save()},
   pause(){if(this.s0){this.o.play=(this.o.play||0)+performance.now()-this.s0;this.s0=0;this.save()}},
-  text(){const o=this.o,f=t=>t===null?'沒有':(t/60|0)+' 分 '+t%60+' 秒',N={train:'訓練',yamato:'大和',raid:'攔截',dd:'驅逐艦',sead:'防空',cv:'翔鶴',sup:'補給線',mission:'峽谷',arena:'狂暴',combat:'演練',free:'自由',land:'著艦',sub:'潛艇'},tr=o.runs.filter(r=>r.m!=='train');return '【怒海雄鷹 試玩結果】v0.78\n第一次擊落：'+f(o.fk)+'\n第一次躲過飛彈：'+f(o.fd)+'\n3 分鐘內兩件都做到：'+(o.fk!==null&&o.fd!==null&&Math.max(o.fk,o.fd)<=180?'是':'否')+'\n訓練後自己又玩了幾局：'+tr.length+'\n總遊玩：'+f(this.T())+'　墜毀 '+o.dn+' 次\n順序：'+o.runs.map(r=>N[r.m]+(r.r?'（'+r.r+'）':'')).join(' → ')},
+  text(){const o=this.o,f=t=>t===null?'沒有':(t/60|0)+' 分 '+t%60+' 秒',N={train:'訓練',yamato:'大和',raid:'攔截',dd:'驅逐艦',sead:'防空',cv:'翔鶴',sup:'補給線',mission:'峽谷',arena:'狂暴',combat:'演練',free:'自由',land:'著艦',sub:'潛艇',eve:'前夜'},tr=o.runs.filter(r=>r.m!=='train');return '【怒海雄鷹 試玩結果】v0.78\n第一次擊落：'+f(o.fk)+'\n第一次躲過飛彈：'+f(o.fd)+'\n3 分鐘內兩件都做到：'+(o.fk!==null&&o.fd!==null&&Math.max(o.fk,o.fd)<=180?'是':'否')+'\n訓練後自己又玩了幾局：'+tr.length+'\n總遊玩：'+f(this.T())+'　墜毀 '+o.dn+' 次\n順序：'+o.runs.map(r=>N[r.m]+(r.r?'（'+r.r+'）':'')).join(' → ')},
   show(){const t=this.text();$('pltT').textContent=t;$('pltP').style.display='flex'}};
 PLT.load();if(/[?&]t=0/.test(location.search))try{localStorage.removeItem('skyhawk_plt')}catch(e){}   // ?t=0 清掉試玩紀錄
 document.addEventListener('visibilitychange',()=>{if(PLT.o){if(document.hidden)PLT.pause();else if(M.mode!=='menu')PLT.s0=performance.now()}});
@@ -7128,7 +7128,7 @@ const RNK={R:[['飛行學員',0],['少尉',150,'塗裝「深海藍」','navy'],[
   i(){let i=0;while(i<this.R.length-1&&ST.xp>=this.R[i+1][1])i++;return i},has(k){return this.R.findIndex(r=>r[3]===k)<=this.i()&&this.R.some(r=>r[3]===k)},
   // 舊玩家：依既有戰績折算一次
   seed(){if(ST.xp!==undefined&&isFinite(ST.xp))return;let x=0;for(const k in ST.m){const m=ST.m[k];x+=Math.min(m.plays||0,60)*20+Math.min(m.clears||0,20)*80+Math.min(400,(m.best||0)/20)+(m.star||0)*40}ST.xp=Math.round(Math.min(x,3000));stSave()},
-  stars:()=>Object.values(ST.m).reduce((a,m)=>a+(m.star||0),0),
+  stars:()=>[...Object.values(ST.m),...Object.values(ST.m.eve||{})].reduce((a,m)=>a+(m.star||0),0),
   gain(k,win,sc,st){const d=M.diff;if(k==='train')return 0;let x=Math.min(250,sc/20);if(k==='arena')x+=ARN.S.w*12+(ARN.S.clear?100:0);else if(win)x+=[60,100,160][d];x+=Math.max(0,st)*40;return Math.round(x)},
   add(x){const a=this.i(),x0=ST.xp;ST.xp+=x;stSave();return{x,x0,a,b:this.i()}},
   bar(){const i=this.i(),n=this.R[i+1];return n?clamp((ST.xp-this.R[i][1])/(n[1]-this.R[i][1]),0,1):1},
@@ -7162,7 +7162,7 @@ Object.assign(window.__G,{ARN,RNK,start,openMenu,showResult});
 /*==BASE_BEGIN==*/
 // v0.57 底座（tools/ui/base.js，由 tools/ui/embed.py 放進來；不要直接改 index.html 這一段）：接著玩、離線、備份、致謝
 // ---------- 接著玩：每 5 秒、切到背景、回主選單時記下這一局（localStorage skyhawk_run，只存在這支手機） ----------
-const SAV={K:'skyhawk_run',last:0,N:{raid:'攔截來襲機群',dd:'驅逐艦隊',sead:'防空壓制',cv:'擊沉翔鶴',sup:'黃昏補給線',mission:'峽谷突襲',yamato:'擊沉大和',arena:'狂暴空戰',combat:'實戰演練'},D:['簡單','普通','擬真'],
+const SAV={K:'skyhawk_run',last:0,N:{raid:'攔截來襲機群',dd:'驅逐艦隊',sead:'防空壓制',cv:'擊沉翔鶴',sup:'黃昏補給線',mission:'峽谷突襲',yamato:'擊沉大和',eve:'大和前夜',arena:'狂暴空戰',combat:'實戰演練'},D:['簡單','普通','擬真'],
   R:(x,k=1000)=>Math.round(x*k)/k,A(v){return[this.R(v.x),this.R(v.y),this.R(v.z)]},V:a=>V3(a[0],a[1],a[2]),
   SF:['hd','spd','alive','cap','roll','pitch','sinkY','sinkZ','flL','flR','frL','frR','hp','hp0','mag','magd','magT','magI','eng','rud','engSay','sternN','hzN','rollDir','lT','why','deckSay'],
   PF:['hp','bombs','ammo','m9','m120','agm','cm','hpn'],MF:['t','waveT','supT','samT','reviveT','wN'],CF:['kills','kt','kb','dodged','shot','hit','sb','best','crash'],
@@ -7174,7 +7174,7 @@ const SAV={K:'skyhawk_run',last:0,N:{raid:'攔截來襲機群',dd:'驅逐艦隊'
     for(const k of ['aa','ha'])o[k]=S[k].map((m,i)=>m.alive?-1:i).filter(i=>i>=0);
     o.z=S.zones.map(z=>[z.hp,z.dead?1:0,z.t0??null,z.mg||0]);
     if(S.kind==='cv'){o.pk=S.park.map(k=>(k.alive?1:0)+(k.burnt?2:0));o.sc=S.scor.map(m=>[...this.A(m.position),this.R(m.rotation.y),this.R(m.scale.x)])}return o},
-  take(){try{if(!this.can())return false;const o={v:1,at:Date.now(),m:stKey(),d:M.diff,w:WPN.mode,cp:M.cp,M:this.pick(M,this.MF),C:this.pick(CB,this.CF),ga:GA.kills,P:this.pick(P,this.PF),p:this.A(P.pos),psi:Math.atan2(-P.vel.x,-P.vel.z)};
+  take(){try{if(!this.can())return false;const o={v:1,at:Date.now(),m:stKey(),d:M.diff,w:WPN.mode,cp:M.cp,M:this.pick(M,this.MF),C:this.pick(CB,this.CF),ga:GA.kills,P:this.pick(P,this.PF),p:this.A(P.pos),psi:Math.atan2(-P.vel.x,-P.vel.z)};if(M.eve)o.ev=M.eve;
       if(M.ms){if(CAMP.S.end||CAMP.S.over)return false;o.ms=CAMP.ck;o.C=CAMP.ck.C}
       else if(M.arena){if(ARN.S.end)return false;o.A=ARN.ck;o.C=ARN.ck.C;o.P.hp=ARN.ck.hp}
       else if(M.mode==='combat'){o.ene=CB.ene.filter(e=>e.alive&&e.ty!=='zero').map(e=>e.ty);if(!M.arena)o.gu=GU.map((u,i)=>u.type!=='ship'&&!guAlive(u)?i:-1).filter(i=>i>=0)}
@@ -7186,9 +7186,9 @@ const SAV={K:'skyhawk_run',last:0,N:{raid:'攔截來襲機群',dd:'驅逐艦隊'
     b.querySelector('.d').textContent=this.N[o.m]+'・'+this.D[o.d]+(o.A?'・第 '+(o.A.w+1)+' 波':o.m==='mission'?'・從檢查點':o.ms?(CAMP.D[o.m].cont?CAMP.D[o.m].cont(o.ms):CAMP.D[o.m].wn?(o.ms.w?'・從第 '+CAMP.D[o.m].wn(o.ms)[0]+' 波':'・從練習開始'):'・從第 '+(o.ms.w+1)+' 波'):'・已飛 '+(s/60|0)+' 分 '+s%60+' 秒')+'・'+(a<2?'剛才':a<60?Math.round(a)+' 分鐘前':a<1440?Math.round(a/60)+' 小時前':Math.round(a/1440)+' 天前')},
   // 接回：同一關重新開場，再把數值蓋回去。飛機改平、離地，敵機換成同數量的新編隊從遠處接近，空中的飛彈不接回
   go(pause){const o=this.get();if(!o){this.draw();return false}
-    const mg=o.m==='yamato'?'yam':CAMP.D[o.m]&&CAMP.D[o.m].mdl;if(mg&&!MDL.done(mg)){M.mode='yamato';M.over=M.tut=M.arena=false;$('menu').style.display='none';MDL.gate(mg,()=>{this.go(pause);if(pause)setTimeout(()=>openMenu(true),0)});return true}
+    const mg=o.m==='yamato'||o.m==='eve'?'yam':CAMP.D[o.m]&&CAMP.D[o.m].mdl;if(mg&&!MDL.done(mg)){M.mode='yamato';M.over=M.tut=M.arena=false;$('menu').style.display='none';MDL.gate(mg,()=>{this.go(pause);if(pause)setTimeout(()=>openMenu(true),0)});return true}
     try{M.diff=o.d;document.querySelectorAll('[data-d]').forEach(x=>x.classList.toggle('sel',+x.dataset.d===M.diff));WPN.mode=[0,1,2,3].includes(o.w)?o.w:1;document.querySelectorAll('[data-w]').forEach(x=>x.classList.toggle('sel',+x.dataset.w===WPN.mode));
-      start(o.m);const m=stM(stKey());m.plays=Math.max(0,m.plays-1);
+      if(o.m==='eve')EVE.pre=EVE.ok(o.ev);start(o.m);const m=stM(stKey());m.plays=Math.max(0,m.plays-1);
       if(o.m==='mission'){spawn(o.cp);Object.assign(M,{t:o.M.t||0});Object.assign(CB,o.C)}else this.put(o);
       stSave();if(pause)openMenu(true);else{audioOn();say('已接回上次的進度：'+this.N[o.m],4)}return true}
     catch(e){console.warn('resume',e);this.clear();M.mode='menu';openMenu(false);return false}},
@@ -7278,7 +7278,7 @@ const ORD={sel:null,
     c.font=`700 ${11.5*k}px system-ui,sans-serif`;const a='指定 '+this.D[this.cur()][0],w1=c.measureText(a).width,w=Math.max(w1,c.measureText(q.t).width)+12*k;c.fillStyle='rgba(8,12,14,.62)';c.fillRect(x,y-9*k,w,32*k);c.fillStyle=C;c.fillRect(x,y-9*k,2.5*k,32*k);c.fillStyle='#ffe08a';c.fillText(a,x+7*k,y);c.fillStyle=C;c.fillText(q.t,x+7*k,y+14*k);
     if(q.p&&P.state==='fly'){ymW(S,q.p,_y2);const d=_y2.distanceTo(P.pos);projP(_y2,s2);if(d<9000&&s2.ok&&s2.x>70&&s2.x<W-10&&s2.y>20&&s2.y<H-50*k){c.strokeStyle=C;c.lineWidth=2*k;c.beginPath();c.arc(s2.x,s2.y,8*k,0,7);c.moveTo(s2.x+2*k,s2.y);c.arc(s2.x,s2.y,2*k,0,7);c.stroke();c.fillStyle=C;if(k0[0]==='m')c.fillText(q.m,s2.x+12*k,s2.y)}}c.restore()},
   // 結算：三顆星（擊沉、機體剩一半、照指定）
-  result(win){const k=this.cur(),sm=stM('yamato'),ok=!!(win&&k&&YM.st.cause===k),A=[['擊沉大和',win],['機體剩 50% 以上',win&&P.hp>=50],[k?'指定沉法：'+this.D[k][0]:'指定沉法（這次沒指定）',ok]],n=A.filter(q=>q[1]).length;let nw=false;
+  result(win){if(M.eve)return EVE.result(win);const k=this.cur(),sm=stM('yamato'),ok=!!(win&&k&&YM.st.cause===k),A=[['擊沉大和',win],['機體剩 50% 以上',win&&P.hp>=50],[k?'指定沉法：'+this.D[k][0]:'指定沉法（這次沒指定）',ok]],n=A.filter(q=>q[1]).length;let nw=false;
     if(win){if(ok&&!this.has(k)){sm.od=(sm.od|0)|1<<this.i(k);nw=true}if(n>(sm.star||0)){sm.star=n;nw=true}stSave();if(ok)this.sel=this.next()}
     return{n,nw,ok,k,goals:A,btn:win?ok&&this.n()<6?'下一個：'+this.D[this.sel][0]:'再打一次':'重新出擊',tail:'　指定沉法 '+this.n()+' / 6'}}};
 {const h=ymReset;ymReset=function(){const r=h.apply(this,arguments);if(M.mode==='yamato'&&!M.ms)ORD.cur();return r}}
@@ -7843,10 +7843,10 @@ Object.assign(window.__G,{HOM});
 /*==HOM_END==*/
 /*==SUB_BEGIN==*/
 // 潛艇戰掛勾（tools/ui/sub.js；由 embed.py 放進來）：點了首頁卡片才載入 sub/sub.js。PUB＝對一般玩家公開的開關；改回 false 就只有 ?sub=1 看得到卡片。Claude 試飛版、單檔版沒有潛艇檔案，不顯示
-{const PUB=true,V='0d026811',on=(PUB||/[?&]sub=/.test(location.search))&&!window.__SPLIT&&!window.__GLB;let U=null,go=null;const is=()=>U&&M.mode==='sub';
+{const PUB=true,V='bb7c07b8',on=(PUB||/[?&]sub=/.test(location.search))&&!window.__SPLIT&&!window.__GLB;let U=null,go=null;const is=()=>U&&M.mode==='sub';
 {const f=simStep;simStep=function(d){if(!is())return f(d)}}{const f=updWorld;updWorld=function(d){return is()?U.tick(d):f(d)}}
 {const f=updCam;updCam=function(d){return is()?U.cam(d):f(d)}}{const f=drawHUD;drawHUD=function(d){return is()?U.hud(d):f(d)}}
-{const f=start;start=function(m){if(m!=='sub'){if(U)U.leave(1);return f(m)}if(U)U.open();else if(go)go()}}   // 畫面中斷後重載會呼叫 start('sub')：直接載入潛艇開始頁
+{const f=start;start=function(m){if(m!=='sub'){if(U)U.leave(1);return f(m)}M.eve=null;if(U)U.open();else if(go)go()}}   // 畫面中斷後重載會呼叫 start('sub')：直接載入潛艇開始頁
 {const f=openMenu;openMenu=function(p){if(U&&M.mode!=='sub')U.leave();return f(p)}}   // 載入中按返回：把潛艇介面收掉
 // 戰績：ST.m.sub＝{easy,normal,real}，每個難度各一組；不動原有欄位。第一次寫入前先把舊戰績另存一份，之後不覆寫
 const DS=['easy','normal','real'],DN=['簡單','普通','擬真'],F=['star','best','plays','clears'],int=(v,h)=>Math.max(0,Math.min(h,Math.round(+v)||0)),fix=m=>{const o={};for(const k of F)o[k]=int(m&&m[k],k==='star'?3:1e9);return o},get=d=>fix((ST.m.sub||{})[d]),sum=()=>DS.reduce((a,d)=>a+get(d).star,0);
@@ -7858,11 +7858,36 @@ if(on){const c=document.createElement('button');c.id='mSub';c.className='card sm
   {const f=$('mStat').onclick;$('mStat').onclick=e=>{f(e);const q=document.querySelector('#statB .stc');if(q)q.insertAdjacentHTML('beforeend','<div class="card hot" id="stSub"><span class="k">SUBMARINE</span><span class="t">潛艇戰</span><div class="stv">'+DS.map((d,i)=>{const m=get(d);return DN[i]+' '+(m.plays?'★'.repeat(m.star)+'☆'.repeat(3-m.star)+'　最高 <b>'+m.best+'</b>　擊沉 '+m.clears+'／'+m.plays:'還沒打過')}).join('<br>')+'</div></div>')}}
   // 離線：「下載全部」也會存潛艇的程式
   const FS=['sub.js','core.js','scene.js','eve.js','eveview.js'].map(f=>new URL('sub/'+f+'?v='+V,location.href).href);{const f=OFF.all;OFF.all=async function(){if(this.ok&&!this.busy)try{const h=await caches.open(this.C);for(const u of FS)if(!await h.match(u)){const r=await fetch(u);if(r.ok)await h.put(u,r)}}catch(e){}return f.call(this)}}
-  const X={PLT,THREE,scene,cam,renderer,$,M,P,YM,MDL,HOM,SINKCIN,SPH,YPC,PUFF,LOOK,CINE,GU,MV,MCAM,ACC,plane,inp,VOL,YMH:0,puff,splash,boom,updBooms,ymXf,cvPark,sphRecord,sphPlay,sphPendTick,projP,audioOn,busInit,sfxOut,tone,nz,vOK,beepBoom,RNK,stat:(...a)=>rec(...a),sub:()=>ST.m.sub||{},histArm,ymReset:()=>{ymReset();ymHide()},menu:p=>openMenu(p),hx,get AX(){return AX},get W(){return W},get H(){return H},get DPR(){return DPR},eng(){for(const g of [engG,AX&&AX.rum,AX&&AX.wind,AX&&AX.turG])if(g)g.gain.value=0}};
+  const X={PLT,THREE,scene,cam,renderer,$,M,P,YM,MDL,HOM,SINKCIN,SPH,YPC,PUFF,LOOK,CINE,GU,MV,MCAM,ACC,plane,inp,VOL,YMH:0,puff,splash,boom,updBooms,ymXf,cvPark,sphRecord,sphPlay,sphPendTick,projP,audioOn,busInit,sfxOut,tone,nz,vOK,beepBoom,RNK,get EVE(){return EVE},stat:(...a)=>rec(...a),sub:()=>ST.m.sub||{},histArm,ymReset:()=>{ymReset();ymHide()},menu:p=>openMenu(p),hx,get AX(){return AX},get W(){return W},get H(){return H},get DPR(){return DPR},eng(){for(const g of [engG,AX&&AX.rum,AX&&AX.wind,AX&&AX.turG])if(g)g.gain.value=0}};
   const wrap=(id,k)=>{const b=$(id),f=b.onclick;b.onclick=e=>{if(is()&&U[k]()!==0)return;f.call(b,e)}};let ld=null;
   go=()=>{if(U){U.open();return}if(ld)return;c.classList.add('ld');ld=import(FS[0]).then(m=>{U=X.U=m.default(X,V);wrap('mRetry','retry');wrap('rRetry','retry');wrap('mHome','leave');wrap('rMenu','leave');window.__SUB=U;U.open()}).catch(e=>{console.warn('sub',e);const t=c.querySelector('.t');t.textContent='請連網再點一次';setTimeout(lab,3500)}).finally(()=>{ld=null;c.classList.remove('ld')})};
   c.onclick=()=>{audioOn();go()};if(/[?&](sub=go|eve=)/.test(location.search))go()}}
 /*==SUB_END==*/
+/*==EVE_BEGIN==*/
+// 大和前夜的空襲段（tools/ui/eve.js；由 embed.py 放進來）。內部就是「擊沉大和」，M.eve＝{d 難度,p [優勢],n 發報次數,hurt 艇身受損}；M.eve 是空的＝一般的大和關，一切照舊
+// 跟蹤段的結果存在 skyhawk_eve（14 天過期，擊沉大和後清掉）；成績另記在 ST.m.eve，不寫 yamato 的任何欄位（沉法圖鑑照記）
+const EVE={K:'skyhawk_eve',P:{aa:['火網弱點','大和這一舷的防空失靈'],dd:['護航缺口','少一艘驅逐艦'],zero:['奇襲','零戰晚 60 秒起飛'],hpn:['加掛','多帶 2 枚魚叉']},pre:null,brief:false,hp:false,
+  ok(o){if(!o||typeof o!=='object')return null;const p=[...new Set(Array.isArray(o.p)?o.p:[])].filter(k=>Object.hasOwn(this.P,k)),n=Math.max(0,Math.min(3,o.n|0));return{d:[0,1,2].includes(o.d)?o.d:0,p:p.slice(0,4),n,hurt:!!o.hurt}},
+  get(){try{const o=JSON.parse(localStorage.getItem(this.K)||'null');return o&&o.v===1&&Date.now()-o.at<14*864e5?this.ok(o):null}catch(e){return null}},
+  put(o){try{localStorage.setItem(this.K,JSON.stringify(Object.assign({v:1,at:Date.now()},this.ok(o))))}catch(e){}},clear(){try{localStorage.removeItem(this.K)}catch(e){}},
+  side(){const k=ORD.cur();return k==='capL'?-1:k==='capR'?1:(this._s||1)},
+  // 開場佈置之後套用：ymReset 每次都會重來，所以按「重來」也還在
+  apply(){const e=M.eve,B=YM.bb;this.hp=e.p.includes('hpn');if(e.p.includes('aa')){const s=e.side=this.side();for(const k of ['aa','ha'])B[k].forEach((m,i)=>{if(m.p.x*s>.5){m.alive=false;ymMountSet(B,k,i)}})}
+    if(e.p.includes('dd')){const S=YM.ships.find(q=>q.kind==='dd'&&!q.cargo);if(S)msOff(S)}if(e.p.includes('zero'))for(const S of YM.cvs)S.lT+=60},
+  txt(){const e=M.eve;return e.p.map(k=>k==='aa'?(e.side<0?'左':'右')+'舷防空失靈':this.P[k][1]).join('、')},
+  // 三顆星：擊沉、昨晚發滿三次、潛艇沒受損
+  result(win){const e=M.eve,sm=stM('eve'),A=[['擊沉大和',!!win],['前一晚三次回報全部送出',!!win&&e.n>=3],['潛艇艇身沒有受損',!!win&&!e.hurt&&e.n>0]],n=A.filter(q=>q[1]).length;let nw=false;if(win){if(n>(sm.star||0)){sm.star=n;nw=true}this.clear();stSave()}return{n,nw,ok:false,k:'',goals:A,btn:win?'再打一次':'重新出擊',tail:''}},
+  open(){this.brief=true;ORD.open();const b=$('ybrief').querySelector('.sl');if(!this.t0)this.t0=b.innerHTML;const e=this.get()||{p:[]};b.innerHTML='大和前夜 ◆ 隔天的空襲　<span style="color:#8df0a0">'+(e.p.length?e.p.map(k=>this.P[k][0]).join('、'):'沒有額外優勢')+'</span>';$('ybrief').style.display='flex'}};
+{const h=ymReset;ymReset=function(){const r=h.apply(this,arguments);if(M.eve&&M.mode==='yamato'&&!M.ms)EVE.apply();return r}}
+{const h=applyLoadout;applyLoadout=function(){const b=P.hpn||0,r=h.apply(this,arguments);if(M.eve&&M.mode==='yamato'){if(EVE.hp){EVE.hp=false;if(!WPN.inf)P.hpn+=2}else if(b>P.hpn&&M.t>1)P.hpn=b}return r}}
+{const h=start;start=function(m){if(m!=='eve'){M.eve=null;EVE.pre=null;return h.apply(this,arguments)}const e=EVE.pre||EVE.get()||{d:M.diff,p:[],n:0,hurt:false};EVE.pre=null;if(M.diff!==e.d){M.diff=e.d;document.querySelectorAll('[data-d]').forEach(x=>x.classList.toggle('sel',+x.dataset.d===M.diff))}M.eve=e;return h.call(this,'yamato')}}
+{const h=ymHud;ymHud=function(c,k){const r=h.apply(this,arguments);if(M.eve&&M.eve.p.length&&YM.bb.alive&&P.state!=='dead'&&M.t<40){c.save();c.font=`700 ${11.5*k}px system-ui,sans-serif`;c.textAlign='center';c.textBaseline='middle';const t='昨晚的回報：'+EVE.txt(),w=c.measureText(t).width+14*k;c.shadowBlur=0;c.fillStyle='rgba(8,20,14,.62)';c.fillRect(W/2-w/2,84*k,w,19*k);c.fillStyle='#8df0a0';c.fillText(t,W/2,94*k);c.restore()}return r}}
+{const g=$('ybGo').onclick;$('ybGo').onclick=e=>{if(!EVE.brief)return g.call($('ybGo'),e);EVE.brief=false;$('ybrief').style.display='none';start('eve')};const b=$('ybBack').onclick;$('ybBack').onclick=e=>{const v=EVE.brief;EVE.brief=false;b.call($('ybBack'),e);if(v)start('sub')};
+ const y=$('mYamato').onclick;$('mYamato').onclick=function(e){EVE.brief=false;if(EVE.t0)$('ybrief').querySelector('.sl').innerHTML=EVE.t0;return y.call(this,e)}}
+{const f=BAK.stats;BAK.stats=function(s){const o=f.call(this,s),q=s&&s.v===1&&s.m&&s.m.eve;if(q&&typeof q==='object'){const r={};for(const d of ['easy','normal','real'])if(q[d]){r[d]=this.num(q[d],['best','plays','clears','kills','stk','bestT','star']);r[d].star=Math.min(3,r[d].star|0)}o.m.eve=r}return o}}
+{const f=$('mStat').onclick;$('mStat').onclick=e=>{f(e);const q=document.querySelector('#statB .stc'),m=ST.m.eve;if(q&&m&&Object.values(m).some(v=>v&&v.plays))q.insertAdjacentHTML('beforeend','<div class="card hot" id="stEve"><span class="k">EVE OF YAMATO</span><span class="t">大和前夜</span><div class="stv">'+['easy','normal','real'].map((d,i)=>{const v=m[d]||{};return SAV.D[i]+' '+(v.plays?'★'.repeat(v.star||0)+'☆'.repeat(3-(v.star||0))+'　最高 <b>'+(v.best||0)+'</b>　擊沉 '+(v.clears||0)+'／'+v.plays:'還沒打過')}).join('<br>')+'</div></div>')}}
+Object.assign(window.__G,{EVE,start,openMenu});
+/*==EVE_END==*/
 </script>
 </body>
 </html>

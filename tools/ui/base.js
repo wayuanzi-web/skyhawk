@@ -1,7 +1,7 @@
 /*==BASE_BEGIN==*/
 // v0.57 底座（tools/ui/base.js，由 tools/ui/embed.py 放進來；不要直接改 index.html 這一段）：接著玩、離線、備份、致謝
 // ---------- 接著玩：每 5 秒、切到背景、回主選單時記下這一局（localStorage skyhawk_run，只存在這支手機） ----------
-const SAV={K:'skyhawk_run',last:0,N:{raid:'攔截來襲機群',dd:'驅逐艦隊',sead:'防空壓制',cv:'擊沉翔鶴',sup:'黃昏補給線',mission:'峽谷突襲',yamato:'擊沉大和',arena:'狂暴空戰',combat:'實戰演練'},D:['簡單','普通','擬真'],
+const SAV={K:'skyhawk_run',last:0,N:{raid:'攔截來襲機群',dd:'驅逐艦隊',sead:'防空壓制',cv:'擊沉翔鶴',sup:'黃昏補給線',mission:'峽谷突襲',yamato:'擊沉大和',eve:'大和前夜',arena:'狂暴空戰',combat:'實戰演練'},D:['簡單','普通','擬真'],
   R:(x,k=1000)=>Math.round(x*k)/k,A(v){return[this.R(v.x),this.R(v.y),this.R(v.z)]},V:a=>V3(a[0],a[1],a[2]),
   SF:['hd','spd','alive','cap','roll','pitch','sinkY','sinkZ','flL','flR','frL','frR','hp','hp0','mag','magd','magT','magI','eng','rud','engSay','sternN','hzN','rollDir','lT','why','deckSay'],
   PF:['hp','bombs','ammo','m9','m120','agm','cm','hpn'],MF:['t','waveT','supT','samT','reviveT','wN'],CF:['kills','kt','kb','dodged','shot','hit','sb','best','crash'],
@@ -13,7 +13,7 @@ const SAV={K:'skyhawk_run',last:0,N:{raid:'攔截來襲機群',dd:'驅逐艦隊'
     for(const k of ['aa','ha'])o[k]=S[k].map((m,i)=>m.alive?-1:i).filter(i=>i>=0);
     o.z=S.zones.map(z=>[z.hp,z.dead?1:0,z.t0??null,z.mg||0]);
     if(S.kind==='cv'){o.pk=S.park.map(k=>(k.alive?1:0)+(k.burnt?2:0));o.sc=S.scor.map(m=>[...this.A(m.position),this.R(m.rotation.y),this.R(m.scale.x)])}return o},
-  take(){try{if(!this.can())return false;const o={v:1,at:Date.now(),m:stKey(),d:M.diff,w:WPN.mode,cp:M.cp,M:this.pick(M,this.MF),C:this.pick(CB,this.CF),ga:GA.kills,P:this.pick(P,this.PF),p:this.A(P.pos),psi:Math.atan2(-P.vel.x,-P.vel.z)};
+  take(){try{if(!this.can())return false;const o={v:1,at:Date.now(),m:stKey(),d:M.diff,w:WPN.mode,cp:M.cp,M:this.pick(M,this.MF),C:this.pick(CB,this.CF),ga:GA.kills,P:this.pick(P,this.PF),p:this.A(P.pos),psi:Math.atan2(-P.vel.x,-P.vel.z)};if(M.eve)o.ev=M.eve;
       if(M.ms){if(CAMP.S.end||CAMP.S.over)return false;o.ms=CAMP.ck;o.C=CAMP.ck.C}
       else if(M.arena){if(ARN.S.end)return false;o.A=ARN.ck;o.C=ARN.ck.C;o.P.hp=ARN.ck.hp}
       else if(M.mode==='combat'){o.ene=CB.ene.filter(e=>e.alive&&e.ty!=='zero').map(e=>e.ty);if(!M.arena)o.gu=GU.map((u,i)=>u.type!=='ship'&&!guAlive(u)?i:-1).filter(i=>i>=0)}
@@ -25,9 +25,9 @@ const SAV={K:'skyhawk_run',last:0,N:{raid:'攔截來襲機群',dd:'驅逐艦隊'
     b.querySelector('.d').textContent=this.N[o.m]+'・'+this.D[o.d]+(o.A?'・第 '+(o.A.w+1)+' 波':o.m==='mission'?'・從檢查點':o.ms?(CAMP.D[o.m].cont?CAMP.D[o.m].cont(o.ms):CAMP.D[o.m].wn?(o.ms.w?'・從第 '+CAMP.D[o.m].wn(o.ms)[0]+' 波':'・從練習開始'):'・從第 '+(o.ms.w+1)+' 波'):'・已飛 '+(s/60|0)+' 分 '+s%60+' 秒')+'・'+(a<2?'剛才':a<60?Math.round(a)+' 分鐘前':a<1440?Math.round(a/60)+' 小時前':Math.round(a/1440)+' 天前')},
   // 接回：同一關重新開場，再把數值蓋回去。飛機改平、離地，敵機換成同數量的新編隊從遠處接近，空中的飛彈不接回
   go(pause){const o=this.get();if(!o){this.draw();return false}
-    const mg=o.m==='yamato'?'yam':CAMP.D[o.m]&&CAMP.D[o.m].mdl;if(mg&&!MDL.done(mg)){M.mode='yamato';M.over=M.tut=M.arena=false;$('menu').style.display='none';MDL.gate(mg,()=>{this.go(pause);if(pause)setTimeout(()=>openMenu(true),0)});return true}
+    const mg=o.m==='yamato'||o.m==='eve'?'yam':CAMP.D[o.m]&&CAMP.D[o.m].mdl;if(mg&&!MDL.done(mg)){M.mode='yamato';M.over=M.tut=M.arena=false;$('menu').style.display='none';MDL.gate(mg,()=>{this.go(pause);if(pause)setTimeout(()=>openMenu(true),0)});return true}
     try{M.diff=o.d;document.querySelectorAll('[data-d]').forEach(x=>x.classList.toggle('sel',+x.dataset.d===M.diff));WPN.mode=[0,1,2,3].includes(o.w)?o.w:1;document.querySelectorAll('[data-w]').forEach(x=>x.classList.toggle('sel',+x.dataset.w===WPN.mode));
-      start(o.m);const m=stM(stKey());m.plays=Math.max(0,m.plays-1);
+      if(o.m==='eve')EVE.pre=EVE.ok(o.ev);start(o.m);const m=stM(stKey());m.plays=Math.max(0,m.plays-1);
       if(o.m==='mission'){spawn(o.cp);Object.assign(M,{t:o.M.t||0});Object.assign(CB,o.C)}else this.put(o);
       stSave();if(pause)openMenu(true);else{audioOn();say('已接回上次的進度：'+this.N[o.m],4)}return true}
     catch(e){console.warn('resume',e);this.clear();M.mode='menu';openMenu(false);return false}},

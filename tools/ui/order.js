@@ -28,7 +28,7 @@ const ORD={sel:null,
     c.font=`700 ${11.5*k}px system-ui,sans-serif`;const a='指定 '+this.D[this.cur()][0],w1=c.measureText(a).width,w=Math.max(w1,c.measureText(q.t).width)+12*k;c.fillStyle='rgba(8,12,14,.62)';c.fillRect(x,y-9*k,w,32*k);c.fillStyle=C;c.fillRect(x,y-9*k,2.5*k,32*k);c.fillStyle='#ffe08a';c.fillText(a,x+7*k,y);c.fillStyle=C;c.fillText(q.t,x+7*k,y+14*k);
     if(q.p&&P.state==='fly'){ymW(S,q.p,_y2);const d=_y2.distanceTo(P.pos);projP(_y2,s2);if(d<9000&&s2.ok&&s2.x>70&&s2.x<W-10&&s2.y>20&&s2.y<H-50*k){c.strokeStyle=C;c.lineWidth=2*k;c.beginPath();c.arc(s2.x,s2.y,8*k,0,7);c.moveTo(s2.x+2*k,s2.y);c.arc(s2.x,s2.y,2*k,0,7);c.stroke();c.fillStyle=C;if(k0[0]==='m')c.fillText(q.m,s2.x+12*k,s2.y)}}c.restore()},
   // 結算：三顆星（擊沉、機體剩一半、照指定）
-  result(win){const k=this.cur(),sm=stM('yamato'),ok=!!(win&&k&&YM.st.cause===k),A=[['擊沉大和',win],['機體剩 50% 以上',win&&P.hp>=50],[k?'指定沉法：'+this.D[k][0]:'指定沉法（這次沒指定）',ok]],n=A.filter(q=>q[1]).length;let nw=false;
+  result(win){if(M.eve)return EVE.result(win);const k=this.cur(),sm=stM('yamato'),ok=!!(win&&k&&YM.st.cause===k),A=[['擊沉大和',win],['機體剩 50% 以上',win&&P.hp>=50],[k?'指定沉法：'+this.D[k][0]:'指定沉法（這次沒指定）',ok]],n=A.filter(q=>q[1]).length;let nw=false;
     if(win){if(ok&&!this.has(k)){sm.od=(sm.od|0)|1<<this.i(k);nw=true}if(n>(sm.star||0)){sm.star=n;nw=true}stSave();if(ok)this.sel=this.next()}
     return{n,nw,ok,k,goals:A,btn:win?ok&&this.n()<6?'下一個：'+this.D[this.sel][0]:'再打一次':'重新出擊',tail:'　指定沉法 '+this.n()+' / 6'}}};
 {const h=ymReset;ymReset=function(){const r=h.apply(this,arguments);if(M.mode==='yamato'&&!M.ms)ORD.cur();return r}}
