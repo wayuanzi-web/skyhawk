@@ -3,7 +3,7 @@
 計劃見 `docs/PLAN-submarine-full.md`（灰模見 `docs/PLAN-submarine.md`）。
 
 ## 進入方式
-- `tools/ui/sub.js` 最上面的 `PUB`：false＝只有網址帶 `?sub=1` 才看得到首頁卡片；改成 true＝對所有人公開（卡片放上首頁、自由飛行移到下方連結列）。
+- `tools/ui/sub.js` 最上面的 `PUB`：v0.78 起是 true＝對所有人公開（卡片在首頁、自由飛行在下方連結列）；改回 false＝只有網址帶 `?sub=1` 才看得到。
 - `?sub=go`：不經首頁直接進開始頁（測試用）。
 - Claude 試飛版、單檔版（`__SPLIT`、`__GLB`）沒有潛艇檔案，一律不顯示。
 
