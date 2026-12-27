@@ -1,6 +1,7 @@
 // 潛艇灰模的電腦艇長（各種打法）。規則測試與瀏覽器測試共用。
-const mk=o=>{o=Object.assign({look:3,rest:5,deep:1,man:1,listen:1,react:1,dec:1,dd:0,n:0,aim:80,amin:45,rmax:1300,finish:0,esc:null,rnd:0,blind:0},o);const need=o.n||(o.deep?2:4);
+const mk=o=>{o=Object.assign({look:3,rest:5,deep:1,man:1,listen:1,react:1,dec:1,dd:0,n:0,dc:'smart',aim:80,amin:45,rmax:1300,finish:0,esc:null,rnd:0,blind:0},o);const need=o.n||(o.deep?2:4);
   return(s,E,R)=>{const{t,S,T,D,run,ang,deepOK,alarm,G}=s,A={};
+    if(G.pop){const b=G.pop;A.dc=o.dc==='smart'?(b.rl<=1?'hold':b.z==='bow'?'seal':'pump'):o.dc}
     if(o.rnd){A.thr='f';A.z=18;A.up=t>10;A.h=Math.atan2(T.y-S.y,T.x-S.x);A.deep=R()<.5;A.fire=S.aim>10&&R()<.02;return A}
     const px=-Math.sin(T.h),py=Math.cos(T.h),off=(S.x-T.x)*px+(S.y-T.y)*py,g=off>=0?1:-1,alive=D.filter(d=>d.alive),ds=alive.map(d=>[Math.hypot(d.x-S.x,d.y-S.y),d]).sort((a,b)=>a[0]-b[0]),dn=ds[0]?ds[0][0]:1e9;
     const flying=s.torps.some(p=>!p.done);if(o.dd===1&&!G.dds&&alarm<0)A.tgt=E.tg||(E.tg=ds[0][1].i+1);else A.tgt=0;
@@ -22,7 +23,7 @@ const mk=o=>{o=Object.assign({look:3,rest:5,deep:1,man:1,listen:1,react:1,dec:1,
     // 逃脫
     A.z=60;A.thr='m';E.up=0;if(!o.man){A.h=S.h;return A}
     const at=alive.find(d=>d.mode==='attack');
-    if(o.listen&&at&&at.cutP&&t-at.cutT>o.react){A.thr='f';if(E.tc!==at.cutT){E.tc=at.cutT;E.th=S.h+1.6*(R()<.5?-1:1)}A.h=E.th;E.hold=t+13}
+    if(o.listen&&!(S.lost.bow>t)&&at&&at.cutP&&t-at.cutT>o.react){A.thr='f';if(E.tc!==at.cutT){E.tc=at.cutT;E.th=S.h+1.6*(R()<.5?-1:1)}A.h=E.th;E.hold=t+13}
     else if(o.listen&&E.hold>t){A.thr='f';A.h=E.th}
     else{A.thr='s';const d=ds[0]&&ds[0][1];A.h=d?Math.atan2(S.y-d.y,S.x-d.x):S.h}
     if(o.dec===1&&at&&!at.cutP&&!at.dec&&dn<420)A.decoy=1;if(o.dec===2&&t-alarm>1)A.decoy=1;
