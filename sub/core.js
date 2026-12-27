@@ -78,7 +78,7 @@ export function create(o={}){const c=Object.assign({},C,o.K||{}),L=!!o.legacy,se
     const rk=S.sf?c.sfRel:1;if(S.relA>0){S.relA-=DT*rk;if(S.relA<=0){S.aft=c.aft;ev('loaded',{aft:1})}}
     if(S.rel>0){S.rel-=DT*rk;if(S.rel<=0){S.ammo=c.tubes;ev('loaded')}}
     if(A.fire&&S.up&&I.tube&&t-lastF>1.2&&(I.run>c.minR||S.unsafe)){lastF=t;const af=I.tube==='aft';if(af){S.aft--;if(S.aft===0)S.relA=c.reload}else{S.ammo--;if(S.ammo===0)S.rel=c.reload}G.shots++;if(G.tFire<0)G.tFire=t;
-      const er=(1-S.aim/100)*I.run*c.errK,deep=!!A.deep&&!I.dd,off=(I.dd?0:(A.part||0)*70)+U(Rf,-er,er),X=tgtOf();
+      const er=(1-S.aim/100)*I.run*c.errK,deep=!!A.deep&&!I.dd,off=(A.off??(I.dd?0:(A.part||0)*70))+U(Rf,-er,er),X=tgtOf();
       G.torps.push({x:S.x,y:S.y,x0:S.x,y0:S.y,dir:Math.atan2(I.iy,I.ix),t0:t,tt:I.tt,deep,ok:I.deepOK,off,dd:I.dd?S.tgt:0,th:X.h,z:S.z});ev('fire',{deep,ok:I.deepOK,dd:I.dd,aft:af});if(G.alarm<0)S.susp=cl(S.susp+c.fire,0,100)}
     if(!L&&A.decoy&&S.decoys>0&&t-lastDec>c.decCd){let d=null,m=1e9;for(const q of D)if(q.alive){const r=Math.hypot(q.x-S.x,q.y-S.y);if(r<m){m=r;d=q}}if(d){lastDec=t;S.decoys--;const e={x:S.x,y:S.y,z:S.z,t0:t,end:t+c.decT,d:d.i};G.decs.push(e);if(!d.cutP)d.dec=e;ev('decoy',{late:!!d.cutP||S.v>c.loud})}}
     if(G.alarm<0&&S.susp>=100){if(!G.shots)G.preFound=true;raise('seen',()=>[S.x+U(Re,-60,60),S.y+U(Re,-60,60)])}
