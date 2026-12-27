@@ -6,11 +6,11 @@ const mk=o=>{o=Object.assign({look:3,rest:5,deep:1,man:1,listen:1,react:1,dec:1,
     const flying=s.torps.some(p=>!p.done);if(o.dd===1&&!G.dds&&alarm<0)A.tgt=E.tg||(E.tg=ds[0][1].i+1);else A.tgt=0;
     const quota=E.quota||need;
     if(alarm<0||(T.hp>0&&s.shots>(E.s0||0)&&s.shots<(E.s0||0)+quota&&S.z<20&&E.up&&(dn>600||o.finish))){A.z=18;A.thr='m';if(E.re!==G.re){E.re=G.re;E.s0=s.shots;E.quota=0;E.up=0;E.dn=0}
-      const ma=Math.abs(off);if(ma>750)A.h=Math.atan2(-g*py,-g*px);else if(ma<450)A.h=Math.atan2(g*py,g*px);else{A.h=Math.atan2(-g*py,-g*px);A.thr='s'}
+      const ad=G.advise();A.h=ad.h;if(ad.k==='aim')A.thr='s';if(o.nosteer)A.h=S.h;
       const n=s.shots-(E.s0||0),done=n>=quota;
       if(o.blind&&!E.go&&!(run<o.blind&&ang>40&&ang<140)){A.up=0;return A}E.go=1;
       if(E.up){A.up=1;E.ut+=.1;const ddT=A.tgt>0,ok=ddT?S.aim>=70&&run<1100&&ang>30&&ang<150:o.deep?deepOK:S.aim>=o.aim-(E.fz?40:0)&&ang>o.amin&&ang<180-o.amin&&run<o.rmax;
-        if(ddT){if(ok&&!flying){A.fire=1;E.s0=s.shots+1;E.ut=o.look}}
+        if(!s.bowOK){}else if(ddT){if(ok&&!flying){A.fire=1;E.s0=s.shots+1;E.ut=o.look}}
         else if(ok&&!done){A.fire=1;A.deep=!!o.deep;if(!o.deep)E.fz=1;E.ut=Math.min(E.ut,o.look-1.5)}
         else if(o.deep&&run<1300&&S.aim>=70&&T.x-S.x>250&&n<4){A.fire=1;A.deep=false;E.quota=4;E.ut=Math.min(E.ut,o.look-1.5)}
         if(E.ut>=o.look&&!A.fire){E.up=0;E.dn=0}}
@@ -33,4 +33,4 @@ exports.LIST={good:['好打法（2 深）',{}],steady:['穩打法（齊射 5 淺
   deaf:['聽不出回音停',{listen:0}],w6:['全速蛇行 6 秒',W(6)],w8:['全速蛇行 8 秒',W(8)],w12:['全速蛇行 12 秒',W(12)],w18:['全速蛇行 18 秒',W(18)],w22:['全速蛇行 22 秒',W(22)],
   still:['靜音直走',{esc:s=>({thr:'s',h:s.S.h})}],cf:['全速繞圈',turn('f')],cm:['慢速繞圈',turn('m')],cs:['靜音繞圈',turn('s')],deep90:['90 公尺＋急轉',{esc:()=>({z:90})}],
   blind:['升鏡就連射 6 淺',{deep:0,n:6,aim:0,amin:40,finish:1,blind:1000}],stare:['一直看',{look:12,rest:1}],rnd:['亂打',{rnd:1}],
-  nodec:['好打法、不用誘餌',{dec:0}],decbad:['好打法、亂放誘餌',{dec:2}],ddfirst:['先打一艘驅逐艦',{dd:1}],ddlate:['打完再打驅逐艦',{dd:2}],r4:['反應 4 秒',{react:4}],r7:['反應 7 秒',{react:7}]};
+  nosteer:['接敵不轉舵',{nosteer:1}],nodec:['好打法、不用誘餌',{dec:0}],decbad:['好打法、亂放誘餌',{dec:2}],ddfirst:['先打一艘驅逐艦',{dd:1}],ddlate:['打完再打驅逐艦',{dd:2}],r4:['反應 4 秒',{react:4}],r7:['反應 7 秒',{react:7}]};
