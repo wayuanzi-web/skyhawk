@@ -9,6 +9,8 @@ ck('猜轉向比直射好：普通高 5 點以上',R.normal.afterq.w-R.normal.af
 ck('不躲比同打法差：普通低 20 點、簡單三星少一半以上',R.normal.sq.w-R.normal.sqn.w>=20-tol&&R.easy.sqn.s3<R.easy.sq.s3/2,[R.normal.sq.w,R.normal.sqn.w,R.easy.sq.s3,R.easy.sqn.s3]);
 // 照警告早點換深度、保持住，就一定躲得掉；慢速時 1 秒內反應也來得及
 {for(const [n,thr,wait,lim] of [['靜音、2 秒內換','s',2,.02],['靜音、5 秒內換','s',5,.02],['慢速、1.5 秒內換','m',1.5,.12]])for(const d of ['normal','real']){let hit=0,sal=0;for(let i=1;i<=N;i++){const g=create({seed:i,K:DIFF[d]});let z=60,t0=null;while(!g.over&&!(g.fired&&g.et.every(p=>p.done))&&!(g.fired>1)){const w=g.et.find(p=>!p.done&&p.hrd)||(g.threat()||{}).p;if(w&&t0===null)t0=g.t;if(t0!==null&&g.t-t0>=wait)z=30;g.step({thr,z})}sal+=2;hit+=g.taken}ck(d+' '+n+'：中彈率 ≤'+lim*100+'%',hit/sal<=lim,+(hit/sal).toFixed(3))}}
+// 貼很近時敵艇只射得出一枚：滿血不會一次被打沉
+{let k=0;for(let i=1;i<=N;i++){const g=create({seed:i,K:DIFF.real});g.S.x=g.E.x-180;g.S.y=g.E.y;g.E.al=130;g.E.cd=0;for(let j=0;j<60;j++)g.step({thr:'s'});if(g.S.hp<=0||g.et.length>1)k++}ck('貼近 180 公尺：滿血不會一次被打沉',!k,k)}
 // 誘餌：放了一定不會比不放更容易中彈
 {const f=dec=>{let k=0;for(let i=1;i<=N;i++){const g=create({seed:i,K:DIFF.normal}),B={};while(!g.over&&!(g.fired&&g.et.every(p=>p.done)))g.step({thr:'s',decoy:dec&&!!g.threat()});k+=g.taken}return k/N};const a=f(true),b=f(false);ck('放誘餌：平均中彈數比不放少一成五以上',a<b*.85,[a,b])}
 // 同種子同結果、亂操作無 NaN
