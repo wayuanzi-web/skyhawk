@@ -4,8 +4,8 @@ export const DT=.1,VT=23.7,TV=11,SP={s:1.03,m:2.57,f:4.63};
 export const C={start:[1500,1700],lat:[450,750],zig:.35,aimUp:10,aimDn:1,look1:3,look2:8,near:800,quiet:2.5,deepQ:3,fire:6,runQ:5,
   errK:.5,shallow:26,shEnd:20,deep:50,deepAim:80,deepR:1300,deepA:[45,135],minR:400,tubes:6,reload:60,
   ddV:17,sonar:{s:200,m:600,f:1500},cut:150,err:15,loud:4.35,mid:2.2,rowsM:2,row:30,rows:4,mean:1,mj:2,rounds:3,nCh:5,gap:25,sink:4,dmg:[31,14],deepMul:2,lose:25,hp:100,
-  acc:.12,turn:5,gyro:50,zHi:720,zLo:430,vz:1.5,tEnd:480,slow:.55,slowB:.38,half:128,ddHalf:59,decoys:2,decT:12,decCd:5,win:20,ddMax:1,cd:22,cdLone:10,errLone:10,ff:4,ffE:2.5,
-  dc:1,fl:.15,flT:50,pumpT:16,pumpR:1500,rowsP:3,sealT:60,sealV:1.6,sealK:.5,dcMax:2};
+  acc:.12,turn:5,gyro:50,zHi:720,zLo:430,vz:1.5,tEnd:480,slow:.55,slowB:.38,half:128,ddHalf:59,decoys:2,decT:12,decCd:5,win:20,ddMax:1,cd:26,cdLone:10,errLone:10,ff:4,ffE:2.5,
+  dc:1,fl:.2,flT:50,pumpT:16,pumpR:1500,rowsP:3,sealT:60,sealV:1.6,sealK:.5,dcMax:1,dcHp:50};
 // 三種難度：只列和「普通」不同的
 export const DIFF={easy:{sm:.6,err:25,errLone:20,rounds:2},normal:{},real:{sm:1.3,err:10,errLone:8,cd:17}};
 // 引導教學的一局：敵艦 1 艘、開得近、好瞄準、沉不了、甩不掉（學會急轉才結束）
@@ -74,7 +74,7 @@ export function create(o={}){const c=Object.assign({},C,o.K||{}),L=!!o.legacy,se
     if(G.alarm<0&&S.susp>=100){if(!G.shots)G.preFound=true;raise('seen',()=>[S.x+U(Re,-60,60),S.y+U(Re,-60,60)])}
     // ---- 損管：重擊後 1 秒跳出；另一艘已經回音停就等那輪投下。進水從跳出那一刻算 ----
     if(S.pend&&t>=S.pend.t&&!D.some(d=>d.alive&&d.cutP&&!d.dec)){const b=G.pop={z:S.pend.z,t,near,rl:D.reduce((a,d)=>a+(d.alive?Math.max(0,d.rounds):0),0),dead:G.dead>=0,hp:S.hp,ch:''};S.pend=null;G.pops.push(b);S.fl=c.fl;S.flEnd=t+c.flT;ev('flood',{z:b.z})}
-    if(G.pop&&A.dc){const b=G.pop;b.ch=A.dc;G.pop=null;if(A.dc==='pump')S.pump=t+c.pumpT;if(A.dc==='seal'){S.fl=0;S.pump=0;S.lost[b.z]=t+c.sealT}ev('dc',{ch:A.dc,z:b.z})}
+    if(G.pop&&A.dc){const b=G.pop;b.ch=A.dc;G.pop=null;S.pump=0;if(A.dc==='pump')S.pump=t+c.pumpT;if(A.dc==='seal'){S.fl=0;S.pump=0;S.lost[b.z]=t+c.sealT}ev('dc',{ch:A.dc,z:b.z})}
     if(S.fl){S.hp-=S.fl*DT;if(t>=S.flEnd){S.fl=0;ev('dry',{})}}if(S.pump&&t>=S.pump){S.pump=0;if(S.fl){S.fl=0;ev('dry',{pump:1})}}
     for(const z in S.lost)if(S.lost[z]<=t){delete S.lost[z];ev('open',{z})}
     if(S.hp<=0){G.over='潛艇沉沒';G.byFl=true;return}
@@ -102,7 +102,7 @@ export function create(o={}){const c=Object.assign({},C,o.K||{}),L=!!o.legacy,se
             d.rounds--;d.cutP=null;d.dec=null;d.mode='search';d.sa=d.h;d.cd=G.dds?c.cdLone:c.cd;ev('drop',{i:d.i,n:c.nCh*d.nr})}}
         d.cd-=DT;const v=d.vv||T.v;d.x+=(d.vv?v*Math.cos(d.h):v)*DT;d.y+=d.vv?v*Math.sin(d.h)*DT:0;d.v=v}
       if(contact||D.some(d=>d.mode==='rush'&&d.rounds))G.contactT=t;G.contact=contact;
-      for(const q of G.drops){if(q.done||t<q.t)continue;q.done=1;const r=Math.hypot(q.x-S.x,q.y-S.y,q.z-S.z);let k=r<15?c.dmg[0]:r<30?c.dmg[1]:0;if(k&&S.z>75)k*=c.deepMul;const g=q.g,p0=pv[g]||0;let dm=0;if(k>p0){dm=k-p0;S.hp-=dm;pv[g]=k}if(c.dc&&!L&&k>=c.dmg[0]&&dm>0&&!S.pend&&!G.pop&&G.pops.length<c.dcMax){const an=Math.abs(wrap(Math.atan2(q.y-S.y,q.x-S.x)-S.h));S.pend={t:t+1,z:an<1.047?'bow':an>2.094?'stern':'mid'}}ev('boom',{x:q.x,y:q.y,z:q.z,r,dm})}
+      for(const q of G.drops){if(q.done||t<q.t)continue;q.done=1;const r=Math.hypot(q.x-S.x,q.y-S.y,q.z-S.z);let k=r<15?c.dmg[0]:r<30?c.dmg[1]:0;if(k&&S.z>75)k*=c.deepMul;const g=q.g,p0=pv[g]||0;let dm=0;if(k>p0){dm=k-p0;S.hp-=dm;pv[g]=k}if(c.dc&&!L&&k>=c.dmg[0]&&dm>0&&!S.pend&&!G.pop&&G.pops.length<c.dcMax&&S.hp<c.dcHp){const an=Math.abs(wrap(Math.atan2(q.y-S.y,q.x-S.x)-S.h));S.pend={t:t+1,z:an<1.047?'bow':an>2.094?'stern':'mid'}}ev('boom',{x:q.x,y:q.y,z:q.z,r,dm})}
       if(S.hp<=0&&!c.tut){G.over='潛艇沉沒';return}
       const spent=rounds(),cold=!c.tut&&t-G.contactT>c.lose;
       if(!G.drops.some(q=>!q.done)&&!D.some(d=>d.mode==='attack')&&(cold||spent&&!c.tut)&&!G.torps.some(p=>!p.done)){if(G.dead>=0){G.over='勝';G.escT=t;return}
@@ -128,6 +128,6 @@ export function tutor(G){const S=G.S,T={k:'steer',tries:0,ok:false,text:'',keys:
       else if(['near','shoot','again','wait'].includes(T.k)){if(fl&&n>=2)go('wait');else if(!S.up)go('near');else go(n?'again':'shoot');if(!fl&&(a.k==='past'||n>=6)){G.raise('seen',()=>[S.x,S.y])}}}
     else{if(d.cutP&&T.cut===null&&T.last!==d.cutT){T.last=d.cutT;T.cut=d.cutT;T.h=S.h;T.turn=0;T.f=0;T.hp=S.hp;T.end=d.cutT+d.tL+S.z/G.c.sink+8;T.ph=S.h}
       if(T.cut!==null&&G.t<T.end){T.turn+=wrap(S.h-T.ph);T.ph=S.h;if(S.thr==='f')T.f+=DT;go(Math.abs(T.turn)>.35&&S.thr==='f'?'hold':'cut')}
-      else if(T.cut!==null){if(Math.abs(T.turn)>.6&&T.f>4&&T.hp-S.hp<G.c.dmg[0]-1){T.ok=true;go('done');G.over='學會'}else{T.tries++;T.why=Math.abs(T.turn)<=.6?'剛才轉得不夠，再來一次':T.f<=4?'剛才沒開全速，再來一次':'還是被炸到，早一點轉，再來一次';go('slow')}T.cut=null}
+      else if(T.cut!==null){if(S.z>=40&&Math.abs(T.turn)>.6&&T.f>4&&T.hp-S.hp<G.c.dmg[0]-1){T.ok=true;go('done');G.over='學會'}else{T.tries++;T.why=S.z<40?'要先下潛到 60 公尺':Math.abs(T.turn)<=.6?'剛才轉得不夠，再來一次':T.f<=4?'剛才沒開全速，再來一次':'還是被炸到，早一點轉，再來一次';go('slow')}T.cut=null}
       else if(T.cut===null&&!T.ok)go(S.z<40||S.up?'dive':'slow')}
-    const q=TS[T.k];T.text=(T.k==='slow'&&T.why?T.why+'。':'')+q[0];T.keys=q[1];return T};return T}
+    const q=TS[T.k];T.text=(T.k==='slow'&&T.why?T.why+'。':'')+q[0];T.keys=q[1];T.stuck=T.tries>=3||G.t-T.t0>90;return T};return T}
