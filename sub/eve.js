@@ -3,13 +3,13 @@
 import {rng} from './core.js';
 export const DT=.1,SCALE=3;
 const D2=Math.PI/180,X=SCALE;
-export const C={vF:11.3*X,vS:11.3*X*1.3,vSl:3*X,vU:4*X,turn:12,dive:4,leg:[22,28],zig:[.9,1.3],warn:12,x0:2300,lose:4500,T:180,need:3,
+export const C={vF:11.3*X,vS:11.3*X*1.3,vSl:3*X,vU:4*X,turn:12,dive:4,leg:[22,28],zig:[.9,1.3],warn:12,x0:2300,lose:4500,T:170,need:3,
   far:2600,near:1800,rep:7,repN:4,asp:90*D2,seeBase:12,seeR:3400,seeP:1.1,sm:1,quiet:15,slowK:.55,repK:1.8,beam:.2,beamK:5,beamR:2300,beamW:.5,
   ddV:18*X,chase:26,see0:55,gunR:1300,gun:3,gunP:.7,gunD:26,sonar:900,cut:420,fuse:6.5,dcR:[26,60],dcD:[45,22],cap:4};
 export const EVE={easy:{leg:[17,22],vS:48,asp:95*D2,rep:5,sm:.6,gun:4.5},normal:{},real:{sm:1.25,gun:2.5}};
 const cl=(x,a,b)=>x<a?a:x>b?b:x,wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
 export function createEve(o={}){const c=Object.assign({},C,EVE[o.diff||'normal'],o.K||{}),R=rng((o.seed||1)*7919+3),Rb=rng((o.seed||1)*104729+7),U=(a,b)=>a+(b-a)*R();
-  const nx=()=>wrap(F.crs+(R()<.5?-1:1)*U(...c.zig)),F={x:0,y:0,h:0,crs:(R()<.5?-1:1)*.7,next:U(20,30),nc:0,leg:0};F.nc=nx();
+  const nx=()=>wrap(F.crs+(R()<.5?-1:1)*U(...c.zig)),F={x:0,y:0,h:0,crs:(R()<.5?-1:1)*.7,next:U(10,13),nc:0,leg:0};F.nc=nx();
   const S={x:-c.x0,y:(R()<.5?-1:1)*U(300,1000),h:0,v:c.vS,w:0,z:0,down:false,slow:false,hp:100},D=[-1,1].map((s,i)=>({i,s,x:-300,y:s*700,h:0,v:c.vF,mode:'esc',beam:U(0,6.28),t:0}));
   const G={t:0,c,F,S,D,see:0,sq:0,lit:false,rep:0,reps:[],done:0,runs:0,hurt:0,cutN:0,ev:[],over:'',booms:[],turnK:0,Rb};const ev=(k,x)=>G.ev.push(Object.assign({k,t:G.t},x));
   // 現在能不能發報：why＝不能的原因
@@ -39,16 +39,17 @@ export function createEve(o={}){const c=Object.assign({},C,EVE[o.diff||'normal']
     // ---- 被發現 ----
     const I=G.info(),run=D.some(d=>d.mode==='run');G.lit=lit;let q=-c.quiet;if(S.z<.3){q=c.seeBase*Math.pow(cl(1-I.r/c.seeR,0,1),c.seeP)*(S.slow?c.slowK:1)*(lit?c.beamK:1)*(G.rep>0?c.repK:1)*c.sm;if(q<.8)q-=2}G.sq=q;if(!run)G.see=cl(G.see+q*dt,0,100);if(G.see>=100&&!run)start();
     // ---- 發報 ----
-    if(A.rep&&I.ok){if(!G.rep)ev('key',{near:I.near});G.rep+=dt;if(G.rep>=I.need){G.reps.push(I.near?2:1);G.rep=0;G.done=F.leg;ev('sent',{near:I.near,n:G.reps.length});if(G.reps.length>=c.need)G.over='完成'}}else if(G.rep){G.rep=0;ev('stop',{why:I.why})}
+    if(A.rep&&I.ok){if(!G.rep){G.repLeg=F.leg;ev('key',{near:I.near})}G.rep+=dt;if(G.rep>=I.need){G.reps.push(I.near?2:1);G.rep=0;G.done=G.repLeg;ev('sent',{near:I.near,n:G.reps.length});if(G.reps.length>=c.need)G.over='完成'}}else if(G.rep){G.rep=0;ev('stop',{why:I.why})}
     if(S.hp<=0)G.over='被擊沉';else if(I.r>c.lose&&!G.over)G.over='跟丟';else if(t>=c.T&&!G.over)G.over='天亮'};
   G.picks=()=>Math.min(c.cap,G.reps.reduce((a,b)=>a+b,0));
   G.result=()=>({over:G.over,n:G.reps.length,picks:G.picks(),t:G.t,hp:S.hp,hurt:G.hurt,runs:G.runs});
   return G}
 export const playEve=(seed,bot,diff,K)=>{const G=createEve({seed,diff,K});while(!G.over)G.step(bot);return G.result()};
 // 提示：現在該按哪個鍵（k＝介面鍵名）、一句話。畫面和測試共用；只看規則狀態
+const F1=G=>G.F.leg===0;
 export function coach(G){const S=G.S,f=G.info(),up=S.z<.3,run=G.D.some(d=>d.mode==='run');if(G.booms.some(b=>!b.done))return{k:'helm',t:'回音停了：舵打到底，離開現在的航線'};
   if(run)return up?{k:'dive',t:'被發現了，快下潛！'}:{k:'auto',t:'潛著避開。注意聽：回音一停就急轉'};if(up&&G.see>(G.rep>0?90:70))return{k:'dive',t:'快被發現了，先下潛躲一下'};
   const wait=!f.fresh&&f.r<2100;
   if(S.down)return G.see>=30?{k:'auto',t:'等「被發現」降下來再上浮'}:wait&&G.see>0?{k:'auto',t:'夠近了，潛著等艦隊轉向'}:{k:'dive',t:f.fresh&&f.inA?'位置對了，浮起來發報':'安全了，浮起來追'};if(up&&wait&&G.see>12)return{k:'dive',t:'還沒有新情報，先潛著等'};if(!up)return{k:'auto',t:'上浮中'};
   if(f.ok)return G.rep>0?{k:'rep',t:'按住別放'}:G.see>45?{k:'dive',t:'位置對了，但太顯眼：先潛一下再報'}:{k:'rep',t:'按住「發報」'+(f.near?'（詳細回報：換兩項）':'')};
-  return{k:'auto',t:f.why==='old'?'等艦隊轉向，先搶好位置':f.why==='behind'?'在艦隊後方看不清楚，搶到它的前半邊':'太遠了，靠近一點'}}
+  return{k:'auto',t:f.why==='old'?(F1(G)?'等艦隊第一次轉向，先搶好位置':'等艦隊轉向，先搶好位置'):f.why==='behind'?'在艦隊後方看不清楚，搶到它的前半邊':'太遠了，靠近一點'}}
