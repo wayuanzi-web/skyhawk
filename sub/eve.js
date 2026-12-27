@@ -25,8 +25,8 @@ export function createEve(o={}){const c=Object.assign({},C,EVE[o.diff||'normal']
     F.h+=cl(wrap(F.crs-F.h),-.09*dt,.09*dt);F.x+=c.vF*Math.cos(F.h)*dt;F.y+=c.vF*Math.sin(F.h)*dt;
     const A=(typeof inp==='function'?inp(G,Rb):inp)||{};
     // ---- 潛艇 ----
-    if(A.down!==undefined&&!!A.down!==S.down){S.down=!!A.down;ev(S.down?'dive':'rise')}S.slow=!!A.slow||!!A.rep&&G.rep>0;const z0=S.z;S.z=cl(S.z+(S.down?1:-1)*dt/c.dive,0,1);if(z0>0&&S.z===0)ev('surf');
-    const vt=S.z<.3?(S.slow?c.vSl:c.vS):c.vU;S.v+=(vt-S.v)*.9*dt;const k=c.turn*D2*dt,h0=S.h;G.turnK=k/dt;S.h+=A.rud!==undefined?cl(A.rud,-1,1)*k:cl(wrap((A.h??S.h)-S.h),-k,k);S.w=wrap(S.h-h0)/dt;S.x+=S.v*Math.cos(S.h)*dt;S.y+=S.v*Math.sin(S.h)*dt;
+    if(A.down!==undefined&&!!A.down!==S.down){S.down=!!A.down;ev(S.down?'dive':'rise')}S.stop=!!A.stop;S.slow=S.stop||!!A.slow||!!A.rep&&G.rep>0;const z0=S.z;S.z=cl(S.z+(S.down?1:-1)*dt/c.dive,0,1);if(z0>0&&S.z===0)ev('surf');
+    const vt=S.stop?0:S.z<.3?(S.slow?c.vSl:c.vS):c.vU;S.v+=(vt-S.v)*.9*dt;if(S.stop&&S.v<.2)S.v=0;const k=c.turn*D2*dt*cl(.4+S.v/c.vSl*.6,.4,1),h0=S.h;G.turnK=k/dt;S.h+=A.rud!==undefined?cl(A.rud,-1,1)*k:cl(wrap((A.h??S.h)-S.h),-k,k);S.w=wrap(S.h-h0)/dt;S.x+=S.v*Math.cos(S.h)*dt;S.y+=S.v*Math.sin(S.h)*dt;
     // ---- 驅逐艦 ----
     let lit=false;for(const d of D){d.beam=wrap(d.beam+c.beamW*dt*d.s);const q=Math.hypot(d.x-S.x,d.y-S.y);
       if(d.mode!=='run'){const gx=F.x-Math.cos(F.h)*300-Math.sin(F.h)*d.s*700-d.x,gy=F.y-Math.sin(F.h)*300+Math.cos(F.h)*d.s*700-d.y,g=Math.hypot(gx,gy),v=Math.min(c.ddV,d.mode==='back'?c.ddV:c.vF+g*.15);if(g>5){const m=Math.min(g,v*dt);d.x+=gx/g*m;d.y+=gy/g*m;const hd=g<60?F.h:Math.atan2(gy,gx);d.h+=cl(wrap(hd-d.h),-1.2*dt,1.2*dt);d.v=v}if(g<150&&d.mode==='back'){d.mode='esc';ev('gone',{i:d.i})}

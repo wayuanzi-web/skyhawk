@@ -6,6 +6,9 @@ for(const k of ['cf','cm','stare','rnd'])ck(LIST[k][0]+' ≤10%',R[k].w<=10,R[k]
 for(const k of ['ddfirst','ddlate'])ck(LIST[k][0]+'：最多高 5 點、三星不更多',R[k].w<=g+5&&R[k].s3<=R.good.s3,R[k]);ck('一局實際中位 4–6 分鐘',R.good.t>=240&&R.good.t<=360,R.good.t);
 let lo=0,rd=0;for(let i=1;i<=1000;i++){const G=create({seed:i});rd+=G.redraw>0;if(G.redraw>=19)lo++}ck('開局都打得到（1,000 局）',lo===0,{重抽比例:(rd/10).toFixed(1)+'%'});
 let df=0;for(let i=1;i<=20;i++)if(JSON.stringify(play(i,mk({})))!==JSON.stringify(play(i,mk({}))))df++;ck('同種子結果相同',df===0);
+// v0.80 停車與浮航：停得住、浮得起來、不會變成必勝
+for(const k of ['stop','surf','surfesc'])ck(LIST[k][0]+'：不是好方法',R[k].w<=g-30,R[k].w);ck('停車等、回音停才急轉：和好打法差不多',Math.abs(R.stopcut.w-g)<=8,R.stopcut.w);
+{const G=create({seed:1});for(let i=0;i<140;i++)G.step({thr:'x',z:18});const v=G.S.v,x=G.S.x,h=G.S.h;for(let i=0;i<100;i++)G.step({thr:'x',rud:1});ck('停車會停住、能原地轉',v<.05&&Math.abs(G.S.x-x)<.1&&G.S.h-h>.15,[v,G.S.h-h]);const g=create({seed:1});for(let i=0;i<220;i++){g.S.susp=0;g.step({thr:'f',z:0})}ck('浮航比潛航全速快 1.5 倍以上',g.S.z===0&&g.S.v>4.63*1.5,[g.S.z,g.S.v])}
 // 三種難度與損管三選一
 for(const [d,lo2,hi] of [['easy',85,99],['normal',60,85],['real',45,65]]){let w=0;const P=[];for(let i=1;i<=N;i++){w+=play(90000+i,mk({}),DIFF[d]).win;const h=play(i,mk({dc:'hold'}),DIFF[d]);if(h.pops.length)P.push({b:h.pops[0],hold:h.win,pump:play(i,mk({dc:'pump'}),DIFF[d]).win,seal:play(i,mk({dc:'seal'}),DIFF[d]).win})}
  const e=f=>{const a=P.filter(o=>f(o.b)),q={n:a.length};for(const k of ['pump','seal','hold'])q[k]=+(100*a.filter(o=>o[k]).length/(a.length||1)).toFixed(1);return q};w=+(100*w/N).toFixed(1);ck(d+' 好打法 '+lo2+'–'+hi+'%',w>=lo2&&w<=hi,w);

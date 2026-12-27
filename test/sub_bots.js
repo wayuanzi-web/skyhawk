@@ -17,6 +17,7 @@ const mk=o=>{o=Object.assign({look:3,rest:5,deep:1,man:1,listen:1,react:1,dec:1,
         if(E.ut>=o.look&&!A.fire){E.up=0;E.dn=0}}
       else{E.dn=(E.dn||0)+.1;if(o.look<6&&S.susp>62)E.dn=0;if(t>8&&run<1500&&E.dn>=(run<1250&&S.aim>60?2:o.rest)&&!(done&&flying)){if(done&&T.hp>0){E.s0=s.shots;E.quota=2;E.fz=0}E.up=1;E.ut=0}}
       if(done&&flying){A.up=0;A.z=o.dd===2?18:60}
+      if(o.sf){A.z=0;A.thr='f'}
       return A}
     // 打完航母、敵艦衝來時，先射一枚再潛
     if(o.dd===2&&T.hp<=0&&!G.dds&&S.z<20&&s.shots<(E.q2||(E.q2=s.shots+3))&&dn>450&&dn<1400){A.z=18;A.thr='m';A.h=S.h;A.up=1;A.tgt=ds[0][1].i+1;if(S.aim>=50&&run<1100){A.fire=1}return A}
@@ -35,3 +36,5 @@ exports.LIST={good:['好打法（2 深）',{}],steady:['穩打法（齊射 5 淺
   still:['靜音直走',{esc:s=>({thr:'s',h:s.S.h})}],cf:['全速繞圈',turn('f')],cm:['慢速繞圈',turn('m')],cs:['靜音繞圈',turn('s')],deep90:['90 公尺＋急轉',{esc:()=>({z:90})}],
   blind:['升鏡就連射 6 淺',{deep:0,n:6,aim:0,amin:40,finish:1,blind:1000}],stare:['一直看',{look:12,rest:1}],rnd:['亂打',{rnd:1}],
   nosteer:['接敵不轉舵',{nosteer:1}],nodec:['好打法、不用誘餌',{dec:0}],decbad:['好打法、亂放誘餌',{dec:2}],ddfirst:['先打一艘驅逐艦',{dd:1}],ddlate:['打完再打驅逐艦',{dd:2}],r4:['反應 4 秒',{react:4}],r7:['反應 7 秒',{react:7}]};
+// 新操作（v0.80）的極端打法：不能變成必勝
+Object.assign(exports.LIST,{stop:['逃脫時停車不動',{esc:s=>({thr:'x',h:s.S.h})}],stopcut:['停車、回音停才急轉全速',{esc:(s,E,A)=>({thr:A.thr==='s'?'x':A.thr})}],surf:['全程浮在水面',{esc:()=>({z:0,thr:'f'}),sf:1}],surfesc:['逃脫時浮起來跑',{esc:()=>({z:0,thr:'f'})}]});
