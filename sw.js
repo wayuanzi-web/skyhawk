@@ -11,4 +11,4 @@ async function file(req,u,e){const c=await caches.open(C),h=await c.match(req);i
   if(r.status===200){const k=r.clone();e.waitUntil((async()=>{await put(req,k);for(const q of await c.keys()){const v=new URL(q.url);if(v.pathname===u.pathname&&v.search!==u.search)await c.delete(q)}})())}return r}
 self.addEventListener('fetch',e=>{const q=e.request,u=new URL(q.url),root=new URL('./',self.location).pathname;if(q.method!=='GET'||u.origin!==self.location.origin||!u.pathname.startsWith(root))return;const p=u.pathname.slice(root.length);
   if(q.mode==='navigate'){if(p===''||p==='index.html')e.respondWith(page(q));return}
-  if(/^(vendor|icons)\//.test(p)||p==='manifest.webmanifest'||(p.startsWith('assets/')&&u.searchParams.has('v')))e.respondWith(file(q,u,e))});
+  if(/^(vendor|icons)\//.test(p)||p==='manifest.webmanifest'||(/^(assets|sub)\//.test(p)&&u.searchParams.has('v')))e.respondWith(file(q,u,e))});

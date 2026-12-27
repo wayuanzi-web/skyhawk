@@ -1,7 +1,7 @@
 // 潛艇灰模整局：電腦艇長在瀏覽器裡打完，結果與只跑規則相同；深、淺兩種沉沒過場都會播、會進結算；頁面錯誤 0
 const {open}=require('./lib'),fs=require('fs'),{play}=require('../sub/core.js'),{mk,LIST}=require('./sub_bots.js');let bad=0;const ck=(n,ok,x)=>{if(!ok)bad++;console.log(ok?'通過':'失敗',n,x===undefined?'':JSON.stringify(x))};
 const key=r=>[r.msg,r.t.toFixed(1),r.shots,r.deepHits,r.hp,r.stars].join();
-(async()=>{const {b,p,errs}=await open({viewport:{width:480,height:270},hasTouch:true,isMobile:true},'index.html?sub=1');await p.waitForFunction(()=>window.__SUB&&window.__G&&__G.PARTS&&__G.MDL.done('cv'),null,{timeout:200000});
+(async()=>{const {b,p,errs}=await open({viewport:{width:480,height:270},hasTouch:true,isMobile:true},'index.html?sub=go');await p.waitForFunction(()=>window.__SUB&&window.__G&&__G.PARTS&&__G.MDL.done('cv'),null,{timeout:200000});
  await p.evaluate(src=>{const exports={};new Function('exports',src)(exports);window.BOTS=exports;__G.LOOK.auto=false;__G.setLook(0);window.RUN=(k,seed)=>{__SUB.begin(seed);__G.M.paused=true;const f=BOTS.mk(BOTS.LIST[k][1]),E={};__SUB.bot=()=>(s,R)=>f(s,E,R);for(let i=0;i<60000&&!__SUB.ended;i++){__SUB.tick(1/30);if(i%40===0)__SUB.hud(1/30)}return __SUB.G.result()}},fs.readFileSync(__dirname+'/sub_bots.js','utf8'));
  let win=null,ws=null;for(const [k,s] of [['good',1],['good',2],['good',5],['steady',1],['steady',6],['ddlate',3],['still',4],['blind',2]]){const a=await p.evaluate(([k,s])=>RUN(k,s),[k,s]),c=play(s,mk(LIST[k][1]));ck(LIST[k][0]+' 種子 '+s+'：瀏覽器與規則結果相同',key(a)===key(c),[key(a),key(c)]);if(a.win&&k==='good')win=[k,s];if(a.win&&k==='steady')ws=[k,s]}
  if(!ws)for(let s=1;s<60&&!ws;s++)if(play(s,mk(LIST.steady[1])).win)ws=['steady',s];
