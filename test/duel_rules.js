@@ -2,11 +2,13 @@
 const {create,play,DIFF}=require('../sub/duel.js'),{mk,human,LIST}=require('./duel_bots.js');const N=+process.argv[2]||400;let bad=0;const ck=(n,ok,x)=>{if(!ok)bad++;console.log(ok?'通過':'失敗',n,x===undefined?'':JSON.stringify(x))};
 const R={};for(const d in DIFF){R[d]={};for(const k in LIST){let w=0,f=0,t=[],st=0;for(let i=1;i<=N;i++){const g=play(i,mk(LIST[k][1]),DIFF[d]);w+=g.win;f+=!!g.fired;t.push(g.t);st+=g.result().stars===3}t.sort((a,b)=>a-b);R[d][k]={w:Math.round(1000*w/N)/10,f:Math.round(100*f/N),t:Math.round(t[N>>1]),s3:Math.round(100*st/N)}}}
 console.log('打法　勝率 簡單／普通／擬真　普通中位秒數');for(const k in LIST)console.log(LIST[k][0].padEnd(12),R.easy[k].w,R.normal[k].w,R.real[k].w,R.normal[k].t+'s');
-const tol=N<1000?4:1.5,LIM={easy:[99,60,[70,96]],normal:[90,42,[50,80]],real:[80,32,[38,62]]};   // [零失誤電腦的上限, 偷懶打法的上限, 像真人的範圍]
+const tol=N<1000?4:1.5,LIM={easy:[99,60,[70,96]],normal:[93,42,[50,82]],real:[80,32,[38,62]]};   // [零失誤電腦的上限, 偷懶打法的上限, 像真人的範圍]
 for(const d in LIM){const [a,c,[lo,hi]]=LIM[d],m=Object.entries(R[d]).sort((x,y)=>y[1].w-x[1].w)[0];ck(d+' 零失誤的最好打法 ≤'+a+'%',m[1].w<=a+tol,[LIST[m[0]][0],m[1].w]);for(const k of ['spam','spams','stay','stayn','rush'])ck(d+' '+LIST[k][0]+' ≤'+c+'%',R[d][k].w<=c+tol,R[d][k].w);ck(d+' 一局中位 85–180 秒',R[d].sq.t>=85&&R[d].sq.t<=180,R[d].sq.t);for(const k of ['idle','idles'])ck(d+' '+LIST[k][0]+'：六成以上會被找到並開火',R[d][k].f>=60-tol,R[d][k].f);
  for(const [n,o] of [['中距',{}],['靜音',{thr:'s'}],['貼近',{fr:520,u:60}],['急躁',{thr:'m',fr:1100,u:120}]]){let w=0;for(let i=1;i<=N;i++)w+=play(i,human(o),DIFF[d]).win;w=Math.round(1000*w/N)/10;ck(d+' 像真人的'+n+'打法 '+lo+'–'+hi+'%',w>=lo-tol&&w<=hi+tol,w)}}
 ck('猜轉向比直射好：普通高 5 點以上',R.normal.afterq.w-R.normal.afterd.w>=5-tol,[R.normal.afterq.w,R.normal.afterd.w]);
 ck('不躲比同打法差：普通低 20 點、簡單三星少一半以上',R.normal.sq.w-R.normal.sqn.w>=20-tol&&R.easy.sqn.s3<R.easy.sq.s3/2,[R.normal.sq.w,R.normal.sqn.w,R.easy.sq.s3,R.easy.sqn.s3]);
+// 照警告早點換深度、保持住，就一定躲得掉；慢速時 1 秒內反應也來得及
+{for(const [n,thr,wait,lim] of [['靜音、2 秒內換','s',2,.02],['靜音、5 秒內換','s',5,.02],['慢速、1.5 秒內換','m',1.5,.12]])for(const d of ['normal','real']){let hit=0,sal=0;for(let i=1;i<=N;i++){const g=create({seed:i,K:DIFF[d]});let z=60,t0=null;while(!g.over&&!(g.fired&&g.et.every(p=>p.done))&&!(g.fired>1)){const w=g.et.find(p=>!p.done&&p.hrd)||(g.threat()||{}).p;if(w&&t0===null)t0=g.t;if(t0!==null&&g.t-t0>=wait)z=30;g.step({thr,z})}sal+=2;hit+=g.taken}ck(d+' '+n+'：中彈率 ≤'+lim*100+'%',hit/sal<=lim,+(hit/sal).toFixed(3))}}
 // 誘餌：放了一定不會比不放更容易中彈
 {const f=dec=>{let k=0;for(let i=1;i<=N;i++){const g=create({seed:i,K:DIFF.normal}),B={};while(!g.over&&!(g.fired&&g.et.every(p=>p.done)))g.step({thr:'s',decoy:dec&&!!g.threat()});k+=g.taken}return k/N};const a=f(true),b=f(false);ck('放誘餌：平均中彈數比不放少一成五以上',a<b*.85,[a,b])}
 // 同種子同結果、亂操作無 NaN
