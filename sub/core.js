@@ -3,13 +3,13 @@
 export const DT=.1,VT=23.7,TV=11,SP={x:0,s:1.03,m:2.57,f:4.63},SF={x:0,s:2.06,m:5.14,f:8.75},ZS=4;   // SP＝潛航車速、SF＝浮航車速（公尺／秒）；深度小於 ZS 算浮在水面
 export const C={start:[1500,1700],lat:[450,750],zig:.35,aimUp:10,aimDn:1,look1:3,look2:8,near:800,quiet:2.5,deepQ:3,fire:6,runQ:5,
   errK:.5,shallow:26,shEnd:20,deep:50,deepAim:80,deepR:1300,deepA:[45,135],minR:400,tubes:6,aft:4,reload:60,
-  ddV:17,sonar:{x:180,s:200,m:600,f:1500},cut:150,err:15,loud:4.35,mid:2.2,rowsM:2,row:30,rows:4,mean:1,mj:2,rounds:3,nCh:5,gap:25,sink:4,dmg:[31,14],deepMul:2,lose:25,hp:100,
-  acc:.2,brake:.34,turn:6,tMin:.3,gyro:50,zHi:720,zLo:430,vz:2,
-  sfSee:16,sfR:5000,sfGun:2200,sfT:3.2,sfP:[.3,.75],sfD:9,sfRel:2,   // 浮航：多快被看見、砲擊距離／間隔／命中率／傷害、裝填加快
+  ddV:17,sonar:{x:200,s:200,m:600,f:1500},cut:150,err:15,loud:4.35,mid:2.2,rowsM:2,row:30,rows:4,mean:1,mj:2,rounds:3,nCh:5,gap:25,sink:4,dmg:[31,14],deepMul:2,lose:25,hp:100,
+  acc:.2,brake:.34,turn:6,tMin:.5,gyro:50,zHi:720,zLo:430,vz:2,
+  sfSee:13,sfR:3300,sfGun:2200,sfT:3.2,sfP:[.3,.75],sfD:9,sfRel:2,   // 浮航：多快被看見、砲擊距離／間隔／命中率／傷害、裝填加快
   tEnd:480,slow:.55,slowB:.38,half:128,ddHalf:59,decoys:2,decT:12,decCd:5,win:20,ddMax:1,cd:20,cdLone:10,errLone:10,ff:4,ffE:2.5,
   dc:1,fl:.2,flT:50,pumpT:16,pumpR:1500,rowsP:3,sealT:60,sealV:1.6,sealK:.5,dcMax:1,dcHp:50};
 // 三種難度：只列和「普通」不同的
-export const DIFF={easy:{sfSee:11,sfD:5,sm:.6,err:25,errLone:20,rounds:2,cd:26},normal:{},real:{sm:1.3,err:10,errLone:8,cd:15}};
+export const DIFF={easy:{sfSee:9,sfD:5,sm:.6,err:25,errLone:20,rounds:2,cd:26},normal:{},real:{sm:1.3,err:10,errLone:8,cd:15}};
 // 引導教學的一局：敵艦 1 艘、開得近、好瞄準、沉不了、甩不掉（學會急轉才結束）
 export const TUTK={tut:1,start:[1150,1150],lat:[560,560],win:0,sm:.35,aimUp:16,errK:.15,rounds:2,cd:18,cdLone:18,dc:0,decoys:0,aft:0,tEnd:1500,sonar:{x:900,s:900,m:1100,f:1500},err:9,floor:20};
 export function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -97,7 +97,7 @@ export function create(o={}){const c=Object.assign({},C,o.K||{}),L=!!o.legacy,se
         if(d.dec&&(t>d.dec.end||S.v>c.loud)){d.dec=null;if(d.mode==='attack'&&!d.cutP){d.mode='search';d.sa=d.h;d.cd=8}}
         const E=d.dec,qx=E?E.x:S.x,qy=E?E.y:S.y,ex=qx-d.x,ey=qy-d.y,dr=Math.hypot(ex,ey),hear=E?1500:S.sf?4500:Math.max(S.pump?c.pumpR:0,c.sonar[S.thr]*(S.z>75?.8:1));
         // 浮在水面：看得到你，邊靠近邊開砲
-        if(S.sf&&!E){if(d.mode==='rush')d.est=[S.x,S.y];if(dr<c.sfR){contact=true;G.lp=[S.x,S.y]}if(dr<c.sfGun&&!c.tut){d.gun=(d.gun||0)+DT;if(d.gun>=c.sfT){d.gun=0;const hit=Rd()<c.sfP[1]-(c.sfP[1]-c.sfP[0])*dr/c.sfGun;if(hit)S.hp-=c.sfD;ev('gun',{i:d.i,hit})}}}
+        if(S.sf&&!E){if(d.mode==='rush')d.est=[S.x,S.y];if(dr<5000){contact=true;G.lp=[S.x,S.y]}if(dr<c.sfGun&&!c.tut){d.gun=(d.gun||0)+DT;if(d.gun>=c.sfT){d.gun=0;const hit=Rd()<c.sfP[1]-(c.sfP[1]-c.sfP[0])*dr/c.sfGun;if(hit)S.hp-=c.sfD;ev('gun',{i:d.i,hit})}}}
         if(d.mode==='rush'){const gx=d.est[0]-d.x,gy=d.est[1]-d.y;if(Math.hypot(gx,gy)<200){d.mode='search';d.sa=U(Re,0,6.28);ev('search',{i:d.i})}d.h=Math.atan2(gy,gx);d.vv=c.ddV}
         if(d.mode==='search'){d.vv=8;d.sa+=.02*DT*3;d.h=d.sa;if(d.rounds>0&&dr<hear){if(!E){contact=true;G.lp=[S.x,S.y]}if(d.cd<=0&&!D.some(q=>q!==d&&q.mode==='attack')){d.mode='attack';d.vv=c.ddV;ev('attack',{i:d.i})}}
           else if(dr>300&&d.rounds>0){const Q=G.lp||d.est,g=Math.atan2(Q[1]-d.y+U(Re,-300,300),Q[0]-d.x+U(Re,-300,300));d.sa+=cl(wrap(g-d.sa),-.05*DT,.05*DT)}}
