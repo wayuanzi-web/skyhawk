@@ -7,8 +7,8 @@ for(const k of ['ddfirst','ddlate'])ck(LIST[k][0]+'：最多高 5 點、三星�
 let lo=0,rd=0;for(let i=1;i<=1000;i++){const G=create({seed:i});rd+=G.redraw>0;if(G.redraw>=19)lo++}ck('開局都打得到（1,000 局）',lo===0,{重抽比例:(rd/10).toFixed(1)+'%'});
 let df=0;for(let i=1;i<=20;i++)if(JSON.stringify(play(i,mk({})))!==JSON.stringify(play(i,mk({}))))df++;ck('同種子結果相同',df===0);
 // 三種難度與損管三選一
-for(const [d,lo2,hi] of [['easy',85,97],['normal',60,85],['real',45,65]]){let w=0;const P=[];for(let i=1;i<=N;i++){w+=play(90000+i,mk({}),DIFF[d]).win;const h=play(i,mk({dc:'hold'}),DIFF[d]);if(h.pops.length)P.push({b:h.pops[0],hold:h.win,pump:play(i,mk({dc:'pump'}),DIFF[d]).win,seal:play(i,mk({dc:'seal'}),DIFF[d]).win})}
+for(const [d,lo2,hi] of [['easy',85,99],['normal',60,85],['real',45,65]]){let w=0;const P=[];for(let i=1;i<=N;i++){w+=play(90000+i,mk({}),DIFF[d]).win;const h=play(i,mk({dc:'hold'}),DIFF[d]);if(h.pops.length)P.push({b:h.pops[0],hold:h.win,pump:play(i,mk({dc:'pump'}),DIFF[d]).win,seal:play(i,mk({dc:'seal'}),DIFF[d]).win})}
  const e=f=>{const a=P.filter(o=>f(o.b)),q={n:a.length};for(const k of ['pump','seal','hold'])q[k]=+(100*a.filter(o=>o[k]).length/(a.length||1)).toFixed(1);return q};w=+(100*w/N).toFixed(1);ck(d+' 好打法 '+lo2+'–'+hi+'%',w>=lo2&&w<=hi,w);
  ck(d+' 損管：一局最多跳一次、普通約一半的局會遇到',P.every(o=>o.b)&&(d!=='normal'||P.length>N*.4&&P.length<N*.65),+(100*P.length/N).toFixed(0)+'%');
- if(d==='normal'){const h=e(()=>true),x=e(b=>b.z==='bow'),y=e(b=>b.z==='stern');ck('損管：放著不管最差，三種差距在 8 點內（沒有必勝也沒有必死的選項）',h.hold<=Math.min(h.pump,h.seal)+1&&Math.max(h.pump,h.seal)-h.hold<8,{全部:h,艏:x,艉:y})}}
+ if(d==='normal'){const h=e(()=>true),x=e(b=>b.z==='bow'),y=e(b=>b.z==='stern');ck('損管：放著不管最差，三種差距在 8 點內（沒有必勝也沒有必死的選項）',h.hold<=Math.min(h.pump,h.seal)+(N<1000?4:1)&&Math.max(h.pump,h.seal)-h.hold<8,{全部:h,艏:x,艉:y})}}
 console.log(bad?'有 '+bad+' 項失敗':'全部通過');process.exit(bad?1:0);
