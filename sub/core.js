@@ -43,7 +43,7 @@ export function create(o={}){const c=Object.assign({},C,o.K||{}),L=!!o.legacy,se
   const tgtOf=()=>S.tgt&&D[S.tgt-1].alive&&G.dds<c.ddMax?D[S.tgt-1]:T;
   const ddHead=d=>({x:d.x,y:d.y,h:d.h,v:d.v});
   // 解除保險近射：爆炸太近會震傷自己
-  const near0=(p,x,y)=>{const r=Math.hypot(x-S.x,y-S.y);if(L||r>=c.selfR)return;const dm=c.selfD*(1-r/c.selfR);S.hp-=dm;ev('self',{r,dm})};
+  const near0=(p,x,y)=>{const r=Math.hypot(x-S.x,y-S.y);if(L||r>=c.selfR)return;const dm=c.selfD*(1-r/c.selfR);S.hp-=dm;G.cause='self';ev('self',{r,dm})};
   const raise=(why,f)=>{G.alarm=G.t;D.forEach(d=>{if(!d.alive)return;d.mode='rush';d.est=f()});ev('alarm',{why})};
   // 快轉倍率：收鏡、沒警報、附近沒敵艦、有魚雷在跑＝4 倍；逃脫中沒有敵艦在攻擊、都在 700 公尺外、沒有炸彈在沉＝2.5 倍；其他＝1
   G.fast=()=>S.up||!G.t||G.pop||S.fl||S.pend?1:G.alarm<0?(G.near>c.near&&G.torps.some(p=>!p.done)?c.ff:1):S.z>40&&G.near>700&&!D.some(d=>d.mode==='attack')&&!G.drops.some(q=>!q.done)?c.ffE:1;
@@ -74,7 +74,7 @@ export function create(o={}){const c=Object.assign({},C,o.K||{}),L=!!o.legacy,se
     S.w=wrap(S.h-h0)/DT;{const f=DT/9;S.ax=(S.ax||0)+(S.v*Math.cos(S.h)-(S.ax||0))*f;S.ay=(S.ay||0)+(S.v*Math.sin(S.h)-(S.ay||0))*f}S.x+=S.v*Math.cos(S.h)*DT;S.y+=S.v*Math.sin(S.h)*DT;S.z+=cl(S.zt-S.z,-c.vz*DT,c.vz*DT);S.sf=S.z<ZS;if(S.sf!==sf0)ev(S.sf?'surf':'sub');
     const seen=S.up&&A.on!==false,tn=I.dd?false:T.turning;if(S.up)S.upT+=DT;
     if(seen){S.aim=Math.min(100,S.aim+(c.aimUp+(tn?-14:0))*DT);S.aim=Math.max(0,S.aim)}else S.aim=Math.max(0,S.aim-(c.aimDn+(tn?2:0))*DT);
-    if(G.alarm<0){const sm=c.sm||1;let q=S.up?(S.upT<c.look1?3:c.look2)*(near<c.near?2:1):S.z>=59?-c.deepQ:S.thr==='s'||S.thr==='x'?-c.quiet*1.3:S.thr==='m'?-c.quiet:0;if(S.thr==='f'&&near<2000)q=Math.max(q,0)+c.runQ;if(S.sf&&near<c.sfR)q=Math.max(q,c.sfSee*(1-near/c.sfR)*(S.thr==='x'?.7:S.thr==='f'?1.3:1));if(q>0)q*=sm;G.sq=q;S.susp=cl(S.susp+q*DT,0,100)}
+    if(G.alarm<0){const sm=c.sm||1;let q=S.up?(S.upT<c.look1?3:c.look2)*(near<c.near?2:1):S.z>=59?-c.deepQ:S.thr==='s'||S.thr==='x'?-c.quiet*1.3:S.thr==='m'?-c.quiet:0;if(S.thr==='f'&&near<2000)q=Math.max(q,0)+c.runQ;if(S.sf&&near<c.sfR)q=Math.max(q,c.sfSee*(1-near/c.sfR)*(S.thr==='x'?.7:S.thr==='f'?1.3:1));if(!D.some(d=>d.alive))q=-c.quiet;if(q>0)q*=sm;G.sq=q;S.susp=cl(S.susp+q*DT,0,100)}
     const rk=S.sf?c.sfRel:1;if(S.relA>0){S.relA-=DT*rk;if(S.relA<=0){S.aft=c.aft;ev('loaded',{aft:1})}}
     if(S.rel>0){S.rel-=DT*rk;if(S.rel<=0){S.ammo=c.tubes;ev('loaded')}}
     if(A.fire&&S.up&&I.tube&&t-lastF>1.2&&(I.run>c.minR||S.unsafe)){lastF=t;const af=I.tube==='aft';if(af){S.aft--;if(S.aft===0)S.relA=c.reload}else{S.ammo--;if(S.ammo===0)S.rel=c.reload}G.shots++;if(G.tFire<0)G.tFire=t;
@@ -85,9 +85,9 @@ export function create(o={}){const c=Object.assign({},C,o.K||{}),L=!!o.legacy,se
     // ---- 損管：重擊後 1 秒跳出；另一艘已經回音停就等那輪投下。進水從跳出那一刻算 ----
     if(S.pend&&t>=S.pend.t&&!D.some(d=>d.alive&&d.cutP&&!d.dec)){const b=G.pop={z:S.pend.z,t,near,rl:D.reduce((a,d)=>a+(d.alive?Math.max(0,d.rounds):0),0),dead:G.dead>=0,hp:S.hp,ch:''};S.pend=null;G.pops.push(b);S.fl=c.fl;S.flEnd=t+c.flT;ev('flood',{z:b.z})}
     if(G.pop&&A.dc){const b=G.pop;b.ch=A.dc;G.pop=null;S.pump=0;if(A.dc==='pump')S.pump=t+c.pumpT;if(A.dc==='seal'){S.fl=0;S.pump=0;S.lost[b.z]=t+c.sealT}ev('dc',{ch:A.dc,z:b.z})}
-    if(S.fl){S.hp-=S.fl*DT;if(t>=S.flEnd){S.fl=0;ev('dry',{})}}if(S.pump&&t>=S.pump){S.pump=0;if(S.fl){S.fl=0;ev('dry',{pump:1})}}
+    if(S.fl){S.hp-=S.fl*DT;G.cause='fl';if(t>=S.flEnd){S.fl=0;ev('dry',{})}}if(S.pump&&t>=S.pump){S.pump=0;if(S.fl){S.fl=0;ev('dry',{pump:1})}}
     for(const z in S.lost)if(S.lost[z]<=t){delete S.lost[z];ev('open',{z})}
-    if(S.hp<=0){G.over='潛艇沉沒';G.byFl=true;return}
+    if(S.hp<=0){G.over='潛艇沉沒';G.byFl=G.cause==='fl';return}
     // ---- 魚雷 ----
     for(const p of G.torps){if(p.done)continue;p.x+=VT*Math.cos(p.dir)*DT;p.y+=VT*Math.sin(p.dir)*DT;const X=p.dd?D[p.dd-1]:T,ch=Math.cos(X.h),sh=Math.sin(X.h),lx=(p.x-X.x)*ch+(p.y-X.y)*sh,ly=-(p.x-X.x)*sh+(p.y-X.y)*ch;
       // 路上撞到別的船：一樣會爆
@@ -96,7 +96,7 @@ export function create(o={}){const c=Object.assign({},C,o.K||{}),L=!!o.legacy,se
           else{T.hp-=Math.abs(ax)<55?c.shallow:c.shEnd;T.hits.push({deep:0,at:ax,sd,t});if(ax>=55)T.bow=1;if(ax<=-55){T.stern=1;T.crs=T.h}ev('hit',{deep:0,at:ax,sd,p,way:1})}
           near0(p,wx,wy);if(G.hitT<0)G.hitT=t;if(G.alarm<0)raise('hit',()=>[p.x0+U(Re,-120,120),p.y0+U(Re,-120,120)]);if(T.hp<=0&&G.dead<0){G.dead=t;ev('doomed')}break}if(p.done)continue}
       if(p.ly!==undefined&&p.ly*ly<=0&&Math.abs(ly)<60){p.done=1;const at=lx+p.off,sd=p.ly>0?1:-1;
-        if(p.dd){if(Math.abs(at)<c.ddHalf&&X.alive&&G.dds<c.ddMax){p.hit=1;X.alive=false;X.mode='sunk';X.cutP=null;G.dds++;const o=D.find(q=>q.alive);if(o)o.rounds+=X.rounds;X.rounds=0;ev('ddsunk',{i:X.i,at,sd})}else ev('miss',{dd:1})}
+        if(p.dd){if(Math.abs(at)<c.ddHalf&&X.alive){p.hit=1;X.alive=false;X.mode='sunk';X.cutP=null;G.dds++;const o=D.find(q=>q.alive);if(o)o.rounds+=X.rounds;X.rounds=0;ev('ddsunk',{i:X.i,at,sd})}else ev('miss',{dd:1})}
         else if(Math.abs(at)<c.half){if(p.deep){if(p.ok){T.hp-=c.deep;G.deepHits++;p.hit=1;T.hits.push({deep:1,at,sd,t});ev('hit',{deep:1,at,sd,p})}else ev('under',{at})}else{T.hp-=Math.abs(at)<55?c.shallow:c.shEnd;p.hit=1;T.hits.push({deep:0,at,sd,t});if(!L){if(at>=55)T.bow=1;if(at<=-55){T.stern=1;T.crs=T.h}}ev('hit',{deep:0,at,sd,p})}}else ev('miss',{at});
         if(p.hit){near0(p,p.x,p.y);if(G.hitT<0)G.hitT=t;if(G.alarm<0)raise('hit',()=>[p.x0+U(Re,-120,120),p.y0+U(Re,-120,120)])}
         if(p.hit&&T.hp<=0&&G.dead<0){G.dead=t;ev('doomed')}}
@@ -107,7 +107,7 @@ export function create(o={}){const c=Object.assign({},C,o.K||{}),L=!!o.legacy,se
         if(d.dec&&(t>d.dec.end||S.v>c.loud)){d.dec=null;if(d.mode==='attack'&&!d.cutP){d.mode='search';d.sa=d.h;d.cd=8}}
         const E=d.dec,qx=E?E.x:S.x,qy=E?E.y:S.y,ex=qx-d.x,ey=qy-d.y,dr=Math.hypot(ex,ey),hear=E?1500:S.sf?4500:Math.max(S.pump?c.pumpR:0,c.sonar[S.thr]*(S.z>75?.8:1));
         // 浮在水面：看得到你，邊靠近邊開砲
-        if(S.sf&&!E){if(d.mode==='rush')d.est=[S.x,S.y];if(dr<5000){contact=true;G.lp=[S.x,S.y]}if(dr<c.sfGun&&!c.tut){d.gun=(d.gun||0)+DT;if(d.gun>=c.sfT){d.gun=0;const hit=Rd()<c.sfP[1]-(c.sfP[1]-c.sfP[0])*dr/c.sfGun;if(hit)S.hp-=c.sfD;ev('gun',{i:d.i,hit})}}}
+        if(S.sf&&!E){if(d.mode==='rush')d.est=[S.x,S.y];if(dr<5000){contact=true;G.lp=[S.x,S.y]}if(dr<c.sfGun&&!c.tut){d.gun=(d.gun||0)+DT;if(d.gun>=c.sfT){d.gun=0;const hit=Rd()<c.sfP[1]-(c.sfP[1]-c.sfP[0])*dr/c.sfGun;if(hit){S.hp-=c.sfD;G.cause='gun'}ev('gun',{i:d.i,hit})}}}
         if(d.mode==='rush'){const gx=d.est[0]-d.x,gy=d.est[1]-d.y;if(Math.hypot(gx,gy)<200){d.mode='search';d.sa=U(Re,0,6.28);ev('search',{i:d.i})}d.h=Math.atan2(gy,gx);d.vv=c.ddV}
         if(d.mode==='search'){d.vv=8;d.sa+=.02*DT*3;d.h=d.sa;if(d.rounds>0&&dr<hear){if(!E){contact=true;G.lp=[S.x,S.y]}if(d.cd<=0&&!D.some(q=>q!==d&&q.mode==='attack')){d.mode='attack';d.vv=c.ddV;ev('attack',{i:d.i})}}
           else if(dr>300&&d.rounds>0){const Q=G.lp||d.est,g=Math.atan2(Q[1]-d.y+U(Re,-300,300),Q[0]-d.x+U(Re,-300,300));d.sa+=cl(wrap(g-d.sa),-.05*DT,.05*DT)}}
@@ -119,7 +119,7 @@ export function create(o={}){const c=Object.assign({},C,o.K||{}),L=!!o.legacy,se
             d.rounds--;d.cutP=null;d.dec=null;d.mode='search';d.sa=d.h;d.cd=G.dds?c.cdLone:c.cd;ev('drop',{i:d.i,n:c.nCh*d.nr})}}
         d.cd-=DT;const v=d.vv||T.v;d.x+=(d.vv?v*Math.cos(d.h):v)*DT;d.y+=d.vv?v*Math.sin(d.h)*DT:0;d.v=v}
       if(contact||D.some(d=>d.mode==='rush'&&d.rounds))G.contactT=t;G.contact=contact;
-      for(const q of G.drops){if(q.done||t<q.t)continue;q.done=1;const r=Math.hypot(q.x-S.x,q.y-S.y,q.z-S.z);let k=r<15?c.dmg[0]:r<30?c.dmg[1]:0;if(k&&S.z>75)k*=c.deepMul;const g=q.g,p0=pv[g]||0;let dm=0;if(k>p0){dm=k-p0;S.hp-=dm;pv[g]=k}if(c.dc&&!L&&k>=c.dmg[0]&&dm>0&&!S.pend&&!G.pop&&G.pops.length<c.dcMax&&S.hp<c.dcHp){const an=Math.abs(wrap(Math.atan2(q.y-S.y,q.x-S.x)-S.h));S.pend={t:t+1,z:an<1.047?'bow':an>2.094?'stern':'mid'}}ev('boom',{x:q.x,y:q.y,z:q.z,r,dm})}
+      for(const q of G.drops){if(q.done||t<q.t)continue;q.done=1;const r=Math.hypot(q.x-S.x,q.y-S.y,q.z-S.z);let k=r<15?c.dmg[0]:r<30?c.dmg[1]:0;if(k&&S.z>75)k*=c.deepMul;const g=q.g,p0=pv[g]||0;let dm=0;if(k>p0){dm=k-p0;S.hp-=dm;G.cause='dc';pv[g]=k}if(c.dc&&!L&&k>=c.dmg[0]&&dm>0&&!S.pend&&!G.pop&&G.pops.length<c.dcMax&&S.hp<c.dcHp){const an=Math.abs(wrap(Math.atan2(q.y-S.y,q.x-S.x)-S.h));S.pend={t:t+1,z:an<1.047?'bow':an>2.094?'stern':'mid'}}ev('boom',{x:q.x,y:q.y,z:q.z,r,dm})}
       if(S.hp<=0&&!c.tut){G.over='潛艇沉沒';return}
       const spent=rounds(),cold=!c.tut&&t-G.contactT>c.lose;
       if(!G.drops.some(q=>!q.done)&&!D.some(d=>d.mode==='attack')&&(cold||spent&&!c.tut)&&!G.torps.some(p=>!p.done)){if(G.dead>=0){G.over='勝';G.escT=t;return}
@@ -129,7 +129,7 @@ export function create(o={}){const c=Object.assign({},C,o.K||{}),L=!!o.legacy,se
     G.wall+=DT/G.fast();
     if(c.tut){if(S.hp<c.floor)S.hp=c.floor;if(t>=c.tEnd)G.over='教學逾時'}else if(T.x>4200&&G.dead<0)G.over='目標駛離';else if(t>=c.tEnd)G.over=G.dead>=0?'逾時':'目標駛離'};
   G.raise=raise;
-  G.result=()=>({win:G.over==='勝',msg:G.over,t:G.t,wall:G.wall,shots:G.shots,deepHits:G.deepHits,preFound:G.preFound,tFire:G.tFire,hp:S.hp,rw:!!G.re,dds:G.dds,redraw,escT:G.escT,pops:G.pops,byFl:G.byFl,
+  G.result=()=>({win:G.over==='勝',msg:G.over,t:G.t,wall:G.wall,shots:G.shots,deepHits:G.deepHits,preFound:G.preFound,tFire:G.tFire,hp:S.hp,rw:!!G.re,dds:G.dds,redraw,escT:G.escT,pops:G.pops,byFl:G.byFl,cause:G.cause,
     star:G.over==='勝'?[true,!G.preFound,G.shots<=3]:[false,false,false],stars:G.over==='勝'?1+(!G.preFound)+(G.shots<=3):0});
   return G}
 export const play=(seed,bot,K,legacy)=>{const G=create({seed,K,legacy}),E={};while(!G.over)G.step((s,R)=>bot(s,E,R));return G.result()};
