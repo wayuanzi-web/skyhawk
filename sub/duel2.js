@@ -50,7 +50,7 @@ export function create({seed=1,K={}}={}){
         if(home?Math.hypot(ox,oy)<wd:0){hit=1;break}if(al<=0){if(!home){const cr=ox*dy-oy*dx,sn=Math.abs(Math.sin(h-dir)),W=c.hitW+(wd-c.hitW)*sn,sp=er*s;hit=sp?cl((W+sp-Math.abs(cr))/(2*sp),0,1):Math.abs(cr)<W?1:0;if(s<c.minR&&!S.unsafe)hit=0;p0=t}break}}
         // 路上轉了彎就有機率一起換深度
         if(tn<(p0??20)&&!home)hit*=1-c.pLay*.67;sum+=hit*w;cnt+=w}}
-    let P=sum/cnt;if(!home&&o.z&&Math.abs(o.z-e.zg)>c.hitZ)P*=.15;else if(!home&&e.zm)P*=K_.z;P*=home?1-c.hDec*K_.h:(1-c.evP*K_.s)*(1-c.scoot*K_.c);return P};const K_=G.KO={h:.8,s:.5,z:.75,c:.4};
+    let P=sum/cnt;if(!home&&o.z&&Math.abs(o.z-e.zg)>c.hitZ)P*=.15;else if(!home&&e.zm)P*=K_.z;P*=home?1-c.hDec*K_.h:(1-c.evP*K_.s)*(1-c.scoot*K_.c)*.96;return P};const K_=G.KO={h:.8,s:.5,z:.75,c:.4};
   const over=(why,win=false)=>{if(!G.over){G.over=why;G.win=win;G.wall=G.t}};
   const known=(eu)=>{E.eu=Math.min(E.eu,eu);const q=U(Rf,0,6.2832);E.ex=S.x+Math.cos(q)*eu*.7;E.ey=S.y+Math.sin(q)*eu*.7};
   G.step=(A={})=>{if(G.over)return;const t=G.t+=DT,r=R();S.unsafe=!!A.unsafe;S.thr=A.thr||S.thr;S.zt=A.z??S.zt;
@@ -60,7 +60,7 @@ export function create({seed=1,K={}}={}){
     if(G.U<c.uZ){if(!G.seen){G.seen=true;ev('contact')}G.hintT=t}else if(t-G.hintT>c.hint){G.hintT=t;G.U=120;ev('hint')}
     if(A.ping&&t-G.ping>c.pingCd){G.ping=t;G.pings++;E.al+=c.pingA;known(60);ev('ping')}
     if(A.decoy&&S.dec>0&&!(G.decoy&&t<G.decoy.end)){S.dec--;const m=G.threat(),w=m?m.p.d+Math.PI/2:S.h+Math.PI/2,k=Math.cos(S.h-w)>0?-1:1;G.decoy={x:S.x+Math.cos(w)*k*110,y:S.y+Math.sin(w)*k*110,z:S.z,end:t+c.decT};ev('decoy')}
-    if(A.kind){const k=A.kind;if(S.sw[k]<=t){if(S.kind[k]==='home')S.kind[k]='str';else if(S.home>(S.kind[k==='bow'?'aft':'bow']==='home'?1:0))S.kind[k]='home';else ev('nohome');S.sw[k]=t+c.swT;ev('swap',{tube:k,kind:S.kind[k]})}}
+    if(A.kind){const k=A.kind;if(S.sw[k]<=t){const h_=S.kind[k]==='home';if(!h_&&S.home<=(S.kind[k==='bow'?'aft':'bow']==='home'?1:0))ev('nohome');else{S.kind[k]=h_?'str':'home';S.sw[k]=t+c.swT;ev('swap',{tube:k,kind:S.kind[k]})}}}
     if(A.fire&&t-G.lastF>c.cd){const dir=A.dir??G.aim().lead,k=A.fire==='bow'||A.fire==='aft'?A.fire:G.pick(dir),q=k&&G.tube(dir,k);if(q&&q.ok&&q.n>0&&q.sw<=0){const home=S.kind[k]==='home',pr=G.predict(dir,k),near=pr.main&&pr.main.hit&&pr.main.run<c.minR;if(!near||S.unsafe||home){G.lastF=t;k==='bow'?S.ammo--:S.aft--;G.shots++;E.al+=c.shotA*(home?.4:1);known(home?300:160);const ov=Math.max(0,q.deg-c.gOK)/(c.gyro-c.gOK),C_=G.course(wrap(dir+ov*c.gEr*D2*U(Rf,-1,1)),k),e=G.est();const p={x:C_.P[0][1],y:C_.P[0][2],x0:C_.P[0][1],y0:C_.P[0][2],h:S.h+(k==='aft'?Math.PI:0),d:C_.dir,aimed:dir,C:C_,s:0,v:home?c.hV:VT,home,z:A.tz||e.zg||S.z,sz:S.z,t0:t,tt:pr.main?pr.main.tt:40,tube:k,unsafe:S.unsafe};if(home){S.home--;S.kind[k]='str'}G.torps.push(p);ev('fire',{p})}}}
     // 敵艇：警覺與主動聲納
     const nk=1+c.nearK*cl(1-r/c.near,0,1);E.al=cl(E.al+(c.heard[S.thr]*cl(1-r/c.hR,0,1)*nk-(E.al>=c.hunt?c.calmH:c.calm))*DT,Math.min(c.hunt+5,t*(c.hunt+5)/c.seek),130);if(c.heard[S.thr]*nk>4)known(cl(500-c.heard[S.thr]*nk*14,70,400));E.eu=Math.min(900,E.eu+6*DT);E.cd-=DT*c.cdK[S.thr];
