@@ -7844,7 +7844,7 @@ Object.assign(window.__G,{HOM});
 /*==HOM_END==*/
 /*==SUB_BEGIN==*/
 // 潛艇戰掛勾（tools/ui/sub.js；由 embed.py 放進來）：點了首頁卡片才載入 sub/sub.js。PUB＝對一般玩家公開的開關；改回 false 就只有 ?sub=1 看得到卡片。Claude 試飛版、單檔版沒有潛艇檔案，不顯示
-{const PUB=true,V='3c2c3082',on=(PUB||/[?&]sub=/.test(location.search))&&!window.__SPLIT&&!window.__GLB;let U=null,go=null;const is=()=>U&&M.mode==='sub';
+{const PUB=true,V='42851023',on=(PUB||/[?&]sub=/.test(location.search))&&!window.__SPLIT&&!window.__GLB;let U=null,go=null;const is=()=>U&&M.mode==='sub';
 {const f=simStep;simStep=function(d){if(!is())return f(d)}}{const f=updWorld;updWorld=function(d){return is()?U.tick(d):f(d)}}
 {const f=updCam;updCam=function(d){return is()?U.cam(d):f(d)}}{const f=drawHUD;drawHUD=function(d){return is()?U.hud(d):f(d)}}
 {const f=start;start=function(m){if(m!=='sub'){if(U)U.leave(1);return f(m)}M.eve=null;if(U)U.open();else if(go)go()}}   // 畫面中斷後重載會呼叫 start('sub')：直接載入潛艇開始頁
@@ -7858,11 +7858,11 @@ function rec(d,win,star,sc){try{if(!localStorage.getItem('skyhawk_stats_pre'))lo
 if(on){const c=document.createElement('button');c.id='mSub';c.className='card sm sea';const fr=$('mFree'),par=fr.parentNode;par.insertBefore(c,fr);fr.className='mb ghost';$('mStat').before(fr);const lab=()=>{c.innerHTML='<span class="t">潛艇戰'+(sum()?'<small> ★'+sum()+'/9</small>':'')+'</span>'};lab();{const f=HOM.draw;HOM.draw=function(){lab();return f.call(this)}}
   {const f=$('mStat').onclick;$('mStat').onclick=e=>{f(e);const q=document.querySelector('#statB .stc');if(q)q.insertAdjacentHTML('beforeend','<div class="card hot" id="stSub"><span class="k">SUBMARINE</span><span class="t">潛艇戰</span><div class="stv">'+DS.map((d,i)=>{const m=get(d);return DN[i]+' '+(m.plays?'★'.repeat(m.star)+'☆'.repeat(3-m.star)+'　最高 <b>'+m.best+'</b>　擊沉 '+m.clears+'／'+m.plays:'還沒打過')}).join('<br>')+'</div></div>')}}
   // 離線：「下載全部」也會存潛艇的程式
-  const FS=['sub.js','core.js','scene.js','eve.js','eveview.js','duel.js','duelview.js','echo.js'].map(f=>new URL('sub/'+f+'?v='+V,location.href).href);{const f=OFF.all;OFF.all=async function(){if(this.ok&&!this.busy)try{const h=await caches.open(this.C);for(const u of FS)if(!await h.match(u)){const r=await fetch(u);if(r.ok)await h.put(u,r)}}catch(e){}return f.call(this)}}
+  const FS=['sub.js','core.js','scene.js','eve.js','eveview.js','duel.js','duelview.js','echo.js','sub2.js','core2.js'].map(f=>new URL('sub/'+f+'?v='+V,location.href).href);{const f=OFF.all;OFF.all=async function(){if(this.ok&&!this.busy)try{const h=await caches.open(this.C);for(const u of FS)if(!await h.match(u)){const r=await fetch(u);if(r.ok)await h.put(u,r)}}catch(e){}return f.call(this)}}
   const X={PLT,THREE,scene,cam,renderer,$,M,P,YM,MDL,HOM,SINKCIN,SPH,YPC,PUFF,LOOK,CINE,GU,MV,MCAM,ACC,plane,inp,VOL,YMH:0,puff,splash,boom,updBooms,ymXf,cvPark,sphRecord,sphPlay,sphPendTick,projP,audioOn,busInit,sfxOut,tone,nz,vOK,beepBoom,RNK,get EVE(){return EVE},stat:(...a)=>rec(...a),sub:()=>ST.m.sub||{},histArm,ymReset:()=>{ymReset();ymHide()},menu:p=>openMenu(p),hx,get AX(){return AX},get W(){return W},get H(){return H},get DPR(){return DPR},eng(){for(const g of [engG,AX&&AX.rum,AX&&AX.wind,AX&&AX.turG])if(g)g.gain.value=0}};
   const wrap=(id,k)=>{const b=$(id),f=b.onclick;b.onclick=e=>{if(is()&&U[k]()!==0)return;f.call(b,e)}};let ld=null;
-  go=()=>{M.eve=null;if(U){U.open();return}if(ld)return;c.classList.add('ld');ld=import(FS[0]).then(m=>{U=X.U=m.default(X,V);wrap('mRetry','retry');wrap('rRetry','retry');wrap('mHome','leave');wrap('rMenu','leave');window.__SUB=U;U.open()}).catch(e=>{console.warn('sub',e);const t=c.querySelector('.t');t.textContent='請連網再點一次';setTimeout(lab,3500)}).finally(()=>{ld=null;c.classList.remove('ld')})};
-  c.onclick=()=>{audioOn();go()};if(/[?&](sub=go|eve=|duel=)/.test(location.search))go()}}
+  go=()=>{M.eve=null;if(U){U.open();return}if(ld)return;c.classList.add('ld');ld=import(FS[/[?&]ctl=2/.test(location.search)?8:0]).then(m=>{U=X.U=m.default(X,V);wrap('mRetry','retry');wrap('rRetry','retry');wrap('mHome','leave');wrap('rMenu','leave');window.__SUB=U;U.open()}).catch(e=>{console.warn('sub',e);const t=c.querySelector('.t');t.textContent='請連網再點一次';setTimeout(lab,3500)}).finally(()=>{ld=null;c.classList.remove('ld')})};
+  c.onclick=()=>{audioOn();go()};if(/[?&](sub=go|eve=|duel=|ctl=)/.test(location.search))go()}}
 /*==SUB_END==*/
 /*==EVE_BEGIN==*/
 // 大和前夜的空襲段（tools/ui/eve.js；由 embed.py 放進來）。內部就是「擊沉大和」，M.eve＝{d 難度,p [優勢],n 發報次數,hurt 艇身受損}；M.eve 是空的＝一般的大和關，一切照舊
