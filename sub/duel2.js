@@ -4,7 +4,7 @@
 export const DT=.1,D2=Math.PI/180,cl=(x,a,b)=>x<a?a:x>b?b:x,wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
 export const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 export const VT=44,SP={x:0,s:3,m:6.5,f:12},KN={x:0,s:2,m:5,f:9},LAY=[30,60,90];
-export const C={T:240,r0:[1150,1550],turn:9,tMin:.5,vz:4,gyro:90,gOK:45,gEr:4,jn:120,homeN:2,hV:26,hArm:150,mR:200,hLife:55,hT:16,hDec:.62,swT:8,cd:1.2,bow:6,aft:4,minR:300,dec:2,decT:9,decP:{x:.6,s:.6,m:.35,f:.05},lnch:{x:2400,s:2000,m:1700,f:300},app:1500,cdK:{x:2.6,s:1,m:1.1,f:3.5},
+export const C={T:240,r0:[1150,1550],turn:9,tMin:.5,vz:4,gyro:90,gOK:45,gEr:4,jn:120,homeN:2,hV:26,hArm:150,mR:200,hLife:34,hT:16,hDec:.55,swT:5,cd:1.2,bow:6,aft:4,minR:300,dec:2,decT:9,decP:{x:.6,s:.6,m:.35,f:.05},lnch:{x:2400,s:2000,m:1700,f:300},app:1500,cdK:{x:2.6,s:1,m:1.1,f:3.5},
   // 你聽它：不確定圈（公尺）會趨近 uMin＋距離×uK×自己的噪音÷它的噪音
   nz:{x:.45,s:.65,m:1.5,f:4},uMin:8,uK:.05,uT:7,uZ:170,pingT:6,pingCd:15,pingA:40,hint:90,
   // 它聽你：警覺每秒增加；很近時加倍；發射、被發現都會加
@@ -24,7 +24,8 @@ export function create({seed=1,K={}}={}){
   const G={t:0,S,E,c,U:320,torps:[],et:[],shots:0,pings:0,hits:0,taken:0,ping:-99,eping:-99,decoy:null,over:'',win:false,evs:[],turns:[],seen:false,lastF:-9,hintT:0};let ux=U(Ru,-1,1),uy=U(Ru,-1,1);
   const ev=(k,o)=>G.evs.push({k,...o}),R=()=>Math.hypot(E.x-S.x,E.y-S.y);
   // 你以為的敵艇：位置、航向、航速都帶誤差；聽得夠清楚才知道深度；看過兩次轉向就知道規律
-  G.est=()=>{const q=cl(G.U/160,0,1.2),n=G.turns.length,per=n>1?(G.turns[n-1].t-G.turns[0].t)/(n-1):0;return{x:E.x+ux*G.U,y:E.y+uy*G.U,h:wrap(E.h+ux*q*.5),v:E.v*(1+uy*cl(q,0,1)*.35),z:G.U<c.uZ?Math.round(E.z):null,u:G.U,clear:G.U<c.uZ,per,nextIn:per?Math.max(0,G.turns[n-1].t+per-G.t):null,sd:n?G.turns[n-1].sd:0}};
+  const zm=()=>Math.abs(E.zt-E.z)>.5?Math.sign(E.zt-E.z):0,zg=()=>{const m=zm();return m?m>0?LAY.find(z=>z>E.z+.5)||90:[...LAY].reverse().find(z=>z<E.z-.5)||30:Math.round(E.z)};   // zm：正在上浮(-1)/下潛(1)；zg：順著方向的下一層
+  G.est=()=>{const q=cl(G.U/160,0,1.2),n=G.turns.length,per=n>1?(G.turns[n-1].t-G.turns[0].t)/(n-1):0;return{x:E.x+ux*G.U,y:E.y+uy*G.U,h:wrap(E.h+ux*q*.5),v:E.v*(1+uy*cl(q,0,1)*.35),z:G.U<c.uZ?Math.round(E.z):null,zg:G.U<c.uZ?zg():null,zm:G.U<c.uZ?zm():0,slow:G.U<c.uZ&&E.v<4.6,rem:G.U<c.uZ&&!(E.ev>0)?(q=>Math.abs(q)<.06?0:n?q:Math.sign(q)*Math.min(Math.abs(q),.6))(wrap(E.crs-E.h)):0,u:G.U,clear:G.U<c.uZ,per,nextIn:per?Math.max(0,G.turns[n-1].t+per-G.t):null,sd:n?G.turns[n-1].sd:0}};
   // 提前量：照你聽到的（est）算，假設它直走
   G.aim=()=>{const e=G.est(),dx=e.x-S.x,dy=e.y-S.y,vx=e.v*Math.cos(e.h),vy=e.v*Math.sin(e.h),a=vx*vx+vy*vy-VT*VT,b=2*(dx*vx+dy*vy),q=dx*dx+dy*dy,t0=(-b-Math.sqrt(Math.max(0,b*b-4*a*q)))/(2*a),ix=dx+vx*t0,iy=dy+vy*t0,run=Math.hypot(ix,iy);return{ix,iy,lead:Math.atan2(iy,ix),run,tt:run/VT,est:e}};
   // 魚雷走的路：出管後彎到「從潛艇往 dir」的直線上，之後沿線走
@@ -35,6 +36,21 @@ export function create({seed=1,K={}}={}){
   // 現在往 dir 射會怎樣（照你聽到的位置與航向）。o＝指定目標狀態（例：照規律轉彎後的位置）
   G.predict=(dir,tube)=>{const k=tube||G.pick(dir)||'bow',home=S.kind[k]==='home',V=home?c.hV:VT,C_=G.course(dir,k),E_=G.est(),dx=Math.cos(dir),dy=Math.sin(dir),ch=Math.cos(E_.h),sh=Math.sin(E_.h),D_=dx*sh-dy*ch,half=(home?c.mR*.6:0)+c.hitH;let m=null;const rx=E_.x-S.x,ry=E_.y-S.y;if(Math.abs(D_)>.05){const d=(rx*sh-ry*ch)/D_,u=(rx*dy-ry*dx)/D_;if(d>20){const run=d>c.jn?C_.len+d-c.jn:d,tt=run/V,lx=u-E_.v*tt,far=home&&run>c.hLife*V*.95;m={d,tt,lx,half,run,far,hit:!far&&Math.abs(lx)<half,from:(u-half)/E_.v-tt,to:(u+half)/E_.v-tt}}}
     if(!m||!m.hit){const al=rx*dx+ry*dy,cr=Math.abs(rx*dy-ry*dx);if(al>60&&cr<(home?c.mR*.5:c.hitW)&&Math.abs(D_)<.35)m={d:al,tt:al/V,lx:0,half,run:al,far:home&&al>c.hLife*V,hit:!(home&&al>c.hLife*V),from:0,to:6}}return{main:m,k,C:C_,home}};
+  // 照聽到的推算它接下來怎麼走：正在轉的彎會轉完、tn 秒後再轉一次、搜索時會慢慢朝你偏。每叫一次前進 .25 秒
+  G.fly=(e,x,y,h,v,tn,sg=1)=>{let sd=e.sd||-sg,t=0;const o={x,y,h},per=e.per||17,hb=wrap(h+e.rem),ek=c.eturn*D2*.25,hu=(E.mode==='hunt'||E.al+c.shotA>=c.hunt)&&!e.slow&&!(E.ev>0);let base=wrap(hb-sd*c.zig);return()=>{t+=.25;if(t>=tn){sd=-sd;tn+=per}if(hu&&Math.hypot(S.x-o.x,S.y-o.y)>140)base=wrap(base+cl(wrap(Math.atan2(S.y-o.y,S.x-o.x)-base),-1.5*D2,1.5*D2));if(hu)v+=(c.vH-v)*.075;o.h=wrap(o.h+cl(wrap(base+sd*c.zig-o.h),-ek,ek));o.x+=v*Math.cos(o.h)*.25;o.y+=v*Math.sin(o.h)*.25;return o}};
+  // 魚雷到的時候它會在哪（相對自己）；kn＝摸清轉彎規律了，bend＝不是直走
+  G.guess=(V=VT)=>{const e=G.est(),kn=e.nextIn!==null,f=G.fly(e,e.x-0,e.y-0,e.h,e.v,kn?e.nextIn:1e9);let o={x:e.x,y:e.y,h:e.h},t=0;while(t<60&&V*t<Math.hypot(o.x-S.x,o.y-S.y)){o=f();t+=.25}const x=o.x-S.x,y=o.y-S.y;return{x,y,h:o.h,tt:t,run:Math.hypot(x,y),lead:Math.atan2(y,x),kn,bend:Math.abs(wrap(o.h-e.h))>.12}};
+  // 命中機會（0–1）：只用玩家聽得到的（不偷看真位置）。把聽音誤差、它何時轉彎、換深度、聽到魚雷會躲都算進去
+  const DISC=[];for(let i=0;i<20;i++){const r=Math.sqrt((i+.5)/20),q=i*2.39996;DISC.push([r*Math.cos(q),r*Math.sin(q)])}
+  G.odds=(dir,tube,o={})=>{const k=tube||G.pick(dir)||'bow',T_=G.tube(dir,k),home=S.kind[k]==='home',V=home?c.hV:VT,e=G.est(),n=G.turns.length;if(!e.clear||!T_.ok)return 0;
+    const C_=G.course(dir,k),q=cl(G.U/160,0,1.2),dx=Math.cos(dir),dy=Math.sin(dir),wd=home?c.mR*.6:c.hitH,far=(home?c.hLife*V*.9:4000),er=T_.fair?0:c.gEr*D2,ls=n?G.turns[n-1].t:-1;let sum=0,cnt=0;
+    // 下一次轉彎：摸清規律就用規律（±1 秒），看過一次就用 15–19 秒，沒看過就都有可能；躲避或搜索中也當作不知道
+    const N=c.zig<.01?[[1e9,1,1]]:e.slow?[[5,1,.15],[5,-1,.15],[12,1,.15],[12,-1,.15],[1e9,1,.4]]:e.nextIn!==null?[-1,0,1].map(j=>[Math.max(0,e.nextIn+j),-e.sd,1/3]):n?[15,17,19].map(j=>[Math.max(0,ls+j-G.t),-e.sd,1/3]):[1,5,9,13,17].flatMap(j=>[[j,1,.1],[j,-1,.1]]);
+    for(const [ax,ay] of DISC){const h0=wrap(e.h-ax*q*.5),v=e.v/(1+ay*cl(q,0,1)*.35);for(const [tn,sg,w] of N){const fl=G.fly(e,e.x-ax*G.U,e.y-ay*G.U,h0,v,tn,sg);let hit=0,p0=null;for(let t=.25;t<70;t+=.25){const{x,y,h}=fl();const s=V*t;if(s>far)break;const tx=C_.sample(s),ox=x-tx.x,oy=y-tx.y,al=ox*dx+oy*dy;
+        if(home?Math.hypot(ox,oy)<wd:0){hit=1;break}if(al<=0){if(!home){const cr=ox*dy-oy*dx,sn=Math.abs(Math.sin(h-dir)),W=c.hitW+(wd-c.hitW)*sn,sp=er*s;hit=sp?cl((W+sp-Math.abs(cr))/(2*sp),0,1):Math.abs(cr)<W?1:0;if(s<c.minR&&!S.unsafe)hit=0;p0=t}break}}
+        // 路上轉了彎就有機率一起換深度
+        if(tn<(p0??20)&&!home)hit*=1-c.pLay*.67;sum+=hit*w;cnt+=w}}
+    let P=sum/cnt;if(!home&&o.z&&Math.abs(o.z-e.zg)>c.hitZ)P*=.15;else if(!home&&e.zm)P*=K_.z;P*=home?1-c.hDec*K_.h:(1-c.evP*K_.s)*(1-c.scoot*K_.c);return P};const K_=G.KO={h:.8,s:.5,z:.75,c:.4};
   const over=(why,win=false)=>{if(!G.over){G.over=why;G.win=win;G.wall=G.t}};
   const known=(eu)=>{E.eu=Math.min(E.eu,eu);const q=U(Rf,0,6.2832);E.ex=S.x+Math.cos(q)*eu*.7;E.ey=S.y+Math.sin(q)*eu*.7};
   G.step=(A={})=>{if(G.over)return;const t=G.t+=DT,r=R();S.unsafe=!!A.unsafe;S.thr=A.thr||S.thr;S.zt=A.z??S.zt;
@@ -45,7 +61,7 @@ export function create({seed=1,K={}}={}){
     if(A.ping&&t-G.ping>c.pingCd){G.ping=t;G.pings++;E.al+=c.pingA;known(60);ev('ping')}
     if(A.decoy&&S.dec>0&&!(G.decoy&&t<G.decoy.end)){S.dec--;const m=G.threat(),w=m?m.p.d+Math.PI/2:S.h+Math.PI/2,k=Math.cos(S.h-w)>0?-1:1;G.decoy={x:S.x+Math.cos(w)*k*110,y:S.y+Math.sin(w)*k*110,z:S.z,end:t+c.decT};ev('decoy')}
     if(A.kind){const k=A.kind;if(S.sw[k]<=t){if(S.kind[k]==='home')S.kind[k]='str';else if(S.home>(S.kind[k==='bow'?'aft':'bow']==='home'?1:0))S.kind[k]='home';else ev('nohome');S.sw[k]=t+c.swT;ev('swap',{tube:k,kind:S.kind[k]})}}
-    if(A.fire&&t-G.lastF>c.cd){const dir=A.dir??G.aim().lead,k=A.fire==='bow'||A.fire==='aft'?A.fire:G.pick(dir),q=k&&G.tube(dir,k);if(q&&q.ok&&q.n>0&&q.sw<=0){const home=S.kind[k]==='home',pr=G.predict(dir,k),near=pr.main&&pr.main.hit&&pr.main.run<c.minR;if(!near||S.unsafe||home){G.lastF=t;k==='bow'?S.ammo--:S.aft--;G.shots++;E.al+=c.shotA*(home?.4:1);known(home?300:160);const ov=Math.max(0,q.deg-c.gOK)/(c.gyro-c.gOK),C_=G.course(wrap(dir+ov*c.gEr*D2*U(Rf,-1,1)),k),e=G.est();const p={x:C_.P[0][1],y:C_.P[0][2],x0:C_.P[0][1],y0:C_.P[0][2],h:S.h+(k==='aft'?Math.PI:0),d:C_.dir,aimed:dir,C:C_,s:0,v:home?c.hV:VT,home,z:A.tz||e.z||S.z,sz:S.z,t0:t,tt:pr.main?pr.main.tt:40,tube:k,unsafe:S.unsafe};if(home){S.home--;S.kind[k]='str'}G.torps.push(p);ev('fire',{p})}}}
+    if(A.fire&&t-G.lastF>c.cd){const dir=A.dir??G.aim().lead,k=A.fire==='bow'||A.fire==='aft'?A.fire:G.pick(dir),q=k&&G.tube(dir,k);if(q&&q.ok&&q.n>0&&q.sw<=0){const home=S.kind[k]==='home',pr=G.predict(dir,k),near=pr.main&&pr.main.hit&&pr.main.run<c.minR;if(!near||S.unsafe||home){G.lastF=t;k==='bow'?S.ammo--:S.aft--;G.shots++;E.al+=c.shotA*(home?.4:1);known(home?300:160);const ov=Math.max(0,q.deg-c.gOK)/(c.gyro-c.gOK),C_=G.course(wrap(dir+ov*c.gEr*D2*U(Rf,-1,1)),k),e=G.est();const p={x:C_.P[0][1],y:C_.P[0][2],x0:C_.P[0][1],y0:C_.P[0][2],h:S.h+(k==='aft'?Math.PI:0),d:C_.dir,aimed:dir,C:C_,s:0,v:home?c.hV:VT,home,z:A.tz||e.zg||S.z,sz:S.z,t0:t,tt:pr.main?pr.main.tt:40,tube:k,unsafe:S.unsafe};if(home){S.home--;S.kind[k]='str'}G.torps.push(p);ev('fire',{p})}}}
     // 敵艇：警覺與主動聲納
     const nk=1+c.nearK*cl(1-r/c.near,0,1);E.al=cl(E.al+(c.heard[S.thr]*cl(1-r/c.hR,0,1)*nk-(E.al>=c.hunt?c.calmH:c.calm))*DT,Math.min(c.hunt+5,t*(c.hunt+5)/c.seek),130);if(c.heard[S.thr]*nk>4)known(cl(500-c.heard[S.thr]*nk*14,70,400));E.eu=Math.min(900,E.eu+6*DT);E.cd-=DT*c.cdK[S.thr];
     if(t>E.np&&!E.ev){const hu=E.al>=c.hunt;E.np=t+U(Re,...(hu?c.eP2:c.eP));const as=Math.abs(Math.sin(Math.atan2(E.y-S.y,E.x-S.x)-S.h)),g=cl(1.15-r/2400,0,1)*(.35+.65*as)*(Math.abs(S.z-E.z)>25?.6:1);E.al+=c.ePk*g;known(420-330*g);G.U=Math.min(G.U,70);G.eping=t;ev('eping',{g})}

@@ -152,10 +152,10 @@ const PN=el(document.body,'','');PN.id='subP';const LOG={get(){try{const a=JSON.
 const DS=['easy','normal','real'];
 // 大和前夜（跟蹤段）：另一個模組，畫面零件向這裡借
 // 外加的任務（大和前夜、深海獵殺）：各自一個模組，點了才載入；AD()＝正在玩的那一個。每個都有 open/begin/stop/retry/tick/cam/hud/key/keyup/on
-let EV=null,DU=null;const eveOn=/[?&]eve=/.test(location.search),duelOn=false,AD=()=>EV&&EV.on?EV:DU&&DU.on?DU:null,LN={},LP={};
+let EV=null,DU=null;const eveOn=/[?&]eve=/.test(location.search),duelOn=true,AD=()=>EV&&EV.on?EV:DU&&DU.on?DU:null,LN={},LP={};
 const KX=()=>({boat,lo,SC,fine,under,unhide,hideFar,put,hdOf,VZ,R,TOP,DUST,PATH,UC,OZ,au,horn,ping,dcSnd,clunk,thump,bell,PN,DS,B,css:css.textContent,leave,tabs,home,CP,WK,clip,parts:[TP,TW,DC,BB,DEC,[AIM,PATH]]});
 function load(f){return LP[f]||(LP[f]=import('./'+f+'?v='+Q+(LN[f]?'&r='+LN[f]:'')).then(m=>m.default(X,KX(),Q)).catch(e=>{LN[f]=(LN[f]||0)+1;LP[f]=null;throw e}))}   // 有的瀏覽器會記住載入失敗，重試要換網址
-const loadEv=async()=>EV||(EV=await load('eveview.js')),loadDu=async()=>DU||(DU=await load('duelview.js'));
+const loadEv=async()=>EV||(EV=await load('eveview.js')),loadDu=async()=>DU||(DU=await load('duelview2.js'));
 async function addOn(ld){const had=ld===loadEv?EV:DU;if(!had){const pg=PN.style.display==='flex'?PN.firstElementChild:null;await ld();if(pg&&(PN.firstElementChild!==pg||PN.style.display!=='flex'))return}   // 等下載時玩家已經去做別的事：不搶畫面
  const q=await ld();leave();q.open()}
 const eve=()=>addOn(loadEv),duel=()=>addOn(loadDu);
