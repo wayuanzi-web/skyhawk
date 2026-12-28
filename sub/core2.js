@@ -3,14 +3,19 @@
 // 座標：x、y 為水平面（公尺），z 為潛艇深度（正＝往下）；每步 0.1 秒。規則說明見 docs/PLAN-submarine.md 與玩法定案稿。
 export const DT=.1,VT=23.7,TV=11,SP={x:0,s:1.03,m:2.57,f:4.63},SF={x:0,s:2.06,m:5.14,f:8.75},ZS=4;   // SP＝潛航車速、SF＝浮航車速（公尺／秒）；深度小於 ZS 算浮在水面
 export const C={start:[1500,1700],lat:[450,750],zig:.35,aimUp:10,aimDn:1,look1:3,look2:8,near:800,quiet:2.5,deepQ:3,fire:6,runQ:5,
-  errK:.5,shallow:26,shEnd:20,deep:50,deepAim:80,deepR:1300,deepA:[45,135],minR:400,tubes:6,aft:4,reload:60,
-  ddV:17,sonar:{x:200,s:200,m:600,f:1500},cut:150,err:15,loud:4.35,mid:2.2,rowsM:2,row:30,rows:4,mean:1,mj:2,rounds:3,nCh:5,gap:25,sink:4,dmg:[31,14],deepMul:2,lose:25,hp:100,
-  acc:.2,brake:.34,turn:6,tMin:.5,gyro:90,gOK:45,gEr:4,jn:160,estH:1.6,estV:1,estR:.5,bm:[14,5.5],zR:[3.5,11],zHi:720,zLo:430,vz:2,
+  errK:.5,shallow:34,shEnd:26,deep:50,deepAim:80,deepR:1300,deepA:[45,135],minR:400,tubes:6,aft:4,reload:60,
+  ddV:17,sonar:{x:200,s:200,m:600,f:1500},cut:150,err:22,loud:4.35,mid:2.2,rowsM:2,row:30,rows:4,mean:1,mj:2,rounds:3,nCh:5,gap:25,sink:4,dmg:[31,14],deepMul:2,lose:25,hp:100,
+  acc:.2,brake:.34,turn:6,tMin:.5,gyro:90,gOK:45,
+  // 深處：聽音瞄準（越安靜越快，最高只到 earMax）、爬升多花的時間、發射聲比較容易暴露
+  earUp:{x:7,s:7,m:3.5,f:-4},earMax:78,earR:2600,earOK:72,rise:5,fireZ:14,fireT:8,
+  // 尋聲魚雷：整局 homeN 枚；跑 hArm 公尺後開始聽，hR 公尺內、船速夠快的螺旋槳就追；敵艦可能停車放噪音器甩掉（hDec）；你開太快也會被追
+  homeN:2,hV:13,hArm:180,hR:380,hW:14,hLife:105,hT:12,hDec:.4,hDmg:12,hSelf:45,swT:8,
+  gEr:4,jn:160,estH:1.6,estV:1,estR:.5,bm:[14,5.5],zR:[3.5,11],zHi:720,zLo:430,vz:2,
   sfSee:16.5,sfR:2500,sfGun:2200,sfT:3.2,sfP:[.3,.75],sfD:9,sfRel:2,selfR:350,selfD:30,   // 浮航：多快被看見、砲擊距離／間隔／命中率／傷害、裝填加快
-  tEnd:480,slow:.55,slowB:.38,half:128,ddHalf:59,decoys:2,decT:12,decCd:5,win:20,ddMax:2,cd:20,cdLone:10,errLone:10,ff:4,ffE:2.5,
+  tEnd:480,slow:.55,slowB:.38,half:128,ddHalf:59,decoys:2,decT:12,decCd:5,win:20,ddMax:2,cd:26,cdLone:10,errLone:22,ff:4,ffE:2.5,
   dc:1,fl:.2,flT:50,pumpT:16,pumpR:1500,rowsP:3,sealT:60,sealV:1.6,sealK:.5,dcMax:1,dcHp:50};
 // 三種難度：只列和「普通」不同的
-export const DIFF={easy:{estH:1,estV:.7,estR:.3,sfSee:11.5,sfD:5,sm:.6,err:25,errLone:20,rounds:2,cd:26},normal:{},real:{sm:1.3,err:10,errLone:8,cd:15}};
+export const DIFF={easy:{hDec:.2,estH:1,estV:.7,estR:.3,sfSee:11.5,sfD:5,sm:.6,err:32,errLone:32,rounds:2,cd:34},normal:{},real:{hDec:.6,sm:1.3,err:14,errLone:14,cd:20}};
 // 引導教學的一局：敵艦 1 艘、開得近、好瞄準、沉不了、甩不掉（學會急轉才結束）
 export const TUTK={tut:1,start:[1150,1150],lat:[560,560],win:0,sm:.35,aimUp:16,errK:.15,rounds:2,cd:18,cdLone:18,dc:0,decoys:0,aft:0,tEnd:1500,sonar:{x:900,s:900,m:1100,f:1500},err:9,floor:20};
 export function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -33,7 +38,7 @@ export function windowOf(c,seed,S0){const R=rng(seed),T={x:0,y:0,h:0,crs:0,v:TV,
   return w}
 export function create(o={}){const c=Object.assign({},C,o.K||{}),L=!!o.legacy,seed=o.seed||1;   // legacy＝只有規劃時的規則、單一亂數（用來和舊模擬逐局比對）
   const R0=rng(seed*7919+13),mk=i=>L?R0:rng(seed*7919+13+i*104729),Re=mk(1),Rd=mk(2),Rf=mk(3),Rb=mk(4),Rp=mk(5),U=(r,a,b)=>a+(b-a)*r();let Rn=R0,redraw=0;
-  const T={x:0,y:0,h:0,crs:0,next:0,hp:100,v:TV,hits:[]},S={x:0,y:0,h:0,v:SP.m,w:0,thr:'m',z:18,zt:18,up:0,upT:0,aim:0,susp:0,ammo:c.tubes,rel:0,aft:L?0:c.aft,relA:0,hp:c.hp,decoys:L?0:c.decoys,tgt:0,fl:0,flEnd:0,pump:0,lost:{}};
+  const T={x:0,y:0,h:0,crs:0,next:0,hp:100,v:TV,hits:[]},S={x:0,y:0,h:0,v:SP.m,w:0,thr:'m',z:18,zt:18,up:0,upT:0,aim:0,kind:{bow:'str',aft:'str'},sw:{bow:0,aft:0},home:c.homeN,susp:0,ammo:c.tubes,rel:0,aft:L?0:c.aft,relA:0,hp:c.hp,decoys:L?0:c.decoys,tgt:0,fl:0,flEnd:0,pump:0,lost:{}};
   if(L){T.next=U(R0,30,90);S.x=U(R0,...c.start);S.y=U(R0,...c.lat)*(R0()<.5?-1:1)}
   else for(let k=0;k<20;k++){S.x=U(Rp,...c.start);S.y=U(Rp,...c.lat)*(Rp()<.5?-1:1);const s=seed*15485863+k*32452843;Rn=rng(s);T.next=U(Rn,30,90);redraw=k;if(windowOf(c,s,S)>=c.win)break}
   S.h=S.y>0?-Math.PI/2:Math.PI/2;
@@ -44,7 +49,7 @@ export function create(o={}){const c=Object.assign({},C,o.K||{}),L=!!o.legacy,se
   const tgtOf=()=>S.tgt&&D[S.tgt-1].alive&&G.dds<c.ddMax?D[S.tgt-1]:T;
   const ddHead=d=>({x:d.x,y:d.y,h:d.h,v:d.v});
   // 解除保險近射：爆炸太近會震傷自己
-  const near0=(p,x,y)=>{const r=Math.hypot(x-S.x,y-S.y);if(L||r>=c.selfR)return;const dm=c.selfD*(1-r/c.selfR);S.hp-=dm;G.cause='self';ev('self',{r,dm})};
+  const near0=(p,x,y)=>{const r=Math.hypot(x-S.x,y-S.y);const R_=p.home?120:c.selfR;if(L||r>=R_)return;const dm=c.selfD*(1-r/R_);S.hp-=dm;G.cause='self';ev('self',{r,dm})};
   const raise=(why,f)=>{G.alarm=G.t;D.forEach(d=>{if(!d.alive)return;d.mode='rush';d.est=f()});ev('alarm',{why})};
   // 快轉倍率：收鏡、沒警報、附近沒敵艦、有魚雷在跑＝4 倍；逃脫中沒有敵艦在攻擊、都在 700 公尺外、沒有炸彈在沉＝2.5 倍；其他＝1
   G.fast=()=>S.up||!G.t||G.pop||S.fl||S.pend?1:G.alarm<0?(G.near>c.near&&G.torps.some(p=>!p.done)?c.ff:1):S.z>40&&G.near>700&&!D.some(d=>d.mode==='attack')&&!G.drops.some(q=>!q.done)?c.ffE:1;
@@ -54,11 +59,11 @@ export function create(o={}){const c=Object.assign({},C,o.K||{}),L=!!o.legacy,se
   G.course=(dir,tube,o=S)=>{const a=tube==='aft'?-1:1,hx=Math.cos(o.h)*a,hy=Math.sin(o.h)*a,p0={x:o.x+hx*48,y:o.y+hy*48},dx=Math.cos(dir),dy=Math.sin(dir),p2={x:o.x+dx*c.jn,y:o.y+dy*c.jn},d=Math.hypot(p2.x-p0.x,p2.y-p0.y)*.5,p1={x:p0.x+hx*d*.8,y:p0.y+hy*d*.8},P=[[0,p0.x,p0.y]];let l=0;for(let i=1;i<=16;i++){const t=i/16,u=1-t,x=u*u*p0.x+2*u*t*p1.x+t*t*p2.x,y=u*u*p0.y+2*u*t*p1.y+t*t*p2.y,q=P[i-1];l+=Math.hypot(x-q[1],y-q[2]);P.push([l,x,y])}
     return{dir,x0:o.x,y0:o.y,len:l,P,sample(s){if(s>=l)return{x:p2.x+dx*(s-l),y:p2.y+dy*(s-l),h:dir};let i=1;while(P[i][0]<s)i++;const A=P[i-1],B=P[i],k=(s-A[0])/(B[0]-A[0]||1);return{x:A[1]+(B[1]-A[1])*k,y:A[2]+(B[2]-A[2])*k,h:Math.atan2(B[2]-A[2],B[1]-A[1])}}}};
   // 這個方向由哪一頭射、轉幾度：ok＝射得到、fair＝45 度內不會偏
-  G.tube=(dir,k)=>{const b=wrap(dir-S.h-(k==='aft'?Math.PI:0)),m=Math.abs(b),n=k==='aft'?S.aft:S.ammo;return{k,b,deg:m/Math.PI*180,ok:m<=c.gyro*Math.PI/180,fair:m<=c.gOK*Math.PI/180,n,rel:k==='aft'?S.relA:S.rel,need:Math.max(0,m*180/Math.PI-c.gyro)}};
-  G.pick=dir=>{const a=G.tube(dir,'bow'),b=G.tube(dir,'aft'),q=[a,b].filter(z=>z.ok&&z.n>0).sort((x,y)=>x.deg-y.deg);return q[0]?q[0].k:''};
+  G.tube=(dir,k)=>{const b=wrap(dir-S.h-(k==='aft'?Math.PI:0)),m=Math.abs(b),n=k==='aft'?S.aft:S.ammo;return{k,b,deg:m/Math.PI*180,ok:m<=c.gyro*Math.PI/180,fair:m<=c.gOK*Math.PI/180,n,rel:k==='aft'?S.relA:S.rel,sw:Math.max(0,S.sw[k]-G.t),kind:S.kind[k],need:Math.max(0,m*180/Math.PI-c.gyro)}};
+  G.pick=dir=>{const a=G.tube(dir,'bow'),b=G.tube(dir,'aft'),q=[a,b].filter(z=>z.ok&&z.n>0&&z.sw<=0).sort((x,y)=>x.deg-y.deg);return q[0]?q[0].k:''};
   // 現在往 dir 射會怎樣：先看路上最先撞到誰；再算目標和這條線交會時差多少。目標用「你以為的」（est），其他船用實際位置
-  G.predict=(dir,tube)=>{const k=tube||G.pick(dir)||'bow',C_=G.course(dir,k),dx=Math.cos(dir),dy=Math.sin(dir),X=tgtOf(),E=G.est(),one=(o,half)=>{const ch=Math.cos(o.h),sh=Math.sin(o.h),D_=dx*sh-dy*ch;if(Math.abs(D_)<.05)return null;const rx=o.x-S.x,ry=o.y-S.y,d=(rx*sh-ry*ch)/D_,u=(rx*dy-ry*dx)/D_;if(d<=20)return null;const v=o.v||0,tt=(d>c.jn?C_.len+d-c.jn:d*C_.len/c.jn)/VT,lx=u-v*tt;const ag=Math.abs(wrap(dir-o.h))*180/Math.PI;return{d,tt,lx,half,ang:ag,deepA:ag>=c.deepA[0]&&ag<=c.deepA[1],hit:Math.abs(lx)<half,from:v>.3?(u-half)/v-tt:Math.abs(u)<half?0:1e9,to:v>.3?(u+half)/v-tt:1e9,run:d>c.jn?C_.len+d-c.jn:d}};
-    const main=one(E,X===T?c.half:c.ddHalf);let way=null;for(const [i,o,h] of [[0,T,c.half],...D.map((d,j)=>[j+1,d,c.ddHalf])]){if(o===X||i&&!o.alive)continue;const q=one(i?ddHead(o):o,h);if(q&&q.hit&&(!main||!main.hit||q.tt<main.tt)&&(!way||q.tt<way.tt))way={...q,i}}return{main,way,k,C:C_}};
+  G.lag=()=>Math.max(0,(S.z-18)/c.rise);G.predict=(dir,tube)=>{const k=tube||G.pick(dir)||'bow',home=S.kind[k]==='home',V=home?c.hV:VT,C_=G.course(dir,k),dx=Math.cos(dir),dy=Math.sin(dir),X=tgtOf(),E=G.est(),one=(o,h0)=>{const half=h0+(home?c.hR*.6:0);const ch=Math.cos(o.h),sh=Math.sin(o.h),D_=dx*sh-dy*ch;if(Math.abs(D_)<.05)return null;const rx=o.x-S.x,ry=o.y-S.y,d=(rx*sh-ry*ch)/D_,u=(rx*dy-ry*dx)/D_;if(d<=20)return null;const v=o.v||0,tt=(d>c.jn?C_.len+d-c.jn:d*C_.len/c.jn)/V+G.lag()*.5,lx=u-v*tt;const ag=Math.abs(wrap(dir-o.h))*180/Math.PI;return{d,tt,lx,half,ang:ag,deepA:ag>=c.deepA[0]&&ag<=c.deepA[1],hit:Math.abs(lx)<half,from:v>.3?(u-half)/v-tt:Math.abs(u)<half?0:1e9,to:v>.3?(u+half)/v-tt:1e9,run:d>c.jn?C_.len+d-c.jn:d}};
+    const main=one(E,X===T?c.half:c.ddHalf);let way=null;for(const [i,o,h] of [[0,T,c.half],...D.map((d,j)=>[j+1,d,c.ddHalf])]){if(o===X||i&&!o.alive)continue;const q=one(i?ddHead(o):o,h);if(q&&q.hit&&(!main||!main.hit||q.tt<main.tt)&&(!way||q.tt<way.tt))way={...q,i}}return{main,way,k,C:C_,home}};
   G.info=()=>{const X=tgtOf(),Q=G.est(),s=solve(S,Q);s.lead=Math.atan2(s.iy,s.ix);s.dd=X!==T;s.deepOK=!s.dd&&S.aim>=c.deepAim&&s.run<=c.deepR&&(s.run>=c.minR||S.unsafe)&&s.ang>=c.deepA[0]&&s.ang<=c.deepA[1];s.close=c.minR>=s.run;s.near=s.close&&!S.unsafe;s.bow=wrap(Math.atan2(s.iy,s.ix)-S.h);s.bowOK=L||Math.abs(s.bow)<=c.gyro*Math.PI/180;
     // 船頭、船尾各有一組魚雷管，各能射左右 gyro 度。tube＝現在能用哪一組；fix＝都對不上時，船要往哪轉幾度（選轉得少、而且有魚雷的那組）
     {const g=c.gyro*Math.PI/180,m=Math.abs(s.bow),sg=s.bow<0?-1:1;s.aftOK=!L&&m>=Math.PI-g;s.tube=s.bowOK&&S.ammo>0?'bow':s.aftOK&&S.aft>0?'aft':'';s.arc=s.bowOK||s.aftOK&&c.aft>0;const F=m-g,B=Math.PI-g-m,ub=S.ammo>0||S.aft<=0,ua=S.aft>0;s.fix=s.tube||s.arc&&!(ub&&ua)&&(s.bowOK?!ua:!ub)?null:ua&&(!ub||B<F)?{tube:'aft',dir:-sg,deg:Math.max(0,B)/Math.PI*180}:{tube:'bow',dir:sg,deg:Math.max(0,F)/Math.PI*180}}return s};   // bow＝船頭離射擊方向還差多少；魚雷出管後能轉的角度有限
@@ -76,19 +81,20 @@ export function create(o={}){const c=Object.assign({},C,o.K||{}),L=!!o.legacy,se
     // ---- 潛艇 ----
     if(!L&&A.tgt!==undefined&&A.tgt!==S.tgt&&(A.tgt===0||D[A.tgt-1].alive&&G.dds<c.ddMax)){const m=S.aims||(S.aims={});m[S.tgt]=[S.aim,t];S.tgt=A.tgt;const q=m[S.tgt];S.aim=q?Math.max(0,q[0]-(t-q[1])*c.aimDn):0}
     if(S.tgt&&tgtOf()===T){S.tgt=0;S.aim=0}
+    if(A.kind){const k=A.kind;if(S.sw[k]<=t){if(S.kind[k]==='home')S.kind[k]='str';else if(S.home>(S.kind[k==='bow'?'aft':'bow']==='home'?1:0))S.kind[k]='home';else ev('nohome');S.sw[k]=t+c.swT;ev('swap',{tube:k,kind:S.kind[k]})}}
     if(A.unsafe!==undefined)S.unsafe=!!A.unsafe;S.thr=A.thr||S.thr;S.zt=A.z??S.zt;const sf0=S.z<ZS;const up=!!A.up&&S.z<20&&S.zt<20;if(up&&!S.up){S.upT=0;ev('up')}else if(!up&&S.up)ev('down');S.up=up?1:0;
     {const V=(sf0?SF:SP)[S.thr],v=S.lost.mid>t?Math.min(c.sealV,V):V;S.v+=(v-S.v)*(S.thr==='x'?c.brake:c.acc)*DT;if(S.thr==='x'&&S.v<.05)S.v=0}const h0=S.h,k=c.turn*(S.lost.stern>t?c.sealK:1)*Math.PI/180*DT*Math.max(c.tMin,Math.min(1,S.v/2.2));   // 停車也能慢慢原地轉（左右車葉一進一退）
     G.turnK=k/DT;
     if(A.rud!==undefined)S.h+=A.rud*k;else S.h+=cl(wrap((A.h??S.h)-S.h),-k,k);
     S.w=wrap(S.h-h0)/DT;{const f=DT/9;S.ax=(S.ax||0)+(S.v*Math.cos(S.h)-(S.ax||0))*f;S.ay=(S.ay||0)+(S.v*Math.sin(S.h)-(S.ay||0))*f}S.x+=S.v*Math.cos(S.h)*DT;S.y+=S.v*Math.sin(S.h)*DT;S.z+=cl(S.zt-S.z,-c.vz*DT,c.vz*DT);S.sf=S.z<ZS;if(S.sf!==sf0)ev(S.sf?'surf':'sub');
     const seen=S.up&&A.on!==false,tn=I.dd?false:T.turning;if(S.up)S.upT+=DT;
-    if(seen){S.aim=Math.min(100,S.aim+(c.aimUp+(tn?-14:0))*DT);S.aim=Math.max(0,S.aim)}else S.aim=Math.max(0,S.aim-(c.aimDn+(tn?2:0))*DT);
-    if(G.alarm<0){const sm=c.sm||1;let q=S.up?(S.upT<c.look1?3:c.look2)*(near<c.near?2:1):S.z>=59?-c.deepQ:S.thr==='s'||S.thr==='x'?-c.quiet*1.3:S.thr==='m'?-c.quiet:0;if(S.thr==='f'&&near<2000)q=Math.max(q,0)+c.runQ;if(S.sf&&near<c.sfR)q=Math.max(q,c.sfSee*(1-near/c.sfR)*(S.thr==='x'?.7:S.thr==='f'?1.3:1));if(!D.some(d=>d.alive))q=-c.quiet;if(q>0)q*=sm;G.sq=q;S.susp=cl(S.susp+q*DT,0,100)}
+    if(seen){S.aim=Math.min(100,S.aim+(c.aimUp+(tn?-14:0))*DT);S.aim=Math.max(0,S.aim)}else if(!L&&S.z>=20){const r=I.rg<c.earR?1:0,g=r?c.earUp[S.thr]*(1.25-I.rg/c.earR*.7):-c.aimDn;S.aim=g>0?S.aim<c.earMax?Math.min(c.earMax,S.aim+(g+(tn?-9:0))*DT):S.aim-c.aimDn*DT:Math.max(0,S.aim+g*DT);S.aim=Math.max(0,S.aim)}else S.aim=Math.max(0,S.aim-(c.aimDn+(tn?2:0))*DT);
+    if(G.alarm<0){const sm=c.sm||1;let q=S.up?(S.upT<c.look1?3:c.look2)*(near<c.near?2:1):S.z>=59?-c.deepQ:S.thr==='s'||S.thr==='x'?-c.quiet*1.3:S.thr==='m'?-c.quiet:0;if(S.thr==='f'&&near<2000)q=Math.max(q,0)+c.runQ;if(S.sf&&near<c.sfR)q=Math.max(q,c.sfSee*(1-near/c.sfR)*(S.thr==='x'?.7:S.thr==='f'?1.3:1));if(!D.some(d=>d.alive))q=-c.quiet;if(q>0)q*=sm;if(S.z>20&&t-lastF<c.fireT)q=Math.max(q,0);G.sq=q;S.susp=cl(S.susp+q*DT,0,100)}
     const rk=S.sf?c.sfRel:1;if(S.relA>0){S.relA-=DT*rk;if(S.relA<=0){S.aft=c.aft;ev('loaded',{aft:1})}}
     if(S.rel>0){S.rel-=DT*rk;if(S.rel<=0){S.ammo=c.tubes;ev('loaded')}}
-    if(A.fire&&S.up&&t-lastF>1.2){const dir=A.dir??I.lead,k=A.fire==='bow'||A.fire==='aft'?A.fire:G.pick(dir),q=k&&G.tube(dir,k);if(q&&q.ok&&q.n>0){lastF=t;const af=k==='aft';if(af){S.aft--;if(S.aft===0)S.relA=c.reload}else{S.ammo--;if(S.ammo===0)S.rel=c.reload}G.shots++;if(G.tFire<0)G.tFire=t;
+    if(A.fire&&(S.up||S.z>=20&&!L)&&t-lastF>1.2){const dir=A.dir??I.lead,k=A.fire==='bow'||A.fire==='aft'?A.fire:G.pick(dir),q=k&&G.tube(dir,k);if(q&&q.ok&&q.n>0&&q.sw<=0){lastF=t;const home=S.kind[k]==='home';const af=k==='aft';if(af){S.aft--;if(S.aft===0)S.relA=c.reload}else{S.ammo--;if(S.ammo===0)S.rel=c.reload}G.shots++;if(G.tFire<0)G.tFire=t;
       const ov=Math.max(0,q.deg-c.gOK)/(c.gyro-c.gOK),e=ov*c.gEr*Math.PI/180*U(Rf,-1,1),C_=G.course(wrap(dir+e),k),pr=G.predict(dir,k),m=pr.main;
-      const p={x:C_.P[0][1],y:C_.P[0][2],x0:C_.P[0][1],y0:C_.P[0][2],h:S.h+(af?Math.PI:0),dir:C_.dir,aimed:dir,C:C_,s:0,t0:t,tt:m?m.tt:60,deep:!!A.deep,unsafe:S.unsafe,dd:S.tgt,z:S.z,k,l:{}};G.torps.push(p);ev('fire',{deep:p.deep,dd:!!S.tgt,aft:af,p});if(G.alarm<0)S.susp=cl(S.susp+c.fire,0,100)}}
+      const p={x:C_.P[0][1],y:C_.P[0][2],x0:C_.P[0][1],y0:C_.P[0][2],h:S.h+(af?Math.PI:0),dir:C_.dir,aimed:dir,C:C_,s:0,t0:t,tt:m?m.tt:60,deep:!!A.deep,unsafe:S.unsafe,dd:S.tgt,z:S.z,k,l:{},v:home?c.hV:VT,home,lag:G.lag()};if(home){p.deep=false;S.home--;S.kind[k]='str'}G.torps.push(p);ev('fire',{deep:p.deep,dd:!!S.tgt,aft:af,p});if(G.alarm<0)S.susp=cl(S.susp+(S.z>=20?c.fireZ*(home?.4:1):c.fire),0,100)}}
     if(!L&&A.decoy&&S.decoys>0&&t-lastDec>c.decCd){let d=null,m=1e9;for(const q of D)if(q.alive){const r=Math.hypot(q.x-S.x,q.y-S.y);if(r<m){m=r;d=q}}if(d){lastDec=t;S.decoys--;const e={x:S.x,y:S.y,z:S.z,t0:t,end:t+c.decT,d:d.i};G.decs.push(e);if(!d.cutP)d.dec=e;ev('decoy',{late:!!d.cutP||S.v>c.loud})}}
     if(G.alarm<0&&S.susp>=100){if(!G.shots)G.preFound=true;raise('seen',()=>[S.x+U(Re,-60,60),S.y+U(Re,-60,60)])}
     // ---- 損管：重擊後 1 秒跳出；另一艘已經回音停就等那輪投下。進水從跳出那一刻算 ----
@@ -98,17 +104,23 @@ export function create(o={}){const c=Object.assign({},C,o.K||{}),L=!!o.legacy,se
     for(const z in S.lost)if(S.lost[z]<=t){delete S.lost[z];ev('open',{z})}
     if(S.hp<=0){G.over='潛艇沉沒';G.byFl=G.cause==='fl';return}
     // ---- 魚雷 ----
-    for(const p of G.torps){if(p.done)continue;p.s+=VT*DT;const w=p.C.sample(p.s);p.x=w.x;p.y=w.y;p.h=w.h;
+    for(const p of G.torps){if(p.done)continue;p.s+=p.v*DT*(t-p.t0<p.lag?.5:1);
+      if(p.home&&p.s>c.hArm){let b=null,m=1e9;const cand=[T,...D.filter(d=>d.alive),...(S.v>4&&p.s>300?[S]:[])];for(const o of cand){if(o===p.lost)continue;const q=Math.hypot(o.x-p.x,o.y-p.y),v=o.v||0,R_=c.hR*cl(v/11,0,1.2)*(o===S?.6:1);if(v<3||q>R_||Math.abs(wrap(Math.atan2(o.y-p.y,o.x-p.x)-p.h))>1.3)continue;if(q<m){m=q;b=o}}
+        if(b&&!p.on){p.on=b;p.free=1;ev('home',{me:b===S,i:b===T?0:b===S?-1:b.i+1})}else if(b)p.on=b;
+        if(p.on&&p.on!==S&&!p.dc&&m<230){p.dc=1;if(Rf()<c.hDec){p.lost=p.on;p.on=null;ev('foxer')}}
+        if(p.free){if(b){const k=c.hT*Math.PI/180*DT;p.h=wrap(p.h+cl(wrap(Math.atan2(b.y-p.y,b.x-p.x)-p.h),-k,k))}p.x+=p.v*Math.cos(p.h)*DT;p.y+=p.v*Math.sin(p.h)*DT}else{const w=p.C.sample(p.s);p.x=w.x;p.y=w.y;p.h=w.h}
+        if(p.on===S&&Math.hypot(p.x-S.x,p.y-S.y)<c.hW){p.done=1;S.hp-=c.hSelf;G.cause='self';ev('self',{r:0,dm:c.hSelf});continue}if(t-p.t0>c.hLife){p.done=1;ev('miss',{far:1});continue}}
+      else{const w=p.C.sample(p.s);p.x=w.x;p.y=w.y;p.h=w.h}
       for(let i=0;i<=D.length&&!p.done;i++){const o=i?D[i-1]:T;if(i&&!o.alive)continue;const ch=Math.cos(o.h),sh=Math.sin(o.h),ax=(p.x-o.x)*ch+(p.y-o.y)*sh,ay=(p.y-o.y)*ch-(p.x-o.x)*sh,q=p.l[i];p.l[i]=[ax,ay];if(!q)continue;const half=i?c.ddHalf:c.half,B=c.bm[i?1:0];
         // 這一步的線段有沒有穿過船身（長條框）
-        let hit=q[1]*ay<=0&&Math.abs(q[1]-ay)>1e-6?Math.abs(q[0]+(ax-q[0])*(q[1]/(q[1]-ay)))<half:Math.abs(ay)<B&&Math.abs(ax)<half&&Math.abs(Math.sin(p.h-o.h))<.2;if(!hit){if(i===(p.dd||0)&&!p.miss&&q[1]*ay<=0){p.miss=1;ev('miss',{at:ax,dd:!!i})}continue}
-        const at=cl(q[1]*ay<=0?q[0]+(ax-q[0])*(q[1]/((q[1]-ay)||1)):ax,-half,half),sd=q[1]>0?1:-1;if(p.s<c.minR&&!p.unsafe){p.done=1;ev('dud',{i});break}
+        let hit=q[1]*ay<=0&&Math.abs(q[1]-ay)>1e-6?Math.abs(q[0]+(ax-q[0])*(q[1]/(q[1]-ay)))<half:Math.abs(ay)<B&&Math.abs(ax)<half&&Math.abs(Math.sin(p.h-o.h))<.2;if(!hit&&p.home&&p.on===o&&Math.hypot(Math.max(0,Math.abs(ax)-half),ay)<c.hW)hit=true;if(!hit){if(!p.home&&i===(p.dd||0)&&!p.miss&&q[1]*ay<=0){p.miss=1;ev('miss',{at:ax,dd:!!i})}continue}
+        const at=cl(q[1]*ay<=0?q[0]+(ax-q[0])*(q[1]/((q[1]-ay)||1)):ax,-half,half),sd=q[1]>0?1:-1;if(p.s<(p.home?c.hArm:c.minR)&&!p.unsafe){p.done=1;ev('dud',{i});break}
         if(p.deep){const g=Math.abs(wrap(p.h-o.h)),an=Math.min(g,Math.PI)*180/Math.PI;if(i||p.s>c.deepR||an<c.deepA[0]||an>c.deepA[1]){if(!p.un||!p.un[i]){(p.un=p.un||{})[i]=1;p.miss=1;ev('under',{at,i,far:p.s>c.deepR})}continue}}
         p.done=p.hit=1;p.by=i;
-        if(i){o.alive=false;o.mode='sunk';o.cutP=null;G.dds++;const z=D.find(d=>d.alive);if(z)z.rounds+=o.rounds;o.rounds=0;ev('ddsunk',{i:o.i,at,sd,way:i!==p.dd})}
-        else{if(p.deep){T.hp-=c.deep;G.deepHits++}else T.hp-=Math.abs(at)<55?c.shallow:c.shEnd;T.hits.push({deep:p.deep?1:0,at,sd,t});if(!p.deep){if(at>=55)T.bow=1;if(at<=-55){T.stern=1;T.crs=T.h}}ev('hit',{deep:p.deep?1:0,at,sd,p,way:p.dd!==0})}
+        if(i){o.alive=false;o.mode='sunk';o.cutP=null;G.dds++;const z=D.find(d=>d.alive);if(z)z.rounds+=o.rounds>>1;o.rounds=0;ev('ddsunk',{i:o.i,at,sd,way:i!==p.dd,home:p.home})}
+        else{if(p.deep){T.hp-=c.deep;G.deepHits++}else T.hp-=p.home?c.hDmg:Math.abs(at)<55?c.shallow:c.shEnd;T.hits.push({deep:p.deep?1:0,at,sd,t});if(!p.deep){if(at>=55)T.bow=1;if(at<=-55){T.stern=1;T.crs=T.h}}ev('hit',{deep:p.deep?1:0,at,sd,p,way:p.dd!==0})}
         near0(p,p.x,p.y);if(G.hitT<0)G.hitT=t;if(G.alarm<0)raise('hit',()=>[p.x0+U(Re,-120,120),p.y0+U(Re,-120,120)]);if(T.hp<=0&&G.dead<0){G.dead=t;ev('doomed')}}
-      if(!p.done&&(t-p.t0>150||p.miss&&t-p.t0>p.tt+25))p.done=1}
+      if(!p.done&&(!p.home&&t-p.t0>150||p.miss&&t-p.t0>p.tt+25))p.done=1}
     // ---- 驅逐艦 ----
     if(G.alarm>=0){let contact=false;const rounds=()=>D.every(d=>d.rounds<=0);
       for(const d of D){if(!d.alive){d.v*=.98;continue}
