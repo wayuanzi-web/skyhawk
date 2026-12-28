@@ -165,19 +165,19 @@ export const play=(seed,bot,K,legacy)=>{const G=create({seed,K,legacy}),E={};whi
 
 // 引導教學：每段一行字、只亮要用的鍵（key＝介面上的鍵名）。只看規則狀態，不碰畫面。回音停後急轉＋全速、沒被近距離炸到，才算學會
 // 新操控的引導教學。U：畫面提供的狀態（I＝輸入、end()＝黃線歸哪一頭、ok()＝字是不是綠的、tv()＝在看魚雷嗎）
-const TS={aft:['按「後方」，看黃線轉到船尾',['va']],bow:['再按「前方」。黃線＝魚雷會走的路',['vf']],look:['拖到藍色菱形，按「瞄這裡」',['aim','vt']],adj:['還沒變綠，再對準菱形重瞄',['aim','vt','ts']],fire:['變綠了！按亮著的發射鍵',['fb','aim']],
+const TS={aft:['按「後方」，看黃線轉到船尾',['va']],bow:['再按「前方」。黃線＝魚雷會走的路',['vf']],look:['船在動，要瞄它前面：拖到藍色菱形，按「瞄這裡」',['aim','vt']],adj:['還沒變綠，重新對準菱形再瞄',['aim','vt','ts']],fire:['變綠了！按亮著的發射鍵',['fb','aim']],
   run:['射出去了！按「看魚雷」跟著看',['tv']],tv:['等它命中。「回潛艇」隨時能回來',['tv','gun']],
   dive:['被發現了！按「60」下潛',['dn','z60']],slow:['選「靜音」，聽回音：越密越近',['ts','tm','helm','auto']],cut:['回音停了！舵打到底，按「全速」',['helm','tf']],hold:['很好，繼續轉，炸彈正往下沉',['helm','tf']],done:['學會了！回音一停就急轉、開全速',[]]};
-export function tutor(G,U){const S=G.S,T={k:'aft',tries:0,ok:false,text:'',keys:[],t0:0,cut:null,sec:0};const go=k=>{if(T.k!==k){T.k=k;T.t0=G.t;T.sec=0}};
+export function tutor(G,U){const S=G.S,T={k:'aft',tries:0,ok:false,text:'',keys:[],t0:0,cut:null,sec:0,re:0};const go=k=>{if(T.k!==k){T.k=k;T.t0=G.t;T.sec=0}};
   // 前兩步時間停住，瞄準時放慢，不催人
   T.rate=()=>G.alarm>=0?(T.k==='slow'&&S.z>50&&Math.hypot(G.D[0].x-S.x,G.D[0].y-S.y)>650?2.5:1):T.k==='aft'||T.k==='bow'?0:G.torps.some(p=>!p.done)?1.6:.4;
   T.update=()=>{const d=G.D[0];if(d.rounds<2&&!T.ok)d.rounds=2;const I=U.I;
     if(G.alarm<0){const fl=G.torps.some(p=>!p.done),am=I.set||I.lead;
       if(T.k==='aft'){if(am&&U.end()==='aft')go('bow')}else if(T.k==='bow'){if(am&&U.end()==='bow'){I.set=false;go('look');T.face=1}}
-      else if(fl)go(U.tv()?'tv':'run');else{if((T.k==='run'||T.k==='tv')){I.set=I.lead=false;T.why='沒中';T.face=1}go(!am?'look':U.ok()?'fire':'adj');if(G.advise().k==='past'||G.shots>=6)G.raise('seen',()=>[S.x,S.y])}}
+      else if(fl)go(U.tv()?'tv':'run');else{if((T.k==='run'||T.k==='tv')){I.set=I.lead=false;T.why='沒中';T.face=1}go(!am?'look':U.ok()?'fire':'adj');if(G.shots>=6)G.raise('seen',()=>[S.x,S.y]);else if(G.advise().k==='past'){const s=S.y>G.T.y?1:-1;G.T.x=S.x-1250;G.T.y=S.y-620*s;G.T.h=G.T.crs=0;S.h=Math.atan2(-620*s,420-1250);S.aim=0;I.set=I.lead=false;T.re++;T.why='翔鶴開走了，再來一次';T.face=1;go('look')}}}
     else{if(d.cutP&&T.cut===null&&T.last!==d.cutT){T.last=d.cutT;T.cut=d.cutT;T.turn=0;T.f=0;T.hp=S.hp;T.end=d.cutT+d.tL+S.z/G.c.sink+8;T.ph=S.h}
       if(['run','tv','look','adj','fire'].includes(T.k))T.why='';
       if(T.cut!==null&&G.t<T.end){T.turn+=wrap(S.h-T.ph);T.ph=S.h;if(S.thr==='f')T.f+=DT;go(Math.abs(T.turn)>.35&&S.thr==='f'?'hold':'cut')}
       else if(T.cut!==null){if(S.z>=40&&Math.abs(T.turn)>.6&&T.f>4&&T.hp-S.hp<G.c.dmg[0]-1){T.ok=true;go('done');G.over='學會'}else{T.tries++;T.why=S.z<40?'要先下潛到 60 公尺':Math.abs(T.turn)<=.6?'剛才轉得不夠':T.f<=4?'剛才沒開全速':'還是被炸到，早一點轉';go('slow')}T.cut=null}
       else if(T.cut===null&&!T.ok)go(S.z<40||S.up?'dive':'slow')}
-    const q=TS[T.k];T.text=((T.k==='slow'||T.k==='look')&&T.why?T.why+'。':'')+q[0];T.keys=T.k==='fire'?[U.end()==='aft'?'fa':'fb','aim']:q[1];T.stuck=T.tries>=3||T.sec>60;return T};return T}
+    const q=TS[T.k];T.text=((T.k==='slow'||T.k==='look')&&T.why?T.why+'。':'')+q[0];T.keys=T.k==='fire'?[U.end()==='aft'?'fa':'fb','aim']:q[1];if(T.k==='adj'&&S.aim<70){T.text=S.thr==='s'?'還聽不清楚，等一下就會變綠':'還聽不清楚，按「靜音」等一下';T.keys=['ts','aim']}else if(T.k==='dive'&&S.zt>=40&&!S.up){T.text='下潛中…';T.keys=[]}else if(T.k==='slow'&&S.thr==='s'){T.text=(T.why?T.why+'。':'')+'聽著，等回音停…';T.keys=['helm']}T.stuck=T.tries>=3||T.re>=2||T.sec>60;return T};return T}
