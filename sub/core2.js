@@ -17,7 +17,7 @@ export const C={start:[1500,1700],lat:[450,750],zig:.35,aimUp:10,aimDn:1,look1:3
 // 三種難度：只列和「普通」不同的
 export const DIFF={easy:{hDec:.2,estH:1,estV:.7,estR:.3,sfSee:11.5,sfD:5,sm:.6,err:32,errLone:32,rounds:2,cd:34},normal:{},real:{hDec:.6,sm:1.3,err:14,errLone:14,cd:20}};
 // 引導教學的一局：敵艦 1 艘、開得近、好瞄準、沉不了、甩不掉（學會急轉才結束）
-export const TUTK={tut:1,start:[1150,1150],lat:[560,560],win:0,sm:.35,aimUp:16,errK:.15,rounds:2,cd:18,cdLone:18,dc:0,decoys:0,aft:0,tEnd:1500,sonar:{x:900,s:900,m:1100,f:1500},err:9,floor:20};
+export const TUTK={tut:1,start:[1250,1250],lat:[620,620],win:0,zig:.0001,sm:.35,earUp:{x:16,s:16,m:12,f:0},earMax:92,estH:.8,estV:.4,estR:.2,rounds:2,cd:18,cdLone:18,dc:0,decoys:0,tEnd:1500,sonar:{x:900,s:900,m:1100,f:1500},err:9,floor:20};
 export function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const cl=(x,a,b)=>x<a?a:x>b?b:x,wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
 // 射擊解：目標等速直航時，魚雷要跑多久、往哪裡、從什麼角度撞上
@@ -44,7 +44,7 @@ export function create(o={}){const c=Object.assign({},C,o.K||{}),L=!!o.legacy,se
   S.h=S.y>0?-Math.PI/2:Math.PI/2;
   const D=[-1,1].map((s,i)=>({i,s,x:0,y:s*1300,h:0,mode:'esc',rounds:c.rounds,est:null,cd:0,vv:0,v:TV,alive:true}));
   const G={t:0,c,S,T,D,torps:[],drops:[],decs:[],ev:[],alarm:-1,shots:0,deepHits:0,preFound:false,dead:-1,contactT:0,over:'',re:0,cutN:0,redraw,wall:0,tFire:-1,escT:-1,lp:null,hitT:-1,dds:0,Rb,pops:[],pop:null,byFl:false};
-  if(c.tut){S.h+=S.y>0?.2:-.2;D[1].alive=false;D[1].mode='sunk';D[1].rounds=0;D[1].y=9e4;G.dds=0}
+  if(c.tut){S.h=Math.atan2(-S.y,420-S.x);D[1].alive=false;D[1].mode='sunk';D[1].rounds=0;D[1].y=9e4;G.dds=0}
   let lastF=-9,lastDec=-99,grp=0;const pv={},ev=(k,x)=>{if(!L)G.ev.push(Object.assign({k,t:G.t},x))};
   const tgtOf=()=>S.tgt&&D[S.tgt-1].alive&&G.dds<c.ddMax?D[S.tgt-1]:T;
   const ddHead=d=>({x:d.x,y:d.y,h:d.h,v:d.v});
@@ -164,16 +164,20 @@ export function create(o={}){const c=Object.assign({},C,o.K||{}),L=!!o.legacy,se
 export const play=(seed,bot,K,legacy)=>{const G=create({seed,K,legacy}),E={};while(!G.over)G.step((s,R)=>bot(s,E,R));return G.result()};
 
 // 引導教學：每段一行字、只亮要用的鍵（key＝介面上的鍵名）。只看規則狀態，不碰畫面。回音停後急轉＋全速、沒被近距離炸到，才算學會
-const TS={steer:['滑動左下舵盤，把船頭轉到上方的綠色菱形',['helm','auto']],look:['按「升鏡」，用潛望鏡看翔鶴',['up']],aim:['讓翔鶴留在十字線上，瞄準度會一直上升',['dn']],down:['看久會被發現，按「收鏡」',['dn']],
-  near:['開靜音往綠色菱形靠近，再升鏡瞄準',['helm','auto','ts','tm','up']],shoot:['瞄準到 80%、顯示「條件符合」就按「發射」',['helm','auto','fire','deep','dn']],again:['再補一枚深雷',['helm','auto','fire','deep','dn']],wait:['魚雷出去了，等它命中',['helm','dn','auto']],dive:['驅逐艦來了！收鏡，按「60 公尺」下潛',['dn','z60']],
-  slow:['選「靜音」，注意聽：回音越密，敵艦越近',['ts','tm','helm','auto']],cut:['回音停了！舵盤打到底，按「全速」',['helm','tf']],hold:['很好，繼續轉，炸彈正在往下沉',['helm','tf']],done:['學會了！回音一停就急轉、開全速',[]]};
-export function tutor(G){const S=G.S,T={k:'steer',tries:0,ok:false,text:'',keys:[],t0:0,cut:null};const go=k=>{if(T.k!==k){T.k=k;T.t0=G.t}};
-  T.update=()=>{const d=G.D[0];if(d.rounds<2&&!T.ok)d.rounds=2;
-    if(G.alarm<0){const n=G.shots,fl=G.torps.some(p=>!p.done),a=G.advise();
-      if(T.k==='steer'&&(a.hold||Math.abs(wrap(a.h-S.h))<.2))go('look');else if(T.k==='look'&&S.up)go('aim');else if(T.k==='aim'&&(S.aim>=30||!S.up&&G.t-T.t0>1))go(S.up?'down':S.aim>=20?'near':'look');else if(T.k==='down'&&!S.up)go('near');
-      else if(['near','shoot','again','wait'].includes(T.k)){if(fl&&n>=2)go('wait');else if(!S.up)go('near');else go(n?'again':'shoot');if(!fl&&(a.k==='past'||n>=6)){G.raise('seen',()=>[S.x,S.y])}}}
-    else{if(d.cutP&&T.cut===null&&T.last!==d.cutT){T.last=d.cutT;T.cut=d.cutT;T.h=S.h;T.turn=0;T.f=0;T.hp=S.hp;T.end=d.cutT+d.tL+S.z/G.c.sink+8;T.ph=S.h}
+// 新操控的引導教學。U：畫面提供的狀態（I＝輸入、end()＝黃線歸哪一頭、ok()＝字是不是綠的、tv()＝在看魚雷嗎）
+const TS={aft:['按「後方」，看黃線轉到船尾',['va']],bow:['再按「前方」。黃線＝魚雷會走的路',['vf']],look:['拖到藍色菱形，按「瞄這裡」',['aim','vt']],adj:['還沒變綠，再對準菱形重瞄',['aim','vt','ts']],fire:['變綠了！按亮著的發射鍵',['fb','aim']],
+  run:['射出去了！按「看魚雷」跟著看',['tv']],tv:['等它命中。「回潛艇」隨時能回來',['tv','gun']],
+  dive:['被發現了！按「60」下潛',['dn','z60']],slow:['選「靜音」，聽回音：越密越近',['ts','tm','helm','auto']],cut:['回音停了！舵打到底，按「全速」',['helm','tf']],hold:['很好，繼續轉，炸彈正往下沉',['helm','tf']],done:['學會了！回音一停就急轉、開全速',[]]};
+export function tutor(G,U){const S=G.S,T={k:'aft',tries:0,ok:false,text:'',keys:[],t0:0,cut:null,sec:0};const go=k=>{if(T.k!==k){T.k=k;T.t0=G.t;T.sec=0}};
+  // 前兩步時間停住，瞄準時放慢，不催人
+  T.rate=()=>G.alarm>=0?(T.k==='slow'&&S.z>50&&Math.hypot(G.D[0].x-S.x,G.D[0].y-S.y)>650?2.5:1):T.k==='aft'||T.k==='bow'?0:G.torps.some(p=>!p.done)?1.6:.4;
+  T.update=()=>{const d=G.D[0];if(d.rounds<2&&!T.ok)d.rounds=2;const I=U.I;
+    if(G.alarm<0){const fl=G.torps.some(p=>!p.done),am=I.set||I.lead;
+      if(T.k==='aft'){if(am&&U.end()==='aft')go('bow')}else if(T.k==='bow'){if(am&&U.end()==='bow'){I.set=false;go('look');T.face=1}}
+      else if(fl)go(U.tv()?'tv':'run');else{if((T.k==='run'||T.k==='tv')){I.set=I.lead=false;T.why='沒中';T.face=1}go(!am?'look':U.ok()?'fire':'adj');if(G.advise().k==='past'||G.shots>=6)G.raise('seen',()=>[S.x,S.y])}}
+    else{if(d.cutP&&T.cut===null&&T.last!==d.cutT){T.last=d.cutT;T.cut=d.cutT;T.turn=0;T.f=0;T.hp=S.hp;T.end=d.cutT+d.tL+S.z/G.c.sink+8;T.ph=S.h}
+      if(['run','tv','look','adj','fire'].includes(T.k))T.why='';
       if(T.cut!==null&&G.t<T.end){T.turn+=wrap(S.h-T.ph);T.ph=S.h;if(S.thr==='f')T.f+=DT;go(Math.abs(T.turn)>.35&&S.thr==='f'?'hold':'cut')}
-      else if(T.cut!==null){if(S.z>=40&&Math.abs(T.turn)>.6&&T.f>4&&T.hp-S.hp<G.c.dmg[0]-1){T.ok=true;go('done');G.over='學會'}else{T.tries++;T.why=S.z<40?'要先下潛到 60 公尺':Math.abs(T.turn)<=.6?'剛才轉得不夠，再來一次':T.f<=4?'剛才沒開全速，再來一次':'還是被炸到，早一點轉，再來一次';go('slow')}T.cut=null}
+      else if(T.cut!==null){if(S.z>=40&&Math.abs(T.turn)>.6&&T.f>4&&T.hp-S.hp<G.c.dmg[0]-1){T.ok=true;go('done');G.over='學會'}else{T.tries++;T.why=S.z<40?'要先下潛到 60 公尺':Math.abs(T.turn)<=.6?'剛才轉得不夠':T.f<=4?'剛才沒開全速':'還是被炸到，早一點轉';go('slow')}T.cut=null}
       else if(T.cut===null&&!T.ok)go(S.z<40||S.up?'dive':'slow')}
-    const q=TS[T.k];T.text=(T.k==='slow'&&T.why?T.why+'。':'')+q[0];T.keys=q[1];T.stuck=T.tries>=3||G.t-T.t0>90;return T};return T}
+    const q=TS[T.k];T.text=((T.k==='slow'||T.k==='look')&&T.why?T.why+'。':'')+q[0];T.keys=T.k==='fire'?[U.end()==='aft'?'fa':'fb','aim']:q[1];T.stuck=T.tries>=3||T.sec>60;return T};return T}

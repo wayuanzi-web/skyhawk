@@ -7844,7 +7844,7 @@ Object.assign(window.__G,{HOM});
 /*==HOM_END==*/
 /*==SUB_BEGIN==*/
 // 潛艇戰掛勾（tools/ui/sub.js；由 embed.py 放進來）：點了首頁卡片才載入 sub/sub.js。PUB＝對一般玩家公開的開關；改回 false 就只有 ?sub=1 看得到卡片。Claude 試飛版、單檔版沒有潛艇檔案，不顯示
-{const PUB=true,V='1e8d56b5',on=(PUB||/[?&]sub=/.test(location.search))&&!window.__SPLIT&&!window.__GLB;let U=null,go=null;const is=()=>U&&M.mode==='sub';
+{const PUB=true,V='df2f4422',on=(PUB||/[?&]sub=/.test(location.search))&&!window.__SPLIT&&!window.__GLB;let U=null,go=null;const is=()=>U&&M.mode==='sub';
 {const f=simStep;simStep=function(d){if(!is())return f(d)}}{const f=updWorld;updWorld=function(d){return is()?U.tick(d):f(d)}}
 {const f=updCam;updCam=function(d){return is()?U.cam(d):f(d)}}{const f=drawHUD;drawHUD=function(d){return is()?U.hud(d):f(d)}}
 {const f=start;start=function(m){if(m!=='sub'){if(U)U.leave(1);return f(m)}M.eve=null;if(U)U.open();else if(go)go()}}   // 畫面中斷後重載會呼叫 start('sub')：直接載入潛艇開始頁
@@ -7891,6 +7891,15 @@ const EVE={K:'skyhawk_eve',P:{aa:['火網弱點','大和這一舷的防空失靈
 {const f=$('mStat').onclick;$('mStat').onclick=e=>{f(e);const q=document.querySelector('#statB .stc'),m=ST.m.eve;if(q&&m&&Object.values(m).some(v=>v&&v.plays))q.insertAdjacentHTML('beforeend','<div class="card hot" id="stEve"><span class="k">EVE OF YAMATO</span><span class="t">大和前夜</span><div class="stv">'+['easy','normal','real'].map((d,i)=>{const v=m[d]||{};return SAV.D[i]+' '+(v.plays?'★'.repeat(v.star||0)+'☆'.repeat(3-(v.star||0))+'　最高 <b>'+(v.best||0)+'</b>　擊沉 '+(v.clears||0)+'／'+v.plays:'還沒打過')}).join('<br>')+'</div></div>')}}
 Object.assign(window.__G,{EVE,start,openMenu});
 /*==EVE_END==*/
+/*==DUR_BEGIN==*/
+// 深海獵殺的戰績（tools/ui/duelrec.js；由 embed.py 放進來）：ST.m.duel＝{easy,normal,real}，不動原有欄位；含備份碼與戰績頁。sub/duelview2.js 透過 window.__DUELREC 使用
+{const DS=['easy','normal','real'],DN=['簡單','普通','擬真'],F=['star','best','plays','clears'],int=(v,h)=>Math.max(0,Math.min(h,Math.round(+v)||0)),fix=m=>{const o={};for(const k of F)o[k]=int(m&&m[k],k==='star'?3:1e9);return o},all=()=>ST.m.duel&&typeof ST.m.duel==='object'?ST.m.duel:{},get=d=>fix(all()[d]);
+const rec=(d,win,star,sc)=>{try{if(!localStorage.getItem('skyhawk_stats_pre'))localStorage.setItem('skyhawk_stats_pre',JSON.stringify(ST))}catch(e){}star=win?star:0;const a=all(),m=get(d),up=Math.max(0,star-m.star),old=m.best;m.plays++;if(win)m.clears++;m.star=Math.max(m.star,star);m.best=Math.max(old,sc);ST.m.duel=Object.assign(Object.fromEntries(DS.filter(k=>a[k]).map(k=>[k,get(k)])),{[d]:m});stSave();
+  const g=RNK.add(Math.round(Math.min(150,sc/30)+(win?[30,50,80][DS.indexOf(d)]:0)+up*25));if(g.b>g.a)MUS.win(true);return{best:old,rec:sc>old&&sc>0,rk:g.x?'<div class="rk">'+RNK.html(g)+'</div>':''}};
+{const f=BAK.stats;BAK.stats=function(s){const o=f.call(this,s),q=s&&s.v===1&&s.m&&s.m.duel;if(q&&typeof q==='object'){const r={};for(const d of DS)if(q[d])r[d]=fix(q[d]);if(Object.keys(r).length)o.m.duel=r}return o}}
+{const f=$('mStat').onclick;$('mStat').onclick=e=>{f(e);const q=document.querySelector('#statB .stc');if(q&&DS.some(d=>get(d).plays))q.insertAdjacentHTML('beforeend','<div class="card hot" id="stDuel"><span class="k">DEEP HUNT</span><span class="t">深海獵殺</span><div class="stv">'+DS.map((d,i)=>{const m=get(d);return DN[i]+' '+(m.plays?'★'.repeat(m.star)+'☆'.repeat(3-m.star)+'　最高 <b>'+m.best+'</b>　擊沉 '+m.clears+'／'+m.plays:'還沒打過')}).join('<br>')+'</div></div>')}}
+window.__DUELREC={get,rec}}
+/*==DUR_END==*/
 </script>
 </body>
 </html>
